@@ -1,0 +1,31 @@
+{
+  "upstream": "https://github.com/prokura-network/prokura-verify",
+  "pr": "https://github.com/prokura-network/prokura-verify/pull/41",
+  "commit": "e65da76",
+  "path": "fixtures/interop/acp-340-evidence-links",
+  "license": "Apache-2.0 (prokura-verify)",
+  "retrieved": "2026-12-27",
+  "note": "Synthetic interop fixtures signed with throwaway keys; copied verbatim to run offline checks. Not issued by Prokura.",
+  "files": {
+    "README.md": "sha256:1ab86f6a81c7892a776164694b1b0e445ccd677fd5c126437a8b2537c558dc19",
+    "receipt-allow-compact.json": "sha256:f01a904be64e727ffff1feecdbad9275cf93c2707fe43edcb8b5a947ff7788d3",
+    "receipt-allow-over-amount.json": "sha256:9d304739f6771523d8a45a82cf80cb716934e1913ac7dda07a7467677807ea66",
+    "receipt-allow.json": "sha256:19605dd7323c94c3c3e3e44e5b9a840effefe2f5cd910c8fb986e7199e7549fe",
+    "receipt-deny.json": "sha256:27b7f8c5d6ac0d72ca7f46b3a713a8efd8afbc4df1385fead5fe459a1be70d0e",
+    "terms-sealed.json": "sha256:485bff61a88123957de07a27880f93f40b20a5f9fbf479621928a29072120b83",
+    "vector-allow-settled.json": "sha256:805c5010ea9ea2c2b34adff77b46db35e040110bc81e677025b0063bddf360fb",
+    "vector-refused-complete.json": "sha256:06cb6e05fe2fefffbf51cef57b680214c67dd21e894f08a4743b809a65dea950",
+    "vector-reserialized-mismatch.json": "sha256:9c7a5357e4c0106d411569390e0889a8c41b4e4197e178fe43810f84af98421d",
+    "vector-settled-amount-mismatch.json": "sha256:a02305c65580c90e8b3d28651cd25d0ae4302b50f755d87d8cd705de727efb75",
+    "vector-tampered-record-digest.json": "sha256:c31909e410031945d6638b4d90265a20b4f0d9ca38bfb0bd69c556488fdd40ba",
+    "verify-allow-settled.json": "sha256:9c351de039cd8943495d9cddf4f90c8a3b1938f0d297e27ead36ee2922d7ca84",
+    "verify-receipt-allow-compact.json": "sha256:f762f89b63f4e370284f6cc43a43b4afa4bac2cf8c54d12278bb7dadfc8b0139",
+    "verify-receipt-allow-over-amount.json": "sha256:c6da04e836493bb3c66aa97604183601f363e9c6969f0b430eab2d63c12b025e",
+    "verify-receipt-allow.json": "sha256:f762f89b63f4e370284f6cc43a43b4afa4bac2cf8c54d12278bb7dadfc8b0139",
+    "verify-receipt-deny.json": "sha256:6331eb1b55f7694eb1aa8369fa4f7b26df503f54e745720ecdfb9530233b3336",
+    "verify-refused-complete.json": "sha256:fb2a0469977d1aaed7afef3c6e413be5d455432dffb8fbc87102e7ccbd2e627b",
+    "verify-reserialized-mismatch.json": "sha256:2583e14a5b606d2524fcc499d66de8bccbc977affe3bc598ee7ca36c58365ab9",
+    "verify-settled-amount-mismatch.json": "sha256:9da7a669204871e29c06c57221a79fa56ab02c7ad3d812452177a9d0ff26cf0e",
+    "verify-tampered-record-digest.json": "sha256:33d0341d9a5a5524795b3fee660211c23a225eb386fc36451438aeb751dd34ea"
+  }
+}
