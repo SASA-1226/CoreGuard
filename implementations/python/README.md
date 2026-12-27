@@ -27,6 +27,10 @@ Both read `test/fixtures/nachweis/demo-allow-reduced.json` (Apache-2.0, from `pr
   buyer-wallet send hold/release grader for x402 #4253; it reads the frozen
   `spec/x402-wallet-send-hold-v0.1.json` and must print the same bytes as
   `packages/x402/wallet-send-hold.mjs` (28 vectors).
+- `x402_replay_key.py` is the Python leg of CG-X402-REPLAY-KEY/1, the caller
+  request_key refusal and seller payment-identifier replay grader for x402
+  #4198; it reads the frozen `spec/x402-replay-key-v0.1.json` and must print
+  the same bytes as `packages/x402/replay-key.mjs` (34 vectors).
 
 ## What this establishes, and what it does not
 

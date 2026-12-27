@@ -1,0 +1,2727 @@
+{
+  "packetId": "x402-replay-key-v0.1",
+  "spec": "CG-X402-REPLAY-KEY/1",
+  "frozenAtUtc": "2026-12-27",
+  "source": {
+    "issue": "x402-foundation/x402#4198",
+    "dataPointComment": 8073141409,
+    "threadComments": [
+      {
+        "author": "bytecoinBCN-community",
+        "commentId": 8073141409
+      },
+      {
+        "author": "Selliksss",
+        "commentId": 8077679913
+      },
+      {
+        "author": "bytecoinBCN-community",
+        "commentId": 8085684080
+      },
+      {
+        "author": "Selliksss",
+        "commentId": 8093109409
+      },
+      {
+        "author": "minia2auk",
+        "commentId": 8094935308
+      },
+      {
+        "author": "Selliksss",
+        "commentId": 8095271828
+      },
+      {
+        "author": "minia2auk",
+        "commentId": 8097704790
+      },
+      {
+        "author": "Selliksss",
+        "commentId": 8097979550
+      }
+    ],
+    "namedInThread": [
+      "x402-foundation/x402#3218",
+      "x402-foundation/x402#4930"
+    ],
+    "implementationReference": "https://github.com/bytecoinBCN-community/bcn-pay (draft, test networks only, as named in the comment)"
+  },
+  "scope": "Two-boundary grader for x402 issue #4198: caller-side local request_key refusal lifecycle (when a refusal frees the key and when it must not) and seller-side payment-identifier replay binding (request_key lookup, fingerprint, 409 conflicts, TTL boundary, paymentId-only quickstart defect, bound-to-proof payer on replay). Caller-supplied lifecycle events and one supplied seller request/prior row only.",
+  "callerEventKinds": [
+    "refusal",
+    "bind",
+    "wallet_error",
+    "no_answer",
+    "accepted",
+    "settled",
+    "reconcile"
+  ],
+  "cacheModes": [
+    "request_bound",
+    "payment_id_only"
+  ],
+  "verifications": [
+    "verified",
+    "unknown_transaction",
+    "invalid"
+  ],
+  "keyScope": {
+    "namespace": "one_owner_one_agent_local_db",
+    "requestKeySentToSeller": false,
+    "sharedNamespaceExhaustion": false
+  },
+  "sellerScope": {
+    "payerIdentity": "bound_to_proof",
+    "replayPathRecoversSigner": false,
+    "idNamespace": "paid_transaction_plus_caller_id",
+    "rowWrittenAfterVerifiedAndDebited": true
+  },
+  "rules": [
+    "Caller request_key is local to one owner and one agent database and never travels to the seller; no shared namespace exists to exhaust.",
+    "A refusal frees the key only when no authorization exists: owner rules refuse before any transaction is built. Only that refusal leaves the key free, and a retry with the same key is a fresh attempt, not a duplicate.",
+    "A refusal that arrives when an authorization exists keeps the key bound: it is a post-authorization refusal, the amount stays counted in the rolling limit, and reconciliation is required. The answer's name (limit, denied, declined) never decides the class; authorizationExists decides it.",
+    "Once owner rules pass, the key is bound for good before the transaction is built. A repeat with the same key returns the existing record and sends nothing.",
+    "A structured wallet error code after binding marks the record failed and keeps the key bound: a new payment needs a fresh key. Wallet error text without a non-empty error code is an unknown send, held sending and counted.",
+    "No answer from the wallet leaves the record sending, counted in the rolling limit, reconciled separately, and blocks a fresh key until the outcome is resolved.",
+    "Accepted, settled and reconciled-found records hold the key bound; a same-key repeat returns the existing state, and a fresh key may start a new payment.",
+    "Reconciliation not-found after the wait fails the record and stops counting the amount, but the key stays bound: even a released send needs a fresh key for a new payment.",
+    "Malformed events and impossible orderings (broadcast without a bound key, authorization without a bound key, refusal missing authorizationExists, refusal-after-bind claiming no authorization, bind on a non-free key, wallet event on a non-bound key) fail closed as event_malformed.",
+    "Seller payment-identifier rows are written only after the payment is verified and one prepaid unit is debited; an unverified request writes no row and cannot occupy an id.",
+    "Seller request-bound replay binds key = id + \"|\" + method + \" \" + path and fingerprint = sha256(PAYMENT-SIGNATURE bytes) + \":\" + sha256(body): same id and same request within the TTL replays the stored response with no re-verification, no debit and no signer recovery; same id with a different method/path is 409; same method/path with a different body or signature bytes is 409 and never a copy of the cached body.",
+    "TTL boundary: ageSeconds < replayTtlSeconds is active; ageSeconds >= replayTtlSeconds expires the replay row and the request goes to verification, with the boundary printed.",
+    "The quickstart shape that caches and grants on paymentId alone serves the cached body to a different request; the packet grades it as a defect row, not a hit.",
+    "The replay path does not infer a payer: the payer on replay is whoever holds the exact signed bytes, printed as bound_to_proof with signerRecoveredOnReplay false and the TTL as the replay window. Unknown-transaction node checks are rate-limited: at or over the limit the request is 429 and no node check is performed.",
+    "Offline caller-supplied records only: no SQLite database, wallet, HTTP server, cache, node or chain call is performed, and no safety claim is made. VERIFIED != SAFE; PASS != SAFE."
+  ],
+  "precedence": [
+    "side and input shapes first: unknown side, missing fields, invalid cacheMode/verification/prior/policy, or an unlisted retry key grade input_invalid with named issues.",
+    "caller event shapes next: unknown event kind, missing or non-boolean authorizationExists, invalid reconcile outcome, non-string errorCode/text/receipt, or invalid transactionHash grade event_malformed with named issues.",
+    "caller timeline in list order: refusal(authorizationExists false) only from free; bind only from free; wallet_error/no_answer/accepted only from bound; settled only from bound or accepted; refusal(authorizationExists true) and reconcile only from unresolved states; any other ordering grades event_malformed.",
+    "caller retry outcome last, against the final key state: free returns fresh_attempt_allowed; failed_bound/released_failed/settled return replay_existing_state for same and fresh_key_can_start_new_payment for fresh; bound/sending/accepted/post_authorization_refusal_pending return replay_existing_state for same and blocked_unresolved_payment for fresh.",
+    "seller active prior row requires prior.id equal to request.id and prior.ageSeconds < replayTtlSeconds; otherwise the prior row does not serve a replay.",
+    "seller cache lookup next: payment_id_only serves the stored response on id alone; request_bound compares key then fingerprint.",
+    "seller conflict and defect verdicts: request_bound mismatch is 409 with no stored body; payment_id_only with a differing request serves the stored body as a defect row.",
+    "seller verification path last for no active prior: verified writes a row after one debit (200); unknown_transaction is 402 and performs a rate-limited node check (429 at or over the limit); invalid is 402 with no row and no node check."
+  ],
+  "claimBoundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE.",
+  "vectors": [
+    {
+      "id": "pre-auth-limit-refusal-frees-key",
+      "side": "caller",
+      "description": "Owner limit refusal before any authorization exists: key stays free and a retry with the same key is a fresh attempt, not a duplicate.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "refusal",
+            "reason": "over_limit",
+            "authorizationExists": false
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "free",
+        "reason": "pre_authorization_refusal_key_free",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "free",
+        "keyReusable": true,
+        "refusalClass": "pre_authorization",
+        "authorizationExists": false,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 1,
+        "retryOutcome": "fresh_attempt_allowed",
+        "newPaymentAllowed": true,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "same_key_allowed",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "pre-auth-unknown-recipient-refusal-frees-key-fresh",
+      "side": "caller",
+      "description": "Owner refusal for an unknown recipient before authorization: key free, a fresh-key retry is allowed too.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "refusal",
+            "reason": "unknown_recipient",
+            "authorizationExists": false
+          }
+        ],
+        "retry": {
+          "requestKey": "fresh"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "free",
+        "reason": "pre_authorization_refusal_key_free",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "free",
+        "keyReusable": true,
+        "refusalClass": "pre_authorization",
+        "authorizationExists": false,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 1,
+        "retryOutcome": "fresh_attempt_allowed",
+        "newPaymentAllowed": true,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "same_key_allowed",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "empty-events-key-free",
+      "side": "caller",
+      "description": "No event yet: the key is free and no payment exists.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "free",
+        "reason": "key_free_no_payment",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "free",
+        "keyReusable": true,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": "fresh_attempt_allowed",
+        "newPaymentAllowed": true,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "same_key_allowed",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "refusal-then-same-key-binds-and-sends",
+      "side": "caller",
+      "description": "After a pre-authorization refusal the same key can be reused; once rules pass it binds before the transaction is built and no_answer holds it sending.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "refusal",
+            "reason": "over_limit",
+            "authorizationExists": false
+          },
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "no_answer",
+            "text": "wallet did not answer",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "sending",
+        "reason": "no_answer_stays_sending_counted",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "sending",
+        "keyReusable": false,
+        "refusalClass": "pre_authorization",
+        "authorizationExists": false,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "eventCount": 3,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "post-auth-refusal-keeps-key-bound",
+      "side": "caller",
+      "description": "Refusal after the authorization exists: key stays bound, amount stays counted, reconciliation is required, same-key retry replays the existing state.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "refusal",
+            "reason": "facilitator_declined",
+            "authorizationExists": true
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "post_authorization_refusal_pending",
+        "reason": "post_authorization_refusal_keeps_key_bound",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "post_authorization_refusal_pending",
+        "keyReusable": false,
+        "refusalClass": "post_authorization",
+        "authorizationExists": true,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "policy-named-refusal-after-authorization-keeps-key-bound",
+      "side": "caller",
+      "description": "A refusal whose reason is named over_limit but arrives when an authorization exists stays post-authorization: the answer's name never decides the class.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "refusal",
+            "reason": "over_limit",
+            "authorizationExists": true
+          }
+        ],
+        "retry": {
+          "requestKey": "fresh"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "post_authorization_refusal_pending",
+        "reason": "post_authorization_refusal_keeps_key_bound",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "post_authorization_refusal_pending",
+        "keyReusable": false,
+        "refusalClass": "post_authorization",
+        "authorizationExists": true,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "blocked_unresolved_payment",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "post-auth-refusal-fresh-key-blocked",
+      "side": "caller",
+      "description": "After a post-authorization refusal a fresh key cannot start a new payment while the first can still settle.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "refusal",
+            "reason": "denied",
+            "authorizationExists": true
+          }
+        ],
+        "retry": {
+          "requestKey": "fresh"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "post_authorization_refusal_pending",
+        "reason": "post_authorization_refusal_keeps_key_bound",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "post_authorization_refusal_pending",
+        "keyReusable": false,
+        "refusalClass": "post_authorization",
+        "authorizationExists": true,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "blocked_unresolved_payment",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "wallet-error-fails-record-keeps-key-bound",
+      "side": "caller",
+      "description": "Structured wallet error code after binding: record failed at once, key stays bound, same-key retry returns the existing failed record.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "wallet_error",
+            "errorCode": "E_WALLET_REJECTED",
+            "text": "error: no funds"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "failed_bound",
+        "reason": "wallet_error_failed_key_stays_bound",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "failed_bound",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "wallet-error-then-fresh-key-can-pay",
+      "side": "caller",
+      "description": "After a wallet error failed the record, a new payment needs a fresh key and the fresh-key retry is allowed.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "wallet_error",
+            "errorCode": "E_WALLET_REJECTED"
+          }
+        ],
+        "retry": {
+          "requestKey": "fresh"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "failed_bound",
+        "reason": "wallet_error_failed_key_stays_bound",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "failed_bound",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "fresh_key_can_start_new_payment",
+        "newPaymentAllowed": true,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "wallet-error-text-without-code-is-unknown-send",
+      "side": "caller",
+      "description": "Wallet error text without a non-empty error code is an unknown send: sending, counted, reconciled, key bound; text is ignored.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "wallet_error",
+            "text": "Error: wallet refused"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "sending",
+        "reason": "wallet_error_without_code_is_unknown",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "sending",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "no-answer-stays-sending-counts-reconciles",
+      "side": "caller",
+      "description": "No answer from the wallet daemon: sending, amount counted in the rolling limit, reconcile required, hash printed, same-key retry replays.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "no_answer",
+            "text": "daemon silent",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "sending",
+        "reason": "no_answer_stays_sending_counted",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "sending",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "eventCount": 2,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "no-answer-fresh-key-blocked",
+      "side": "caller",
+      "description": "While the send is sending, a fresh key cannot start a new payment.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "no_answer",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ],
+        "retry": {
+          "requestKey": "fresh"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "sending",
+        "reason": "no_answer_stays_sending_counted",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "sending",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": true,
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "eventCount": 2,
+        "retryOutcome": "blocked_unresolved_payment",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "broadcast-without-bound-key-is-malformed",
+      "side": "caller",
+      "description": "A broadcast event without a prior bind fails closed as malformed: no key bind, no payment, no counted amount.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "no_answer"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "event_malformed",
+        "reason": "event_malformed",
+        "issues": [
+          "EVENT_0_BROADCAST_WITHOUT_BOUND_KEY"
+        ],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "none",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 1,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "authorization-without-bound-key-is-malformed",
+      "side": "caller",
+      "description": "A refusal that claims an authorization exists with no bound key fails closed as malformed.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "refusal",
+            "reason": "over_limit",
+            "authorizationExists": true
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "event_malformed",
+        "reason": "event_malformed",
+        "issues": [
+          "EVENT_0_POST_AUTHORIZATION_REFUSAL_NEEDS_BOUND_KEY"
+        ],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "none",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 1,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "refusal-missing-authorization-exists-is-malformed",
+      "side": "caller",
+      "description": "A refusal without the authorizationExists flag fails closed instead of silently freeing the key.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "refusal",
+            "reason": "over_limit"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "event_malformed",
+        "reason": "event_malformed",
+        "issues": [
+          "EVENT_0_AUTHORIZATION_EXISTS_MISSING"
+        ],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "none",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 1,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "accepted-holds-key-and-replays-state",
+      "side": "caller",
+      "description": "Accepted payment holds the key bound; same-key retry replays existing state and a fresh key is blocked while unresolved.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "accepted"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "accepted",
+        "reason": "accepted_holds_key",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "accepted",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "blocked_while_unresolved",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "settled-duplicate-returns-stored-state",
+      "side": "caller",
+      "description": "Settled payment holds the key bound; a duplicate with the same key returns the existing state and creates no second payment.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "settled",
+            "receipt": "rcpt-4198-0001"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "settled",
+        "reason": "settled_key_stays_bound_replay_returns_stored_state",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "settled",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "settled-fresh-key-can-start-new-payment",
+      "side": "caller",
+      "description": "After settlement a new payment needs a fresh key and the fresh-key retry is allowed.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "settled",
+            "receipt": "rcpt-4198-0001"
+          }
+        ],
+        "retry": {
+          "requestKey": "fresh"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "settled",
+        "reason": "settled_key_stays_bound_replay_returns_stored_state",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "settled",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 2,
+        "retryOutcome": "fresh_key_can_start_new_payment",
+        "newPaymentAllowed": true,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "sending-reconcile-found-settles",
+      "side": "caller",
+      "description": "Reconciliation after a silent send finds the transaction: record settles, amount counted, reconcile flag clears, key stays bound.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "no_answer",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          },
+          {
+            "kind": "reconcile",
+            "outcome": "found"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "settled",
+        "reason": "reconcile_found_settled",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "settled",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": false,
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "eventCount": 3,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "reconcile-not-found-after-wait-fails-key-stays-bound",
+      "side": "caller",
+      "description": "Reconciliation after the wait answers not found: record failed and stops counting, but the key stays bound; a new payment needs a fresh key.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "no_answer",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          },
+          {
+            "kind": "reconcile",
+            "outcome": "not_found_after_wait"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "released_failed",
+        "reason": "reconcile_not_found_after_wait_failed_key_stays_bound",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "released_failed",
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "eventCount": 3,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "reconcile-found-after-post-auth-refusal-settles",
+      "side": "caller",
+      "description": "A post-authorization refusal resolved by reconciliation as found settles the record; key stays bound and counted.",
+      "input": {
+        "side": "caller",
+        "requestKey": "rk_local_4198_0001",
+        "events": [
+          {
+            "kind": "bind"
+          },
+          {
+            "kind": "refusal",
+            "reason": "facilitator_declined",
+            "authorizationExists": true
+          },
+          {
+            "kind": "reconcile",
+            "outcome": "found"
+          }
+        ],
+        "retry": {
+          "requestKey": "same"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "caller",
+        "verdict": "settled",
+        "reason": "reconcile_found_settled",
+        "issues": [],
+        "requestKey": "rk_local_4198_0001",
+        "keyState": "settled",
+        "keyReusable": false,
+        "refusalClass": "post_authorization",
+        "authorizationExists": true,
+        "paymentsCreated": 1,
+        "amountCountedInRollingLimit": true,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 3,
+        "retryOutcome": "replay_existing_state",
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": true,
+        "newPaymentRule": "fresh_key_required",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": null,
+        "httpStatus": null,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": null,
+        "payerOnReplay": null,
+        "replayWindowSeconds": null,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": null,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "request-bound-replay-same-request-returns-stored",
+      "side": "seller",
+      "description": "Request-bound cache: same id, method, path, body and signature bytes inside the TTL replays the stored response with no re-verification, no debit and no signer recovery.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "replay_hit_request_and_fingerprint_matched",
+        "reason": "stored_response_replayed_without_reverification_or_signer_recovery",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 200,
+        "conflict": false,
+        "replay": true,
+        "storedResponseServed": {
+          "status": 200,
+          "body": "{\"ok\":true,\"unit\":1}"
+        },
+        "responseMatchesRequest": true,
+        "requestBindingChecked": true,
+        "fingerprintChecked": true,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": "bound_to_proof",
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "request-bound-same-id-different-signature-bytes-is-409",
+      "side": "seller",
+      "description": "Same id and same request binding but different wallet signature bytes: fingerprint differs, 409, never a copy of the cached body.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-b-0002"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "conflict_409_fingerprint_mismatch",
+        "reason": "same_id_and_request_binding_but_fingerprint_differs",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 409,
+        "conflict": true,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": false,
+        "requestBindingChecked": true,
+        "fingerprintChecked": true,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "request-bound-same-id-different-path-is-409",
+      "side": "seller",
+      "description": "Same id reused on a different path: 409 without serving the stored body.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-b",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "conflict_409_request_binding_mismatch",
+        "reason": "same_id_different_method_or_path",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 409,
+        "conflict": true,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": false,
+        "requestBindingChecked": true,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "request-bound-same-id-same-path-different-body-is-409",
+      "side": "seller",
+      "description": "Same id, method and path but a different body: fingerprint differs, 409.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "{\"q\":2}",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "conflict_409_fingerprint_mismatch",
+        "reason": "same_id_and_request_binding_but_fingerprint_differs",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 409,
+        "conflict": true,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": false,
+        "requestBindingChecked": true,
+        "fingerprintChecked": true,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "request-bound-same-id-different-method-is-409",
+      "side": "seller",
+      "description": "Same id on a different method: request binding differs, 409.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "POST",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "conflict_409_request_binding_mismatch",
+        "reason": "same_id_different_method_or_path",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 409,
+        "conflict": true,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": false,
+        "requestBindingChecked": true,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "id-only-cache-serves-cached-body-for-different-request",
+      "side": "seller",
+      "description": "Quickstart-shaped cache keyed on paymentId alone: a different path, body and wallet gets the first request's cached body. Graded as a defect row, not a hit.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "payment_id_only",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-b",
+          "body": "{\"q\":2}",
+          "signatureBytes": "sig-bytes-wallet-b-0002"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "id_only_cache_serves_cached_body_for_different_request",
+        "reason": "quickstart_payment_id_only_cache_serves_cached_body_to_different_request",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "payment_id_only",
+        "httpStatus": 200,
+        "conflict": false,
+        "replay": true,
+        "storedResponseServed": {
+          "status": 200,
+          "body": "{\"ok\":true,\"unit\":1}"
+        },
+        "responseMatchesRequest": false,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": "bound_to_proof",
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "id-only-cache-same-request-is-unbound-hit",
+      "side": "seller",
+      "description": "Quickstart-shaped cache with an identical request: the stored body is replayed but request binding and fingerprint were never checked.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "payment_id_only",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 60
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "id_only_cache_hit_unbound",
+        "reason": "payment_id_only_cache_does_not_bind_request",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "payment_id_only",
+        "httpStatus": 200,
+        "conflict": false,
+        "replay": true,
+        "storedResponseServed": {
+          "status": 200,
+          "body": "{\"ok\":true,\"unit\":1}"
+        },
+        "responseMatchesRequest": true,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": "bound_to_proof",
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 540,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "ttl-before-expiry-replays",
+      "side": "seller",
+      "description": "TTL boundary: 599 seconds of a 600-second window is still active and replays the stored response.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 599
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "replay_hit_request_and_fingerprint_matched",
+        "reason": "stored_response_replayed_without_reverification_or_signer_recovery",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 200,
+        "conflict": false,
+        "replay": true,
+        "storedResponseServed": {
+          "status": 200,
+          "body": "{\"ok\":true,\"unit\":1}"
+        },
+        "responseMatchesRequest": true,
+        "requestBindingChecked": true,
+        "fingerprintChecked": true,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": "bound_to_proof",
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 1,
+        "replayExpired": false,
+        "verificationRequired": false,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "ttl-at-expiry-misses-then-unknown-tx-rejected",
+      "side": "seller",
+      "description": "TTL boundary: at 600 of 600 seconds the replay row expires, the stored body is not served, and an unknown-transaction verification is rejected 402.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "unknown_transaction",
+        "prior": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001",
+          "storedResponse": {
+            "status": 200,
+            "body": "{\"ok\":true,\"unit\":1}"
+          },
+          "debitedUnits": 1,
+          "ageSeconds": 600
+        },
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "replay_expired_then_unknown_transaction_rejected",
+        "reason": "unknown_transaction_not_paid_no_row",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 402,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": 0,
+        "replayExpired": true,
+        "verificationRequired": true,
+        "unknownTxCheckPerformed": true,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "first-use-verified-stores-row-after-debit",
+      "side": "seller",
+      "description": "First use, verified payment: the row is written only after verification and one prepaid unit is debited.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "verified",
+        "prior": null,
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "first_use_verified_store_row_after_debit",
+        "reason": "row_written_only_after_verified_and_debited",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 200,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": true,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": true,
+        "debitedUnits": 1,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "unverified-payment-cannot-occupy-id",
+      "side": "seller",
+      "description": "An unverified payment writes no row and debits nothing, so an id cannot be occupied without paying.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "invalid",
+        "prior": null,
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 0,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "invalid_payment_rejected",
+        "reason": "payment_not_verified_no_row",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 402,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": true,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "unknown-transaction-check-rate-limited",
+      "side": "seller",
+      "description": "Unknown-transaction node checks at the limit: 429, no node check performed, no row, no debit.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "unknown_transaction",
+        "prior": null,
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 20,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "rate_limited_unknown_tx_check",
+        "reason": "unknown_tx_check_rate_limited_no_row_no_node_call",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 429,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": true,
+        "unknownTxCheckPerformed": false,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "unknown-transaction-check-under-limit-rejected",
+      "side": "seller",
+      "description": "Unknown-transaction node checks under the limit: one check is performed and the request is rejected 402 with no row.",
+      "input": {
+        "side": "seller",
+        "cacheMode": "request_bound",
+        "request": {
+          "id": "pid_4198_0001",
+          "method": "GET",
+          "path": "/paid/resource-a",
+          "body": "",
+          "signatureBytes": "sig-bytes-wallet-a-0001"
+        },
+        "verification": "unknown_transaction",
+        "prior": null,
+        "policy": {
+          "replayTtlSeconds": 600,
+          "unknownTxChecks": {
+            "used": 19,
+            "limit": 20
+          }
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-REPLAY-KEY/1",
+        "side": "seller",
+        "verdict": "unknown_transaction_rejected",
+        "reason": "unknown_transaction_not_paid_no_row",
+        "issues": [],
+        "requestKey": null,
+        "keyState": null,
+        "keyReusable": false,
+        "refusalClass": "none",
+        "authorizationExists": null,
+        "paymentsCreated": 0,
+        "amountCountedInRollingLimit": false,
+        "reconcileRequired": false,
+        "transactionHash": null,
+        "eventCount": 0,
+        "retryOutcome": null,
+        "newPaymentAllowed": false,
+        "freshKeyMayStartNewPayment": false,
+        "newPaymentRule": "none",
+        "keyScope": {
+          "namespace": "one_owner_one_agent_local_db",
+          "requestKeySentToSeller": false,
+          "sharedNamespaceExhaustion": false
+        },
+        "cacheMode": "request_bound",
+        "httpStatus": 402,
+        "conflict": false,
+        "replay": false,
+        "storedResponseServed": null,
+        "responseMatchesRequest": null,
+        "requestBindingChecked": false,
+        "fingerprintChecked": false,
+        "signerRecoveredOnReplay": false,
+        "payerOnReplay": null,
+        "replayWindowSeconds": 600,
+        "remainingTtlSeconds": null,
+        "replayExpired": false,
+        "verificationRequired": true,
+        "unknownTxCheckPerformed": true,
+        "rowWritten": false,
+        "debitedUnits": 0,
+        "sellerScope": {
+          "payerIdentity": "bound_to_proof",
+          "replayPathRecoversSigner": false,
+          "idNamespace": "paid_transaction_plus_caller_id",
+          "rowWrittenAfterVerifiedAndDebited": true
+        },
+        "textIgnored": true,
+        "boundary": "Caller-supplied lifecycle events and one supplied seller request/prior row. No SQLite transaction, wallet, HTTP server, replay cache, node or chain lookup, payment or debit. The caller key is local and never sent to the seller; the seller replay path binds to the proof, not to an inferred payer. VERIFIED != SAFE; PASS != SAFE."
+      }
+    }
+  ]
+}
