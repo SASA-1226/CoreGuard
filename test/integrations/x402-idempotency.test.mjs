@@ -8,6 +8,9 @@ import {
   createPurchaseGate, createFacilitatorDedup, intentDigestOf,
   classifyIdempotencyKey, httpStatusFor, HTTP_STATUS_MAP,
   NONCE_DERIVATION_SPEC, paymentRequirementsDigestOf, derivePurchaseNonce, classifyUnknownExit,
+  REQUIREMENTS_DIGEST_SPEC, REQUIREMENTS_CANONICALIZATION, BINDING_REQUIREMENT_FIELDS, PRESENTATION_REQUIREMENT_FIELDS,
+  classifyRequirementsFields, paymentRequirementsDigestInfo, requirementsConflictOf,
+  SECRET_LEDGER_SPEC, classifySecretLifecycle,
 } from "../../packages/x402/idempotency.mjs";
 
 const SOURCE = fileURLToPath(new URL("../../packages/x402/idempotency.mjs", import.meta.url));
@@ -359,7 +362,8 @@ test("changed requirements are a conflict, not a fresh signing opportunity", () 
 });
 
 test("unknown exits only on known nonce status, never on expiry alone", () => {
-  const base = { nowSeconds: 2000, validUntilSeconds: 1000, nonceStatusKnown: true };
+  const coverage = { fromSeconds: 900, throughSeconds: 2000 };
+  const base = { nowSeconds: 2000, validUntilSeconds: 1000, nonceStatusKnown: true, readCoverage: coverage };
   assert.equal(classifyUnknownExit({ ...base, nonceConsumed: true, settlementEvidence: "not_settled" }).code, "EVIDENCE_CONFLICT");
   assert.equal(classifyUnknownExit({ ...base, nonceConsumed: true, settlementEvidence: "settled" }).code, "SETTLED_CONFIRMED");
   assert.equal(classifyUnknownExit({ ...base, nowSeconds: 999, nonceConsumed: false }).code, "HOLD_UNKNOWN");
@@ -367,4 +371,111 @@ test("unknown exits only on known nonce status, never on expiry alone", () => {
   const unpaid = classifyUnknownExit({ ...base, nonceConsumed: false });
   assert.equal(unpaid.code, "NOT_PAID_PROVEN");
   assert.equal(unpaid.resignPermitted, true);
+  assert.deepEqual({ ...unpaid.readCoverage }, coverage);
+});
+
+const baseRequirements = { payTo: "0xAAA", asset: "USDC", network: "base", scheme: "exact", amount: "500" };
+
+test("January grading row: term-drift-conflict names the field class and never re-signs", () => {
+  assert.equal(REQUIREMENTS_DIGEST_SPEC, "CG-X402-REQ-DIGEST/1");
+  assert.match(REQUIREMENTS_CANONICALIZATION, /binding \+ unknown/);
+  const { g } = gate();
+  const stored = paymentRequirementsDigestInfo({ ...baseRequirements, description: "verify" });
+  const incoming = paymentRequirementsDigestInfo({ ...baseRequirements, payTo: "0xBBB", description: "verify" });
+  const first = g.reserve({ ctx, purchaseId: "purchase-drift", intentDigest: stored.digest, requirementClassDigests: stored.classDigests });
+  assert.equal(first.code, "RESERVED");
+  g.attachArtifact({ ctx, purchaseId: "purchase-drift", intentDigest: stored.digest, artifact: { id: "artifact-held" } });
+  const conflict = g.reserve({ ctx, purchaseId: "purchase-drift", intentDigest: incoming.digest, requirementClassDigests: incoming.classDigests });
+  assert.equal(conflict.code, "INTENT_MISMATCH");
+  assert.equal(conflict.storedIntentDigest, stored.digest);
+  assert.equal(conflict.incomingIntentDigest, incoming.digest);
+  assert.equal(conflict.fieldClass, "binding");
+  assert.deepEqual([...conflict.differingClasses], ["binding"]);
+  assert.equal(conflict.artifact, null);
+  const diff = requirementsConflictOf(baseRequirements, { ...baseRequirements, amount: "900" });
+  assert.equal(diff.code, "INTENT_MISMATCH");
+  assert.equal(diff.fieldClass, "binding");
+});
+
+test("January grading row: volatile presentation field changes do not conflict a true retry", () => {
+  const { g } = gate();
+  const a = paymentRequirementsDigestInfo({ ...baseRequirements, description: "old description", display: "A", echo: "one" });
+  const b = paymentRequirementsDigestInfo({ ...baseRequirements, description: "new description", display: "B", echo: "two" });
+  assert.equal(a.digest, b.digest);
+  assert.deepEqual([...a.presentationFields], ["description", "display", "echo"]);
+  assert.equal(requirementsConflictOf({ ...baseRequirements, description: "old" }, { ...baseRequirements, description: "new" }).code, "SAME_TERMS");
+  assert.equal(g.reserve({ ctx, purchaseId: "purchase-volatile", intentDigest: a.digest, requirementClassDigests: a.classDigests }).code, "RESERVED");
+  g.attachArtifact({ ctx, purchaseId: "purchase-volatile", intentDigest: a.digest, artifact: { id: "artifact-volatile" } });
+  const retry = g.reserve({ ctx, purchaseId: "purchase-volatile", intentDigest: b.digest, requirementClassDigests: b.classDigests });
+  assert.equal(retry.code, "REPLAY");
+  assert.equal(retry.artifact.id, "artifact-volatile");
+  assert.equal(retry.fieldClass, undefined);
+});
+
+test("January grading row: unknown requirements field fails closed as binding until classified", () => {
+  const { g } = gate();
+  const base = paymentRequirementsDigestInfo(baseRequirements);
+  const novel = paymentRequirementsDigestInfo({ ...baseRequirements, settlementRouter: "0xROUTER" });
+  assert.equal(BINDING_REQUIREMENT_FIELDS.includes("settlementRouter"), false);
+  assert.equal(PRESENTATION_REQUIREMENT_FIELDS.includes("settlementRouter"), false);
+  assert.deepEqual([...novel.unknownFields], ["settlementRouter"]);
+  assert.equal(novel.unknownFieldsBound, true);
+  assert.deepEqual([...classifyRequirementsFields({ ...baseRequirements, settlementRouter: "0xROUTER" }).unknown], ["settlementRouter"]);
+  assert.notEqual(base.digest, novel.digest);
+  const diff = requirementsConflictOf(baseRequirements, { ...baseRequirements, settlementRouter: "0xROUTER" });
+  assert.equal(diff.code, "INTENT_MISMATCH");
+  assert.equal(diff.fieldClass, "unknown");
+  assert.deepEqual([...diff.differingClasses], ["unknown"]);
+  const { g: g2 } = gate();
+  assert.equal(g2.reserve({ ctx, purchaseId: "purchase-novel", intentDigest: base.digest, requirementClassDigests: base.classDigests }).code, "RESERVED");
+  const conflict = g2.reserve({ ctx, purchaseId: "purchase-novel", intentDigest: novel.digest, requirementClassDigests: novel.classDigests });
+  assert.equal(conflict.code, "INTENT_MISMATCH");
+  assert.equal(conflict.fieldClass, "unknown");
+  assert.equal(conflict.artifact, null);
+});
+
+test("January grading row: secret rotation carries the ledger; secret loss on an unresolved purchase holds and never re-signs", () => {
+  assert.equal(SECRET_LEDGER_SPEC, "CG-X402-SECRET-LEDGER/1");
+  const rotated = classifySecretLifecycle({ event: "rotated", ledgerState: "SIGNED", ledgerCarried: true });
+  assert.equal(rotated.code, "SECRET_ROTATED_LEDGER_CARRIED");
+  assert.equal(rotated.ledgerCarried, true);
+  assert.equal(rotated.replayHeldAuthorization, true);
+  assert.equal(rotated.resignPermitted, false);
+  assert.equal(rotated.reopened, false);
+  assert.equal(classifySecretLifecycle({ event: "rotated", ledgerState: "RESERVED", ledgerCarried: true }).action, "hold_and_check");
+  assert.equal(classifySecretLifecycle({ event: "rotated", ledgerState: "UNKNOWN", ledgerCarried: true }).resignPermitted, false);
+  assert.equal(classifySecretLifecycle({ event: "rotated", ledgerState: "NONE", ledgerCarried: true }).resignPermitted, true);
+  assert.equal(classifySecretLifecycle({ event: "rotated", ledgerState: "SIGNED", ledgerCarried: false }).code, "SECRET_ROTATION_LEDGER_LOST");
+  for (const ledgerState of ["RESERVED", "SIGNED", "UNKNOWN"]) {
+    const lost = classifySecretLifecycle({ event: "lost", ledgerState });
+    assert.equal(lost.code, "SECRET_LOST_HOLD_AND_CHECK");
+    assert.equal(lost.resignPermitted, false);
+    assert.equal(lost.reopened, false);
+    assert.equal(lost.action, "hold_and_check");
+  }
+  assert.equal(classifySecretLifecycle({ event: "lost", ledgerState: "SETTLED" }).code, "SECRET_LOST_RECEIPT_REPLAY");
+  assert.equal(classifySecretLifecycle({ event: "lost", ledgerState: "NONE" }).code, "SECRET_LOST_NO_OPEN_PURCHASE");
+});
+
+test("January grading row: unknown clears only on a read whose coverage extends past the validity window", () => {
+  const base = { nowSeconds: 2000, validUntilSeconds: 1000, nonceStatusKnown: true, nonceConsumed: false };
+  const missing = classifyUnknownExit(base);
+  assert.equal(missing.code, "HOLD_UNKNOWN");
+  assert.equal(missing.reason, "read_coverage_not_past_validity_window");
+  assert.equal(missing.resignPermitted, false);
+  assert.equal(missing.readCoverage, null);
+  const inside = classifyUnknownExit({ ...base, readCoverage: { fromSeconds: 900, throughSeconds: 1000 } });
+  assert.equal(inside.code, "HOLD_UNKNOWN");
+  assert.equal(inside.reason, "read_coverage_not_past_validity_window");
+  assert.equal(inside.resignPermitted, false);
+  assert.deepEqual({ ...inside.readCoverage }, { fromSeconds: 900, throughSeconds: 1000 });
+  const outside = classifyUnknownExit({ ...base, readCoverage: { fromSeconds: 900, throughSeconds: 1001 } });
+  assert.equal(outside.code, "NOT_PAID_PROVEN");
+  assert.equal(outside.resignPermitted, true);
+  assert.equal(outside.reason, "window_passed_nonce_unconsumed_with_coverage");
+  assert.deepEqual({ ...outside.readCoverage }, { fromSeconds: 900, throughSeconds: 1001 });
+  const unknownStatus = classifyUnknownExit({ ...base, nonceStatusKnown: false, readCoverage: { fromSeconds: 900, throughSeconds: 2000 } });
+  assert.equal(unknownStatus.code, "HOLD_UNKNOWN");
+  assert.equal(unknownStatus.reason, "nonce_status_unknown");
+  assert.equal(unknownStatus.resignPermitted, false);
 });

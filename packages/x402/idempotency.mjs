@@ -107,12 +107,107 @@ export const NONCE_DERIVATION_SPEC = "CG-X402-NONCE/1";
 export const NONCE_DERIVATION_BOUNDARY =
   "Client-held secret HMAC-SHA256; no network, no signing; the nonce is not a payment proof";
 
-/** Digest of the full payment requirements a held authorization was signed against. */
-export function paymentRequirementsDigestOf(requirements) {
+export const REQUIREMENTS_DIGEST_SPEC = "CG-X402-REQ-DIGEST/1";
+export const REQUIREMENTS_CANONICALIZATION =
+  "canonical JSON -> sha256 over sorted binding + unknown fields; presentation fields excluded";
+
+/**
+ * Classified requirements fields. Binding fields change where money goes or
+ * what it buys. Presentation fields are cosmetic or volatile and never bind
+ * an authorization. Any key not named here is treated as binding until it is
+ * classified: novelty fails closed, cosmetics do not.
+ */
+export const BINDING_REQUIREMENT_FIELDS = Object.freeze([
+  "amount", "asset", "extra", "maxAmountRequired", "maxTimeoutSeconds", "network",
+  "outputSchema", "payTo", "resource", "scheme",
+]);
+export const PRESENTATION_REQUIREMENT_FIELDS = Object.freeze([
+  "description", "display", "displayName", "echo", "iconUrl", "logoUrl", "message", "mimeType",
+]);
+const BINDING_SET = new Set(BINDING_REQUIREMENT_FIELDS);
+const PRESENTATION_SET = new Set(PRESENTATION_REQUIREMENT_FIELDS);
+
+function assertRequirementsObject(requirements, fn) {
   if (requirements === null || typeof requirements !== "object" || Array.isArray(requirements)) {
-    throw new TypeError("paymentRequirementsDigestOf: requirements must be an object");
+    throw new TypeError(`${fn}: requirements must be an object`);
   }
-  return "sha256:" + createHash("sha256").update(canonicalize(requirements), "utf8").digest("hex");
+}
+
+function fieldClassDigest(requirements, keys) {
+  const picked = {};
+  for (const key of keys) picked[key] = requirements[key];
+  return "sha256:" + createHash("sha256").update(canonicalize(picked), "utf8").digest("hex");
+}
+
+/** Classify every present key: binding, presentation, or unknown (bound). */
+export function classifyRequirementsFields(requirements) {
+  assertRequirementsObject(requirements, "classifyRequirementsFields");
+  const binding = [];
+  const presentation = [];
+  const unknown = [];
+  for (const key of Object.keys(requirements).sort()) {
+    if (PRESENTATION_SET.has(key)) presentation.push(key);
+    else if (BINDING_SET.has(key)) binding.push(key);
+    else unknown.push(key);
+  }
+  return Object.freeze({
+    binding: Object.freeze(binding),
+    presentation: Object.freeze(presentation),
+    unknown: Object.freeze(unknown),
+    unknownFieldsBound: true,
+  });
+}
+
+/** Digest plus the named canonicalization and classified field lists. */
+export function paymentRequirementsDigestInfo(requirements) {
+  assertRequirementsObject(requirements, "paymentRequirementsDigestInfo");
+  const classes = classifyRequirementsFields(requirements);
+  const digestFields = [...classes.binding, ...classes.unknown].sort();
+  const picked = {};
+  for (const key of digestFields) picked[key] = requirements[key];
+  const digest = "sha256:" + createHash("sha256").update(canonicalize(picked), "utf8").digest("hex");
+  return Object.freeze({
+    spec: REQUIREMENTS_DIGEST_SPEC,
+    canonicalization: REQUIREMENTS_CANONICALIZATION,
+    digest,
+    digestFields: Object.freeze(digestFields),
+    bindingFields: classes.binding,
+    presentationFields: classes.presentation,
+    unknownFields: classes.unknown,
+    unknownFieldsBound: true,
+    classDigests: Object.freeze({
+      binding: fieldClassDigest(requirements, classes.binding),
+      unknown: fieldClassDigest(requirements, classes.unknown),
+      presentation: fieldClassDigest(requirements, classes.presentation),
+    }),
+  });
+}
+
+/** Digest of the binding + unknown requirements a held authorization was signed against. */
+export function paymentRequirementsDigestOf(requirements) {
+  return paymentRequirementsDigestInfo(requirements).digest;
+}
+
+/**
+ * Compare two requirement sets. A presentation-only change is SAME_TERMS so a
+ * true retry still passes. A binding or unknown-field change is INTENT_MISMATCH
+ * and names only the field class that differed, never the terms.
+ */
+export function requirementsConflictOf(storedRequirements, incomingRequirements) {
+  const stored = paymentRequirementsDigestInfo(storedRequirements);
+  const incoming = paymentRequirementsDigestInfo(incomingRequirements);
+  const same = stored.digest === incoming.digest;
+  const differingClasses = [];
+  if (stored.classDigests.binding !== incoming.classDigests.binding) differingClasses.push("binding");
+  if (stored.classDigests.unknown !== incoming.classDigests.unknown) differingClasses.push("unknown");
+  return Object.freeze({
+    code: same ? "SAME_TERMS" : "INTENT_MISMATCH",
+    same,
+    storedDigest: stored.digest,
+    incomingDigest: incoming.digest,
+    differingClasses: Object.freeze(differingClasses),
+    fieldClass: differingClasses[0] ?? null,
+  });
 }
 
 /**
@@ -138,31 +233,87 @@ export function derivePurchaseNonce({ clientSecret, purchaseId, intentDigest, re
   return "0x" + createHmac("sha256", Buffer.from(clientSecret, "utf8")).update(body, "utf8").digest("hex");
 }
 
+export const SECRET_LEDGER_SPEC = "CG-X402-SECRET-LEDGER/1";
+export const SECRET_LEDGER_BOUNDARY =
+  "Secret rotation carries the per-purchase ledger; secret loss with an unresolved purchase is hold-and-check, never re-sign";
+const UNRESOLVED_LEDGER_STATES = new Set(["RESERVED", "SIGNED", "UNKNOWN"]);
+
+/**
+ * Secret lifecycle answer. A rotated secret with the ledger carried keeps the
+ * held authorization re-presentable. A lost or uncarried ledger with an
+ * unresolved purchase (RESERVED, SIGNED, UNKNOWN) is hold-and-check, never a
+ * fresh authorization identity. Only a purchase with no unresolved row may
+ * proceed under the new secret.
+ */
+export function classifySecretLifecycle({ event, ledgerState = "NONE", ledgerCarried = true } = {}) {
+  if (event !== "rotated" && event !== "lost") {
+    return Object.freeze({ code: "INVALID_INPUT", resignPermitted: false, reopened: false, action: "none" });
+  }
+  const state = typeof ledgerState === "string" ? ledgerState : "NONE";
+  const unresolved = UNRESOLVED_LEDGER_STATES.has(state);
+  if (event === "rotated") {
+    if (ledgerCarried !== true) {
+      if (unresolved) {
+        return Object.freeze({ code: "SECRET_ROTATION_LEDGER_LOST", ledgerCarried: false, resignPermitted: false, reopened: false, replayHeldAuthorization: false, action: "hold_and_check" });
+      }
+      return Object.freeze({ code: "SECRET_ROTATED_NO_OPEN_PURCHASE", ledgerCarried: false, resignPermitted: true, reopened: false, replayHeldAuthorization: false, action: "proceed" });
+    }
+    return Object.freeze({
+      code: "SECRET_ROTATED_LEDGER_CARRIED",
+      ledgerCarried: true,
+      resignPermitted: !unresolved,
+      reopened: false,
+      replayHeldAuthorization: state === "SIGNED",
+      action: state === "SIGNED" ? "represent_held" : unresolved ? "hold_and_check" : "proceed",
+    });
+  }
+  if (unresolved) {
+    return Object.freeze({ code: "SECRET_LOST_HOLD_AND_CHECK", resignPermitted: false, reopened: false, replayHeldAuthorization: state === "SIGNED", action: "hold_and_check" });
+  }
+  if (state === "SETTLED") {
+    return Object.freeze({ code: "SECRET_LOST_RECEIPT_REPLAY", resignPermitted: false, reopened: false, replayHeldAuthorization: false, action: "receipt_replay" });
+  }
+  return Object.freeze({ code: "SECRET_LOST_NO_OPEN_PURCHASE", resignPermitted: true, reopened: true, replayHeldAuthorization: false, action: "proceed_as_new_purchase" });
+}
+
 /**
  * Exit conditions for the unknown state. Expiry alone is not proof that nothing
- * settled. Re-present only inside the validity window; after expiry, only
- * "window passed, nonce status known, nonce unconsumed" may read as unpaid.
+ * settled. Re-present only inside the validity window; after expiry, only a
+ * nonce read that covers the window and continues past it, with nonce status
+ * known and unconsumed, may read as unpaid. The read coverage is printed in
+ * the result: a read that stopped inside the window proves nothing.
  */
-export function classifyUnknownExit({ nowSeconds, validUntilSeconds, nonceConsumed, nonceStatusKnown, settlementEvidence } = {}) {
+export function classifyUnknownExit({ nowSeconds, validUntilSeconds, nonceConsumed, nonceStatusKnown, settlementEvidence, readCoverage } = {}) {
+  const coverage = readCoverage && typeof readCoverage === "object"
+    && Number.isInteger(readCoverage.fromSeconds) && Number.isInteger(readCoverage.throughSeconds)
+    ? Object.freeze({ fromSeconds: readCoverage.fromSeconds, throughSeconds: readCoverage.throughSeconds })
+    : null;
+  const tail = { readCoverage: coverage };
   if (!Number.isInteger(nowSeconds) || !Number.isInteger(validUntilSeconds)) {
-    return Object.freeze({ code: "INVALID_INPUT", resignPermitted: false });
+    return Object.freeze({ ...tail, code: "INVALID_INPUT", resignPermitted: false });
   }
   if (settlementEvidence === "settled" && nonceConsumed === false) {
-    return Object.freeze({ code: "EVIDENCE_CONFLICT", resignPermitted: false });
+    return Object.freeze({ ...tail, code: "EVIDENCE_CONFLICT", resignPermitted: false });
   }
   if (settlementEvidence === "not_settled" && nonceConsumed === true) {
-    return Object.freeze({ code: "EVIDENCE_CONFLICT", resignPermitted: false });
+    return Object.freeze({ ...tail, code: "EVIDENCE_CONFLICT", resignPermitted: false });
   }
   if (settlementEvidence === "settled" || nonceConsumed === true) {
-    return Object.freeze({ code: "SETTLED_CONFIRMED", resignPermitted: false });
+    return Object.freeze({ ...tail, code: "SETTLED_CONFIRMED", resignPermitted: false });
   }
   if (nowSeconds < validUntilSeconds) {
-    return Object.freeze({ code: "HOLD_UNKNOWN", resignPermitted: false, reason: "inside_validity_window" });
+    return Object.freeze({ ...tail, code: "HOLD_UNKNOWN", resignPermitted: false, reason: "inside_validity_window" });
+  }
+  const coverageClearsWindow = coverage !== null
+    && coverage.fromSeconds <= validUntilSeconds
+    && coverage.throughSeconds > validUntilSeconds;
+  if (!coverageClearsWindow) {
+    return Object.freeze({ ...tail, code: "HOLD_UNKNOWN", resignPermitted: false, reason: "read_coverage_not_past_validity_window" });
   }
   if (nonceStatusKnown !== true || nonceConsumed !== false) {
-    return Object.freeze({ code: "HOLD_UNKNOWN", resignPermitted: false, reason: "nonce_status_unknown" });
+    return Object.freeze({ ...tail, code: "HOLD_UNKNOWN", resignPermitted: false, reason: "nonce_status_unknown" });
   }
-  return Object.freeze({ code: "NOT_PAID_PROVEN", resignPermitted: true, reason: "window_passed_nonce_unconsumed" });
+  return Object.freeze({ ...tail, code: "NOT_PAID_PROVEN", resignPermitted: true, reason: "window_passed_nonce_unconsumed_with_coverage" });
 }
 
 /**
@@ -414,13 +565,19 @@ export function createPurchaseGate({
    *             different owner is ordinarily a DIFFERENT purchase and
    *             reserves independently.
    */
-  function reserve({ ctx, purchaseId, intentDigest } = {}) {
+  function reserve({ ctx, purchaseId, intentDigest, requirementClassDigests } = {}) {
     const owner = ownerFrom(ctx);
     if (owner === null) return Object.freeze({ code: "UNAUTHENTICATED", state: null, artifact: null });
     if (!validPurchaseId(purchaseId)) return Object.freeze({ code: "INVALID_PURCHASE_ID", state: null, artifact: null });
     if (typeof intentDigest !== "string" || !INTENT_DIGEST_RE.test(intentDigest)) {
       return Object.freeze({ code: "INVALID_INTENT_DIGEST", state: null, artifact: null });
     }
+    const classDigests = requirementClassDigests && typeof requirementClassDigests === "object"
+      ? Object.freeze({
+        binding: typeof requirementClassDigests.binding === "string" ? requirementClassDigests.binding : null,
+        unknown: typeof requirementClassDigests.unknown === "string" ? requirementClassDigests.unknown : null,
+      })
+      : null;
 
     const now = Number(clock());
     if (!Number.isFinite(now)) return Object.freeze({ code: "INVALID_CLOCK", state: null, artifact: null });
@@ -433,6 +590,7 @@ export function createPurchaseGate({
       owner,
       purchaseId,
       intentDigest,
+      requirementClassDigests: classDigests,
       state: "RESERVED",
       artifact: null,
       receipt: null,
@@ -456,9 +614,15 @@ export function createPurchaseGate({
       });
     }
     if (row.intentDigest !== intentDigest) {
+      const differingClasses = [];
+      if (row.requirementClassDigests && classDigests) {
+        if (row.requirementClassDigests.binding !== classDigests.binding) differingClasses.push("binding");
+        if (row.requirementClassDigests.unknown !== classDigests.unknown) differingClasses.push("unknown");
+      }
       return view(row, "INTENT_MISMATCH", {
         storedIntentDigest: row.intentDigest,
         incomingIntentDigest: intentDigest,
+        ...(differingClasses.length ? { differingClasses, fieldClass: differingClasses[0] } : {}),
       });
     }
     if (now >= row.retainedUntil) {
