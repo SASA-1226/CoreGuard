@@ -1,0 +1,420 @@
+{
+  "spec": "CG-BOUNDARY-ROW-INTAKE/1",
+  "appendix": "A",
+  "appendix_id": "CG-BOUNDARY-ROW-INTAKE/1-A",
+  "title": "Issue code appendix",
+  "version": 1,
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "date": "2026-12-27",
+  "source": "examples/three-way-boundary/row-intake-codes.mjs",
+  "note": "Published vocabulary for CG-BOUNDARY-ROW-INTAKE/1. Codes are shared names for local pre-flight and review; a code names a shape or annotation failure, not a truth verdict. VERIFIED != SAFE; PASS != SAFE.",
+  "count": 80,
+  "by_scope": {
+    "row": 58,
+    "packet": 16,
+    "input": 1,
+    "self_test": 5
+  },
+  "codes": [
+    {
+      "code": "ANNOTATION_MISSING",
+      "scope": "row",
+      "meaning": "The row annotation is missing or empty."
+    },
+    {
+      "code": "ANNOTATION_MISSING_NOT_NATIVE_VAR1",
+      "scope": "row",
+      "meaning": "A non-CoreGuard annotation does not say 'not a native VAR/1 fixture'."
+    },
+    {
+      "code": "CHECKS_MISSING",
+      "scope": "row",
+      "meaning": "The checks list is missing or empty."
+    },
+    {
+      "code": "CHECK_ENTRY_INVALID",
+      "scope": "row",
+      "meaning": "A check entry is not an object or lacks name, command or string reason."
+    },
+    {
+      "code": "CHECK_EXIT_MISMATCH",
+      "scope": "row",
+      "meaning": "exit_code differs from expected_exit."
+    },
+    {
+      "code": "CHECK_FIELD_INVALID",
+      "scope": "row",
+      "meaning": "exit_code, expected_exit, cases_passed or cases_failed is not a non-negative integer."
+    },
+    {
+      "code": "CHECK_SUMMARY_INVALID",
+      "scope": "row",
+      "meaning": "summary is not PASS/RECORDED/FAIL, or it disagrees with the exit and failed-case counts."
+    },
+    {
+      "code": "CREDIT_FIELD_MISSING",
+      "scope": "row",
+      "meaning": "A credit role lacks name or source."
+    },
+    {
+      "code": "CREDIT_NOT_SPLIT",
+      "scope": "row",
+      "meaning": "A combined credit field is present, or the credits object is absent."
+    },
+    {
+      "code": "CREDIT_SPLIT_MISSING",
+      "scope": "row",
+      "meaning": "vector_author or crosscheck_runner is missing."
+    },
+    {
+      "code": "DISAGREEMENTS_NOT_ARRAY",
+      "scope": "row",
+      "meaning": "disagreements is present but not an array."
+    },
+    {
+      "code": "DISAGREEMENT_ENTRY_INVALID",
+      "scope": "row",
+      "meaning": "A disagreement lacks case_id, both verifiers, published boolean, expected or observed."
+    },
+    {
+      "code": "DISAGREEMENT_NOT_A_DIFFERENCE",
+      "scope": "row",
+      "meaning": "expected and observed are equal after canonicalization."
+    },
+    {
+      "code": "DISAGREEMENT_NOT_PUBLISHED",
+      "scope": "row",
+      "meaning": "outcome divergence_observed carries no disagreement."
+    },
+    {
+      "code": "DISAGREEMENT_UNPUBLISHED",
+      "scope": "row",
+      "meaning": "A disagreement has published not true."
+    },
+    {
+      "code": "DISAGREEMENT_VERIFIERS_NOT_DISTINCT",
+      "scope": "row",
+      "meaning": "verifier_a and verifier_b are the same name."
+    },
+    {
+      "code": "DIVERGENCE_ROW_LAYER_INVALID",
+      "scope": "row",
+      "meaning": "Divergence evidence is not on offline_signature_integrity."
+    },
+    {
+      "code": "DIVERGENCE_ROW_PROVES_STATE",
+      "scope": "row",
+      "meaning": "A divergence row claims settled, delivered or accepted as proven."
+    },
+    {
+      "code": "DOES_NOT_COVER_MISSING",
+      "scope": "row",
+      "meaning": "does_not_cover is missing or empty."
+    },
+    {
+      "code": "DOES_NOT_COVER_TOKEN_MISSING",
+      "scope": "row",
+      "meaning": "does_not_cover omits a required token: native_var1, hosted_gate, independent_clock, delivery or acceptance."
+    },
+    {
+      "code": "DUPLICATE_ROW_ID",
+      "scope": "row",
+      "meaning": "Two rows share the same id."
+    },
+    {
+      "code": "EVIDENCE_KIND_NATIVE_MISMATCH",
+      "scope": "row",
+      "meaning": "native_var1_fixture is true but evidence_kind is not native_var1_fixture."
+    },
+    {
+      "code": "GREEN_SUMMARY_OVER_FAILURE",
+      "scope": "row",
+      "meaning": "summary is PASS while cases_failed is greater than zero."
+    },
+    {
+      "code": "MANIFEST_COUNT_MISMATCH",
+      "scope": "row",
+      "meaning": "The manifest entry count differs from pinned.tree_files."
+    },
+    {
+      "code": "MANIFEST_DUPLICATE_PATH",
+      "scope": "row",
+      "meaning": "Two manifest entries share the same path."
+    },
+    {
+      "code": "MANIFEST_ENTRY_INVALID",
+      "scope": "row",
+      "meaning": "A manifest entry lacks a path or a 64-hex sha256."
+    },
+    {
+      "code": "MANIFEST_MISSING",
+      "scope": "row",
+      "meaning": "pinned.manifest is absent or empty."
+    },
+    {
+      "code": "MATCH_ROW_HAS_DISAGREEMENT",
+      "scope": "row",
+      "meaning": "outcome is match but disagreements is not empty."
+    },
+    {
+      "code": "NATIVE_KIND_FLAG_MISMATCH",
+      "scope": "row",
+      "meaning": "evidence_kind is native_var1_fixture but native_var1_fixture is not true."
+    },
+    {
+      "code": "NATIVE_LAYER_INVALID",
+      "scope": "row",
+      "meaning": "A native VAR/1 row is not on offline_signature_integrity."
+    },
+    {
+      "code": "NATIVE_VAR1_FLAG_INVALID",
+      "scope": "row",
+      "meaning": "native_var1_fixture is not a boolean."
+    },
+    {
+      "code": "NON_CORE_GUARD_NATIVE_VAR1_KIND",
+      "scope": "row",
+      "meaning": "A non-CoreGuard participant offers evidence_kind native_var1_fixture."
+    },
+    {
+      "code": "OUTCOME_INVALID",
+      "scope": "row",
+      "meaning": "outcome is neither match nor divergence_observed."
+    },
+    {
+      "code": "PACKET_EVIDENCE_KINDS_MISMATCH",
+      "scope": "packet",
+      "meaning": "allowed_evidence_kinds differs from the pinned set."
+    },
+    {
+      "code": "PACKET_LAYERS_MISMATCH",
+      "scope": "packet",
+      "meaning": "allowed_layers differs from the pinned set."
+    },
+    {
+      "code": "PACKET_NOT_OBJECT",
+      "scope": "packet",
+      "meaning": "The packet is not an object."
+    },
+    {
+      "code": "PACKET_RULES_MISSING",
+      "scope": "packet",
+      "meaning": "The packet rules list is missing or empty."
+    },
+    {
+      "code": "PACKET_RULE_CREDIT_SPLIT_MISSING",
+      "scope": "packet",
+      "meaning": "The rules omit the vector_author/crosscheck_runner split."
+    },
+    {
+      "code": "PACKET_RULE_DISAGREEMENTS_MISSING",
+      "scope": "packet",
+      "meaning": "The rules omit disagreements published beside matches."
+    },
+    {
+      "code": "PACKET_RULE_NATIVE_STATUS_MISSING",
+      "scope": "packet",
+      "meaning": "The rules omit that native VAR/1 fixture status is reserved to CoreGuard."
+    },
+    {
+      "code": "PACKET_RULE_RECORDED_EXIT_MISSING",
+      "scope": "packet",
+      "meaning": "The rules omit the recorded non-zero exit rule."
+    },
+    {
+      "code": "PACKET_RULE_STATE_SEPARATION_MISSING",
+      "scope": "packet",
+      "meaning": "The rules omit that settled, delivered and accepted are separate states."
+    },
+    {
+      "code": "PACKET_SOURCE_MISSING",
+      "scope": "packet",
+      "meaning": "source_thread is missing or does not name comment 8095329132."
+    },
+    {
+      "code": "PACKET_SPEC_MISMATCH",
+      "scope": "packet",
+      "meaning": "spec is not CG-BOUNDARY-ROW-INTAKE/1."
+    },
+    {
+      "code": "PACKET_STATE_KEYS_MISMATCH",
+      "scope": "packet",
+      "meaning": "state_keys differs from settled, delivered and accepted."
+    },
+    {
+      "code": "PACKET_STATUS_NOT_ILLUSTRATIVE",
+      "scope": "packet",
+      "meaning": "status does not say the sample rows are illustrative."
+    },
+    {
+      "code": "PARTICIPANT_CLAIMS_NATIVE_VAR1",
+      "scope": "row",
+      "meaning": "A non-CoreGuard row sets native_var1_fixture true."
+    },
+    {
+      "code": "PARTICIPANT_INVALID",
+      "scope": "row",
+      "meaning": "participant is missing or empty."
+    },
+    {
+      "code": "PIN_COMMIT_INVALID",
+      "scope": "row",
+      "meaning": "pinned.commit is not 40 lowercase hex characters."
+    },
+    {
+      "code": "PIN_FIELD_INVALID",
+      "scope": "row",
+      "meaning": "pinned is not an object, or repo/path/tree_files/tree_sha256 is invalid."
+    },
+    {
+      "code": "PROVEN_STATE_WITHOUT_EVIDENCE",
+      "scope": "row",
+      "meaning": "A state is proven true without evidence_kind and evidence_ref."
+    },
+    {
+      "code": "RAIL_LAYER_EVIDENCE_KIND_INVALID",
+      "scope": "row",
+      "meaning": "A rail_settlement_observation row is not native_settlement_receipt_evidence."
+    },
+    {
+      "code": "RECORDED_EXIT_NOT_RECORDED",
+      "scope": "row",
+      "meaning": "A non-zero expected exit has summary other than RECORDED."
+    },
+    {
+      "code": "RECORDED_EXIT_REASON_MISSING",
+      "scope": "row",
+      "meaning": "A recorded non-zero exit or failed check has a blank reason."
+    },
+    {
+      "code": "REPLAY_MISSING",
+      "scope": "row",
+      "meaning": "replay is missing or empty."
+    },
+    {
+      "code": "ROWS_NOT_ARRAY",
+      "scope": "input",
+      "meaning": "The supplied rows value is not an array."
+    },
+    {
+      "code": "ROW_EVIDENCE_KIND_INVALID",
+      "scope": "row",
+      "meaning": "evidence_kind is not in the allowed set."
+    },
+    {
+      "code": "ROW_FEEDS_MISMATCH",
+      "scope": "row",
+      "meaning": "feeds is not three_way_boundary_tests."
+    },
+    {
+      "code": "ROW_ID_MISSING",
+      "scope": "row",
+      "meaning": "The row id is missing or empty."
+    },
+    {
+      "code": "ROW_LAYER_INVALID",
+      "scope": "row",
+      "meaning": "layer is not in the allowed set."
+    },
+    {
+      "code": "ROW_NOT_OBJECT",
+      "scope": "row",
+      "meaning": "A row entry is not an object."
+    },
+    {
+      "code": "ROW_TREE_DIGEST_MISMATCH",
+      "scope": "row",
+      "meaning": "tree_sha256 recomputed from manifest alone differs from the pinned value."
+    },
+    {
+      "code": "SAMPLE_PARTICIPANT_NOT_ILLUSTRATIVE",
+      "scope": "packet",
+      "meaning": "A sample row participant is not marked illustrative."
+    },
+    {
+      "code": "SAMPLE_ROWS_MISSING",
+      "scope": "packet",
+      "meaning": "sample_rows is absent or empty."
+    },
+    {
+      "code": "SAMPLE_ROW_NOT_LABELLED",
+      "scope": "packet",
+      "meaning": "A sample row does not carry sample true."
+    },
+    {
+      "code": "SELF_TEST_SAMPLE_DIGEST_MISMATCH",
+      "scope": "self_test",
+      "meaning": "The sample packet row's manifest digest differs from its pinned tree_sha256."
+    },
+    {
+      "code": "SELF_TEST_SAMPLE_FILES_MISMATCH",
+      "scope": "self_test",
+      "meaning": "The sample packet row's manifest count differs from its pinned tree_files."
+    },
+    {
+      "code": "SELF_TEST_SAMPLE_MANIFEST_INVALID",
+      "scope": "self_test",
+      "meaning": "A sample packet row has no valid manifest to recompute."
+    },
+    {
+      "code": "SELF_TEST_SAMPLE_PACKET_INVALID",
+      "scope": "self_test",
+      "meaning": "The sample packet could not be read or is not an object."
+    },
+    {
+      "code": "SELF_TEST_SAMPLE_ROWS_MISSING",
+      "scope": "self_test",
+      "meaning": "The sample packet carries no sample rows for the digest self-test."
+    },
+    {
+      "code": "SETTLEMENT_ROW_LAYER_INVALID",
+      "scope": "row",
+      "meaning": "A settlement receipt row is not on rail_settlement_observation."
+    },
+    {
+      "code": "SETTLEMENT_ROW_PROVES_ACCEPTED",
+      "scope": "row",
+      "meaning": "A settlement receipt row claims accepted is proven."
+    },
+    {
+      "code": "SETTLEMENT_ROW_PROVES_DELIVERED",
+      "scope": "row",
+      "meaning": "A settlement receipt row claims delivered is proven."
+    },
+    {
+      "code": "SETTLEMENT_ROW_SETTLED_NOT_PROVEN",
+      "scope": "row",
+      "meaning": "A settlement receipt row does not prove settled."
+    },
+    {
+      "code": "STATES_MISSING",
+      "scope": "row",
+      "meaning": "states is missing or not an object."
+    },
+    {
+      "code": "STATE_MISSING",
+      "scope": "row",
+      "meaning": "One of settled, delivered or accepted is missing from states."
+    },
+    {
+      "code": "STATE_PROVEN_INVALID",
+      "scope": "row",
+      "meaning": "states[key].proven is not a boolean."
+    },
+    {
+      "code": "STATE_SEPARATION_MISSING",
+      "scope": "row",
+      "meaning": "state_separation lacks the required sentence or the 'not read as proving' guard."
+    },
+    {
+      "code": "STATE_UNKNOWN",
+      "scope": "row",
+      "meaning": "states carries a key other than settled, delivered or accepted."
+    },
+    {
+      "code": "UNPROVEN_STATE_HAS_EVIDENCE",
+      "scope": "row",
+      "meaning": "A state is proven false but still carries evidence_kind or evidence_ref."
+    }
+  ]
+}

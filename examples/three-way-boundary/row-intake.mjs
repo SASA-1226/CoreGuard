@@ -38,6 +38,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { ISSUE_CODES, ISSUE_CODES_APPENDIX } from "./row-intake-codes.mjs";
+
+export { ISSUE_CODES, ISSUE_CODES_APPENDIX };
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.join(HERE, "..", "..");
 export const PACKET_REL = "spec/boundary-row-intake-v0.1.json";
@@ -90,6 +94,65 @@ export function manifestDigest(entries) {
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const manifest = sorted.map((e) => `${e.sha256}  ${e.path}\n`).join("");
   return { files: sorted.length, filePaths: sorted.map((e) => e.path), digest: sha256Hex(Buffer.from(manifest, "utf8")) };
+}
+
+/**
+ * Determinism self-test: for every sample row, recompute tree_sha256 from the
+ * manifest alone and assert it equals the pinned value (and the file count).
+ * Runs on every invocation, including --rows, so the property is visible on
+ * every run rather than only documented.
+ */
+export function selfTestSamplePacket(packet) {
+  const issues = [];
+  const checks = [];
+  if (!isObject(packet)) {
+    return {
+      ok: false,
+      rows_checked: 0,
+      rows_matched: 0,
+      recomputed_from_manifest_alone: true,
+      checks,
+      issues: ["SELF_TEST_SAMPLE_PACKET_INVALID"],
+    };
+  }
+  const samples = Array.isArray(packet.sample_rows) ? packet.sample_rows : [];
+  if (samples.length === 0) issues.push("SELF_TEST_SAMPLE_ROWS_MISSING");
+  for (let i = 0; i < samples.length; i += 1) {
+    const row = samples[i];
+    const label = isObject(row) && nonEmpty(row.id) ? row.id : `row-${i}`;
+    const pinned = isObject(row) && isObject(row.pinned) ? row.pinned : null;
+    const manifest = pinned && Array.isArray(pinned.manifest) ? pinned.manifest : null;
+    if (!pinned || !validManifest(manifest)) {
+      issues.push(`SELF_TEST_SAMPLE_MANIFEST_INVALID:${label}`);
+      checks.push({ row_id: label, ok: false, recomputed_from_manifest_alone: true, reason: "manifest_invalid" });
+      continue;
+    }
+    const computed = manifestDigest(manifest);
+    const digestOk = computed.digest === pinned.tree_sha256;
+    const filesOk = computed.files === pinned.tree_files;
+    if (!digestOk) issues.push(`SELF_TEST_SAMPLE_DIGEST_MISMATCH:${label}`);
+    if (!filesOk) issues.push(`SELF_TEST_SAMPLE_FILES_MISMATCH:${label}`);
+    checks.push({
+      row_id: label,
+      ok: digestOk && filesOk,
+      recomputed_from_manifest_alone: true,
+      computed_tree_sha256: computed.digest,
+      pinned_tree_sha256: typeof pinned.tree_sha256 === "string" ? pinned.tree_sha256 : null,
+      computed_tree_files: computed.files,
+      pinned_tree_files: Number.isInteger(pinned.tree_files) ? pinned.tree_files : null,
+      digest_ok: digestOk,
+      files_ok: filesOk,
+    });
+  }
+  const matched = checks.filter((c) => c.ok).length;
+  return {
+    ok: issues.length === 0 && checks.length > 0 && matched === checks.length,
+    rows_checked: checks.length,
+    rows_matched: matched,
+    recomputed_from_manifest_alone: true,
+    checks,
+    issues,
+  };
 }
 
 function canonical(value) {
@@ -211,7 +274,8 @@ export function checkRows(rows) {
         if (!states.settled || states.settled.proven !== true) issues.push(`SETTLEMENT_ROW_SETTLED_NOT_PROVEN:${label}`);
         for (const key of ["delivered", "accepted"]) {
           if (states[key] && states[key].proven === true) {
-            issues.push(`SETTLEMENT_ROW_PROVES_${key.toUpperCase()}:${label}`);
+            const code = key === "delivered" ? "SETTLEMENT_ROW_PROVES_DELIVERED" : "SETTLEMENT_ROW_PROVES_ACCEPTED";
+            issues.push(`${code}:${label}`);
           }
         }
       }
@@ -446,22 +510,52 @@ function readRowsFile(file) {
 }
 
 function usage() {
-  process.stderr.write("usage: row-intake.mjs [--rows <path>] [--json]\n");
+  process.stderr.write("usage: row-intake.mjs [--rows <path>] [--json] [--codes]\n");
   return 2;
 }
 
 function main(argv) {
   let json = false;
+  let codesMode = false;
   let rowsPath = null;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--json") json = true;
+    else if (arg === "--codes") codesMode = true;
     else if (arg === "--rows") {
       rowsPath = argv[i + 1] ? path.resolve(argv[i + 1]) : null;
       i += 1;
       if (!rowsPath) return usage();
     } else return usage();
   }
+  if (codesMode) {
+    if (json) {
+      process.stdout.write(
+        JSON.stringify(
+          {
+            appendix: ISSUE_CODES_APPENDIX,
+            count: ISSUE_CODES.length,
+            codes: ISSUE_CODES,
+            boundary: BOUNDARY,
+          },
+          null,
+          2,
+        ) + "\n",
+      );
+    } else {
+      for (const c of ISSUE_CODES) process.stdout.write(`${c.code} [${c.scope}] ${c.meaning}\n`);
+    }
+    return 0;
+  }
+
+  let samplePacket = null;
+  try {
+    samplePacket = JSON.parse(fs.readFileSync(PACKET_PATH, "utf8"));
+  } catch {
+    samplePacket = null;
+  }
+  const selfTest = selfTestSamplePacket(samplePacket);
+
   let issues;
   let rows;
   let packet = null;
@@ -473,11 +567,15 @@ function main(argv) {
         process.stderr.write("row-intake: --rows must hold an array, or an object with rows[]/sample_rows[]\n");
         return 2;
       }
-      issues = checkRows(rows);
+      issues = [...selfTest.issues, ...checkRows(rows)];
     } else {
-      packet = JSON.parse(fs.readFileSync(PACKET_PATH, "utf8"));
+      if (samplePacket === null) {
+        process.stderr.write("row-intake: cannot read input: sample packet unreadable\n");
+        return 2;
+      }
+      packet = samplePacket;
       rows = Array.isArray(packet.sample_rows) ? packet.sample_rows : [];
-      issues = checkIntakePacket(packet);
+      issues = [...selfTest.issues, ...checkIntakePacket(packet)];
     }
   } catch (error) {
     process.stderr.write("row-intake: cannot read input: " + error.message + "\n");
@@ -491,6 +589,7 @@ function main(argv) {
     sample_rows: rowsPath ? null : true,
     issues,
     counts,
+    self_test: selfTest,
     rows: provenance(rows),
     boundary: BOUNDARY,
   };
@@ -503,6 +602,7 @@ function main(argv) {
         "; native VAR/1 fixture rows: " + counts.native_var1_rows.length + " (outside CoreGuard: " + counts.native_var1_rows_outside_coreguard + ")\n" +
         "  states proven: settled=" + counts.proven_states.settled + ", delivered=" + counts.proven_states.delivered + ", accepted=" + counts.proven_states.accepted + "\n" +
         "  matches: " + counts.matches + ", divergence rows: " + counts.divergence_observed_rows + ", published disagreements: " + counts.disagreements_published + ", recorded non-zero exits: " + counts.recorded_exits + "\n" +
+        "  self-test: sample packet manifest-only tree_sha256 " + (selfTest.ok ? "PASS" : "FAIL") + " (" + selfTest.rows_matched + "/" + selfTest.rows_checked + " rows matched pinned digest, recomputed from manifest alone)\n" +
         (rowsPath ? "  source: external rows (participant data not labelled illustrative)\n" : "  source: illustrative sample rows only (not participant data)\n") +
         (result.ok ? "" : "  issues: " + issues.join("; ") + "\n"),
     );

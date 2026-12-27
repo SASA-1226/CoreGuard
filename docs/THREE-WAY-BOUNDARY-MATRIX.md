@@ -335,5 +335,8 @@ The receiving lane is `spec/boundary-row-intake-v0.1.json` (`CG-BOUNDARY-ROW-INT
 
     node examples/three-way-boundary/row-intake.mjs
     node examples/three-way-boundary/row-intake.mjs --rows <participant-rows.json> --json
+    node examples/three-way-boundary/row-intake.mjs --codes
+
+The gate also publishes its issue vocabulary as Appendix A in `spec/boundary-row-intake-issue-codes-v1.json` (`CG-BOUNDARY-ROW-INTAKE/1-A`, 80 codes across row, packet, input and self-test scopes), prints it with `--codes`, and runs a determinism self-test on every invocation that recomputes each sample row's `tree_sha256` from its manifest alone and asserts the pinned value. The frozen sample packet stays byte-identical (`dbfee1406d7f20d1b1ba29857141228b7488ec8058246204f4248a3fb08cc1df`).
 
 The gate enforces in code: native VAR/1 fixture status is reserved to CoreGuard rows; settlement receipt rows and divergence rows carry "not a native VAR/1 fixture"; settled, delivered and accepted are separate columns; tree_sha256 is recomputed from the manifest alone; vector_author and crosscheck_runner credits are split; recorded non-zero exits keep their reason and summary RECORDED; a green summary over failed cases fails; disagreements are published beside matches. It does not run participant code or make a network call, and credit is not endorsement or partnership.
