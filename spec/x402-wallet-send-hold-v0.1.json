@@ -1,0 +1,2045 @@
+{
+  "packetId": "x402-wallet-send-hold-v0.1",
+  "spec": "CG-X402-WALLET-SEND/1",
+  "frozenAtUtc": "2026-12-27",
+  "source": {
+    "issue": "x402-foundation/x402#4253",
+    "dataPointComment": 8103348447,
+    "replyComment": 8105608719,
+    "implementationReference": "https://github.com/bytecoinBCN-community/bcn-pay commit a1a1020, as named in the comment"
+  },
+  "scope": "Buyer-wallet send hold and release grader for x402 issue #4253, from the Bytecoin bcn-pay data point where the payer's own wallet broadcasts the transaction. Grades caller-supplied wallet events: unknown holds the reservation, a structured error code fails at once, error text without a code is never failure, and release needs a negative answer about the exact pre-recorded hash after the policy wait from a status ask or refetch. Check trigger, trust scope and rolling-limit counting print beside every row.",
+  "checkTriggers": [
+    "status_ask",
+    "refetch"
+  ],
+  "trustScope": {
+    "releaseAuthority": "buyer_wallet",
+    "chainCheck": false,
+    "secondNodeCheck": false,
+    "restoredWalletCouldFalselyDenySentTransaction": true
+  },
+  "rules": [
+    "The payment row and transaction hash are written before the wallet is asked to send; a missing pre-record, malformed pre-record timestamp, or one recorded after the wallet ask grades pre_record_violation and holds.",
+    "Unknown holds the reservation: absence of a structured wallet error code is unknown, never failure, whatever the error text says.",
+    "A structured wallet error code answered to the send releases at once (row failed, new payment allowed); error text without a code never fails the row.",
+    "No answer, lack of any event, 'sent', or an unclear answer leaves the reservation held, with the transaction hash printed and the amount still counted in the rolling limit.",
+    "Immediate failure trusts the buyer's wallet exactly as release does; that trust scope is printed on every row.",
+    "Release requires a negative answer ('does not exist') about the exact pre-recorded transaction hash; a negative answer about another hash never releases.",
+    "Release requires the policy wait to have elapsed since the send attempt: elapsed >= minReleaseWaitSeconds, inclusive, printed with the row; the policy has no silent default.",
+    "A check counts only with trigger status_ask or refetch; a missing trigger, an unrecognized trigger, or an automatic trigger never releases and prints beside the row.",
+    "The check is not automatic: release_pending_next_check (a row that would release on the next qualifying ask) is distinct from released_after_negative_answer_and_wait.",
+    "Trust scope prints on every row: releaseAuthority buyer_wallet, chainCheck false, secondNodeCheck false, restoredWalletCouldFalselyDenySentTransaction true.",
+    "While held, the same key returns the same row; a second payment to the same address and Payment ID under another key is refused on x402 fetch, and only an explicit owner-tool repay overrides it; while unconfirmed x402 fetch also refuses a new offer for the same resource; a different resource is outside the hold scope and rolling-limit spend is not evaluated by this packet.",
+    "Caller-supplied wallet events only; no wallet, RPC, chain lookup, automatic check or payment is performed; VERIFIED != SAFE; PASS != SAFE."
+  ],
+  "precedence": [
+    "attempt and input fields first: malformed attempt or proposal grades input_invalid and holds",
+    "policy next: missing or malformed minReleaseWaitSeconds grades policy_malformed and holds",
+    "wallet event shapes next: any malformed event, error_code without a non-empty errorCode, or event before the attempt grades event_malformed and holds",
+    "proposed payment kind next: an unlisted kind grades input_invalid and holds",
+    "pre-record next: missing, malformed or after-attempt preRecordedAt grades pre_record_violation and holds before any wallet event is read",
+    "timeline next in time order: the first structured error code or first qualifying exact-hash negative answer at/after the wait is terminal; later non-terminal events replace a pending negative answer; an automatic, missing-trigger, wrong-hash or early negative answer holds",
+    "proposed payment decision last, against the final reservation state; released states allow a new payment, held states apply the same-key, same-invoice and same-resource rules"
+  ],
+  "claimBoundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE.",
+  "vectors": [
+    {
+      "id": "no-answer-holds-unknown",
+      "description": "Wallet does not answer the send: holding, unknown, hash printed, amount still counted in the rolling limit.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer",
+            "text": "wallet did not answer"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_no_answer_unknown",
+        "reason": "wallet_no_answer_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "no_answer",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "wallet-says-sent-holds",
+      "description": "Wallet says the transaction was sent: no release, reservation stays held.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "sent",
+            "text": "sent"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_says_sent",
+        "reason": "wallet_says_sent_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "sent",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "wallet-answer-unclear-holds",
+      "description": "Wallet answers unclearly: nothing changes, reservation stays held.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "unclear",
+            "text": "maybe it went through"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_answer_unclear",
+        "reason": "wallet_answer_unclear_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "unclear",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "error-code-releases-immediately",
+      "description": "Structured wallet error code answered to the send: failed at once, new payment allowed; error text is ignored.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "error_code",
+            "errorCode": "E_WALLET_REJECTED",
+            "text": "success (text ignored)"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_on_error_code",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "wallet_error_code_answered",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "error_code",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": "E_WALLET_REJECTED",
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "error-text-without-code-is-unknown",
+      "description": "Error text with no structured error code is not failure: unknown holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "error_text_only",
+            "text": "Error: transaction failed"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "error_text_without_code_not_failure",
+        "reason": "error_text_cannot_fail_row",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "error_text_only",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "error-code-empty-is-event-malformed",
+      "description": "An error_code event with an empty errorCode is malformed input, never an immediate failure.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "error_code",
+            "errorCode": ""
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "event_malformed",
+        "reservationStatus": "none",
+        "newPaymentAllowed": false,
+        "holdCause": "event_malformed",
+        "reason": "event_malformed",
+        "issues": [
+          "EVENT_0_ERROR_CODE_MISSING"
+        ],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "no-events-awaiting-wallet",
+      "description": "No wallet event recorded yet: send is unknown and holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": []
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "awaiting_wallet_answer",
+        "reason": "no_wallet_answer_recorded",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 0,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "negative-answer-one-second-before-wait-holds",
+      "description": "Negative answer about the exact hash one second before the 30-minute wait: pending next check, not released.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:29:59Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "release_pending_next_check",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "release_wait_not_elapsed",
+        "reason": "negative_answer_before_wait_elapsed",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": 1799,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T21:29:59Z",
+          "trigger": "status_ask",
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-26T21:29:59Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "negative-answer-at-wait-releases-status-ask",
+      "description": "Negative answer about the exact hash at the 30-minute boundary, from a status ask: released.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:30:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "negative_answer_after_wait",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": 1800,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T21:30:00Z",
+          "trigger": "status_ask",
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-26T21:30:00Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "negative-answer-after-wait-releases-refetch",
+      "description": "Negative answer about the exact hash after the wait, from a same-resource refetch: released, trigger printed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:33:20Z",
+            "kind": "not_found",
+            "trigger": "refetch",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "negative_answer_after_wait",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": 2000,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T21:33:20Z",
+          "trigger": "refetch",
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "refetch",
+          "decidingCheckAt": "2026-12-26T21:33:20Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "negative-answer-wrong-hash-holds",
+      "description": "Negative answer about a different transaction hash: never releases the attempt, even after the wait.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T22:00:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "release_wrong_transaction",
+        "reason": "negative_answer_for_other_transaction",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T22:00:00Z",
+          "trigger": "status_ask",
+          "errorCode": null,
+          "transactionHash": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-26T22:00:00Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "negative-answer-automatic-trigger-not-release",
+      "description": "An automatic trigger is not status_ask or refetch: not a qualifying check, holds, trigger printed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T22:00:00Z",
+            "kind": "not_found",
+            "trigger": "automatic",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "check_trigger_unrecognized",
+        "reason": "negative_answer_with_unrecognized_trigger",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T22:00:00Z",
+          "trigger": "automatic",
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "automatic",
+          "decidingCheckAt": "2026-12-26T22:00:00Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "negative-answer-missing-trigger-holds",
+      "description": "A negative answer with no check trigger printed is not a qualifying check: holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T22:00:00Z",
+            "kind": "not_found",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "check_trigger_missing",
+        "reason": "negative_answer_without_check_trigger",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T22:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": "2026-12-26T22:00:00Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "early-negative-then-later-negative-releases",
+      "description": "Early negative answer (< wait) then a later negative answer after the wait: only the later qualifying check releases.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:10:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          },
+          {
+            "at": "2026-12-26T21:33:20Z",
+            "kind": "not_found",
+            "trigger": "refetch",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "negative_answer_after_wait",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": 2000,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T21:33:20Z",
+          "trigger": "refetch",
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 2,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "refetch",
+          "decidingCheckAt": "2026-12-26T21:33:20Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "sent-after-early-negative-holds",
+      "description": "Early negative answer (< wait) followed by wallet says sent: no automatic release, holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:10:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          },
+          {
+            "at": "2026-12-26T21:15:00Z",
+            "kind": "sent",
+            "text": "sent"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_says_sent",
+        "reason": "wallet_says_sent_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "sent",
+          "at": "2026-12-26T21:15:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 2,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "early-negative-then-error-code-releases",
+      "description": "Early negative answer then a structured error code: immediate failed, new payment allowed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:10:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          },
+          {
+            "at": "2026-12-26T21:16:40Z",
+            "kind": "error_code",
+            "errorCode": "E_IO"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_on_error_code",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "wallet_error_code_answered",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "error_code",
+          "at": "2026-12-26T21:16:40Z",
+          "trigger": null,
+          "errorCode": "E_IO",
+          "transactionHash": null
+        },
+        "eventCount": 2,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "pre-record-missing-holds-before-negative-answer",
+      "description": "No pre-recorded row/hash before the wallet ask: a later negative answer cannot release.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T22:00:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "pre_record_violation",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "pre_record_missing",
+        "reason": "pre_record_missing",
+        "issues": [
+          "PRE_RECORD_MISSING"
+        ],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "pre-record-after-wallet-ask-holds",
+      "description": "Pre-record timestamp is after the wallet was asked to send: pre-record violation, holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T21:00:01Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T22:00:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "pre_record_violation",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "pre_record_after_wallet_ask",
+        "reason": "pre_record_after_wallet_ask",
+        "issues": [
+          "PRE_RECORD_AFTER_WALLET_ASK"
+        ],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "policy-missing-is-malformed",
+      "description": "Release wait policy missing: malformed policy, holds, never a silent default.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {},
+        "walletEvents": [
+          {
+            "at": "2026-12-26T22:00:00Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "policy_malformed",
+        "reservationStatus": "none",
+        "newPaymentAllowed": false,
+        "holdCause": "policy_malformed",
+        "reason": "policy_malformed",
+        "issues": [
+          "POLICY_MIN_RELEASE_WAIT_INVALID"
+        ],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": null,
+        "minReleaseWaitSeconds": null,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "attempt-hash-malformed-is-input-invalid",
+      "description": "Malformed transaction hash in the attempt: input invalid, holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "zz",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "input_invalid",
+        "reservationStatus": "none",
+        "newPaymentAllowed": false,
+        "holdCause": "input_malformed",
+        "reason": "attempt_malformed",
+        "issues": [
+          "ATTEMPT_TRANSACTION_HASH_INVALID"
+        ],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": null,
+        "attemptAt": null,
+        "earliestReleaseCheckAt": null,
+        "minReleaseWaitSeconds": null,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 0,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "event-before-attempt-is-event-malformed",
+      "description": "Wallet event timestamp is before the send attempt: malformed input, holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T20:59:59Z",
+            "kind": "no_answer"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "event_malformed",
+        "reservationStatus": "none",
+        "newPaymentAllowed": false,
+        "holdCause": "event_malformed",
+        "reason": "event_malformed",
+        "issues": [
+          "EVENT_0_BEFORE_ATTEMPT"
+        ],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": null,
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "same-offer-same-key-blocked",
+      "description": "While sending, the same key returns the same row; a new payment under the same key is refused.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_offer_same_key"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_no_answer_unknown",
+        "reason": "wallet_no_answer_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "no_answer",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": {
+          "kind": "same_offer_same_key",
+          "allowed": false,
+          "reason": "same_key_returns_same_row",
+          "explicitOwnerRepay": false
+        },
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "same-invoice-other-key-x402-blocked",
+      "description": "While sending, a second payment to the same address and Payment ID under another key is refused on x402 fetch.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_invoice_other_key_x402"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_no_answer_unknown",
+        "reason": "wallet_no_answer_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "no_answer",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": {
+          "kind": "same_invoice_other_key_x402",
+          "allowed": false,
+          "reason": "x402_fetch_never_repays_same_invoice",
+          "explicitOwnerRepay": false
+        },
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "same-invoice-explicit-owner-repay-allowed",
+      "description": "Owner tool explicitly told to pay the same invoice again: the narrow override is allowed while the standard reservation stays held.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_invoice_explicit_owner_repay"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_no_answer_unknown",
+        "reason": "wallet_no_answer_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "no_answer",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": {
+          "kind": "same_invoice_explicit_owner_repay",
+          "allowed": true,
+          "reason": "explicit_owner_repay_same_invoice_allowed",
+          "explicitOwnerRepay": true
+        },
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "new-offer-same-resource-x402-blocked",
+      "description": "While unconfirmed, x402 fetch does not pay a new offer for the same resource.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "new_offer_same_resource_x402"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_no_answer_unknown",
+        "reason": "wallet_no_answer_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "no_answer",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": {
+          "kind": "new_offer_same_resource_x402",
+          "allowed": false,
+          "reason": "x402_resource_hold_while_unconfirmed",
+          "explicitOwnerRepay": false
+        },
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "new-offer-different-resource-allowed",
+      "description": "A new offer for a different resource is outside the hold scope; standard reservation stays held, rolling limit not evaluated.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "no_answer"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "new_offer_different_resource"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "newPaymentAllowed": false,
+        "holdCause": "wallet_no_answer_unknown",
+        "reason": "wallet_no_answer_holds",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "no_answer",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": null,
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": true,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": {
+          "kind": "new_offer_different_resource",
+          "allowed": true,
+          "reason": "outside_hold_scope_different_resource",
+          "explicitOwnerRepay": false
+        },
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "released-then-new-offer-same-resource-allowed",
+      "description": "After an error code fails the row at once, a new x402 offer for the same resource is allowed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:00:00Z",
+            "kind": "error_code",
+            "errorCode": "E_WALLET_REJECTED"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "new_offer_same_resource_x402"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_on_error_code",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "wallet_error_code_answered",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": null,
+        "decidingEvent": {
+          "kind": "error_code",
+          "at": "2026-12-26T21:00:00Z",
+          "trigger": null,
+          "errorCode": "E_WALLET_REJECTED",
+          "transactionHash": null
+        },
+        "eventCount": 1,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": {
+          "kind": "new_offer_same_resource_x402",
+          "allowed": true,
+          "reason": "reservation_released_new_payment_allowed",
+          "explicitOwnerRepay": false
+        },
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "wrong-then-right-negative-answer-releases",
+      "description": "Negative answer for another hash first, then the exact hash after the wait: the later qualifying check releases.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-WALLET-001",
+          "offerId": "offer-4253-001",
+          "invoiceId": "invoice-4253-001",
+          "resource": "https://seller.example/resource/4253",
+          "destination": "bcn-address-4253-primary",
+          "paymentId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "amount": "1000",
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "preRecordedAt": "2026-12-26T20:59:59Z",
+          "attemptAt": "2026-12-26T21:00:00Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800
+        },
+        "walletEvents": [
+          {
+            "at": "2026-12-26T21:16:40Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+          },
+          {
+            "at": "2026-12-26T21:31:40Z",
+            "kind": "not_found",
+            "trigger": "status_ask",
+            "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-WALLET-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "newPaymentAllowed": true,
+        "holdCause": null,
+        "reason": "negative_answer_after_wait",
+        "issues": [],
+        "purchaseId": "INV-4253-WALLET-001",
+        "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "attemptAt": "2026-12-26T21:00:00Z",
+        "earliestReleaseCheckAt": "2026-12-26T21:30:00Z",
+        "minReleaseWaitSeconds": 1800,
+        "waitElapsedSeconds": 1900,
+        "decidingEvent": {
+          "kind": "not_found",
+          "at": "2026-12-26T21:31:40Z",
+          "trigger": "status_ask",
+          "errorCode": null,
+          "transactionHash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "eventCount": 2,
+        "textIgnored": true,
+        "amountCountedInRollingLimit": false,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch"
+          ],
+          "automatic": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-26T21:31:40Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true
+        },
+        "proposedPayment": null,
+        "boundary": "Caller-supplied wallet events only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's own wallet; a restored old wallet could deny a transaction that did go out. A held row keeps the amount counted in the rolling limit. VERIFIED != SAFE; PASS != SAFE."
+      }
+    }
+  ]
+}

@@ -23,6 +23,10 @@ Both read `test/fixtures/nachweis/demo-allow-reduced.json` (Apache-2.0, from `pr
   `test/fixtures/x402/outcome-v0.6-precedence.json` and must print the same
   bytes as `scripts/x402-outcome-v0.6-matrix.mjs` (22 vector cases, 20
   precedence cases, 7 invariants).
+- `x402_wallet_send_hold.py` is the Python leg of CG-X402-WALLET-SEND/1, the
+  buyer-wallet send hold/release grader for x402 #4253; it reads the frozen
+  `spec/x402-wallet-send-hold-v0.1.json` and must print the same bytes as
+  `packages/x402/wallet-send-hold.mjs` (28 vectors).
 
 ## What this establishes, and what it does not
 
