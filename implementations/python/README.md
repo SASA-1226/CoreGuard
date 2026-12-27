@@ -31,6 +31,11 @@ Both read `test/fixtures/nachweis/demo-allow-reduced.json` (Apache-2.0, from `pr
   request_key refusal and seller payment-identifier replay grader for x402
   #4198; it reads the frozen `spec/x402-replay-key-v0.1.json` and must print
   the same bytes as `packages/x402/replay-key.mjs` (34 vectors).
+- `x402_replay_key_v02.py` is the Python leg of CG-X402-REPLAY-KEY/2, the
+  fingerprint split (signed bytes, terms+route, terms+route+payer,
+  terms+route+payer+body) and bcn-pay audit-event reader for x402 #4198; it
+  reads the frozen `spec/x402-replay-key-v0.2.json` and must print the same
+  bytes as `packages/x402/replay-key-v02.mjs` (36 vectors).
 
 ## What this establishes, and what it does not
 
