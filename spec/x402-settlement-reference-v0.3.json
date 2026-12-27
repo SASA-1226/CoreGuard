@@ -1,0 +1,2044 @@
+{
+  "packetId": "x402-settlement-reference-v0.3",
+  "spec": "CG-X402-SETTLEMENT-REFERENCE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-27",
+  "scope": "Executable form of the x402 v2 §5.3.3 settlement-reference rules (PR #4913, issue #4891) plus the append-only observation record that reads a reference. v0.3 folds the e3dc7aaa wording: Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length floor or ceiling), and a recognized binding or network with no defined canonical form grades unknown (not malformed). v0.1 and v0.2 packets stay frozen. Offline and deterministic.",
+  "claimBoundary": "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.",
+  "closedTypeSet": [
+    "tx_hash",
+    "commitment",
+    "clearing_digest",
+    "psp_reference",
+    "none"
+  ],
+  "canonicalForms": {
+    "tx_hash": {
+      "eip155:*": "^0x[0-9a-f]{64}$ (evm-txhash-0x64hex-lowercase)",
+      "solana:*": "base58 of exactly 64 decoded bytes (solana-signature-base58-64bytes; no character-length floor or ceiling; canonical encodings are 64-88 chars depending on leading zero bytes)",
+      "hedera:*": "^[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]{1,19}-[0-9]{1,9}$ (hedera-txid-mirror-dashes; the SDK @/. spelling holds malformed)",
+      "other": "unknown: canonical form undefined for this network; a recognized network with no defined form grades unknown, not malformed"
+    },
+    "commitment": "canonical form supplied by the recognized scheme id; an unrecognized scheme or a recognized binding with no defined canonical form grades unknown (not malformed)",
+    "clearing_digest": "sha256 only: ^0x[0-9a-f]{64}$ over the clearing payment request digest (clearing §4.4)",
+    "psp_reference": "issuer-defined; no whitespace; issuer printed beside the value",
+    "none": "no value, no qualifier, only beside success:true and an empty transaction"
+  },
+  "rules": [
+    "Outcome comes from success + errorReason first; settlement_pending is non-terminal; reference presence or type is never a success claim.",
+    "Omitted reference, omitted type or unlisted type grades unknown, never tx_hash. none is a declared absence and distinct from omitted.",
+    "A binding emitting reference includes it wherever transaction is non-empty, including failure and settlement_pending rows, and on settled rows whose scheme defines commitment or none beside an empty transaction.",
+    "none is valid only beside success:true, an empty transaction, no value and no qualifier; otherwise malformed.",
+    "When reference.type is not none and transaction is non-empty, both fields are checked individually for canonical form, then compared byte-equal; a disagreement holds as malformed and prints both forms. Nothing is normalized to make them agree. tx_hash, clearing_digest and psp_reference beside an empty transaction are malformed; commitment may sit beside an empty transaction.",
+    "value is required and non-empty for every non-none type; absent or empty is malformed. Canonical form is accept-or-hold: never lowercase, pad, strip or re-encode before deciding; non-canonical is malformed.",
+    "Missing qualifier (scheme for commitment, algorithm for clearing_digest, issuer for psp_reference) or an unrecognized commitment scheme grades unknown. A recognized binding or network with no defined canonical form grades unknown (not malformed).",
+    "Check method (transfer fields, payment proof, view key) belongs to the observation, not to reference.type and not to SettleResponse.",
+    "Observation states VERIFIED / PENDING / STALE / UNKNOWN / REFUSED live in the evidence record, append and never overwrite, and carry reference, network and position together.",
+    "Only VERIFIED is actionable. STALE re-anchors the same reference, UNKNOWN retries the same lookup, PENDING looks up later; none licenses a fresh payment. REFUSED is the only terminal negative.",
+    "Hedera tx_hash canonical form is the mirror node transaction id payer-seconds-nanos with dashes (pattern ^[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]{1,19}-[0-9]{1,9}$). The SDK @/. spelling is not canonical on the wire and holds malformed; nothing is repaired into shape. The record can be re-checked cold against the Hedera mirror node with no wallet and no fee, printed beside the value as record: hedera-mirror-node, coldCheck: no_wallet_no_fee.",
+    "Solana tx_hash canonical form is the 64-byte transaction signature encoded in base58: base58 alphabet only, decoded byte length exactly 64, no character-length floor or ceiling. A base58 string that decodes to any other byte length (including a 64-character string that decodes short) holds malformed; nothing is padded, truncated or re-encoded."
+  ],
+  "settleVectors": [
+    {
+      "id": "omitted-reference-grades-unknown",
+      "description": "Settled response with a chain hash but no typed reference. Omitted grades unknown, never tx_hash.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "reference_omitted",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "omitted-type-grades-unknown",
+      "description": "Reference object carries a value but no type. Omitted type grades unknown.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "type_omitted",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "unlisted-type-grades-unknown",
+      "description": "Reference type voucher is not in the closed set. Unlisted grades unknown, never defaulted.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "voucher",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "type_unlisted",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "empty-transaction-no-reference-grades-unknown",
+      "description": "Settled response with transaction empty and no reference. Grades unknown; empty transaction alone is not 'none'.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "reference_omitted_on_empty_transaction",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "tx-hash-canonical-typed",
+      "description": "EVM tx_hash in canonical lowercase 0x + 64 hex, equal to transaction. Typed, checkable and actionable.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "evm-txhash-0x64hex-lowercase",
+        "checkableFields": {
+          "network": "eip155:84532"
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "tx-hash-uppercase-malformed",
+      "description": "EVM tx_hash with uppercase hex. Accept-or-hold: malformed, not normalized.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "checkable": false,
+        "canonicalRule": "evm-txhash-0x64hex-lowercase",
+        "checkableFields": {
+          "network": "eip155:84532"
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "tx-hash-beside-empty-transaction-malformed",
+      "description": "tx_hash beside transaction empty. Rule 5 holds it as malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "nonempty_type_beside_empty_transaction",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "legacy-typed-disagreement-holds",
+      "description": "transaction and reference.value are two different canonical hashes. Disagreement holds and prints both forms.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x3434343434343434343434343434343434343434343434343434343434343434"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "legacy_typed_disagreement",
+        "checkable": false,
+        "canonicalRule": "evm-txhash-0x64hex-lowercase",
+        "checkableFields": {
+          "network": "eip155:84532"
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": {
+          "legacy": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "typed": "0x3434343434343434343434343434343434343434343434343434343434343434"
+        }
+      }
+    },
+    {
+      "id": "legacy-uppercase-transaction-malformed",
+      "description": "transaction is uppercase while reference.value is canonical lowercase. Each field is checked on its own first; the legacy field is malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_transaction",
+        "checkable": false,
+        "canonicalRule": "evm-txhash-0x64hex-lowercase",
+        "checkableFields": {
+          "network": "eip155:84532"
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "none-beside-success-valid",
+      "description": "none beside success:true with empty transaction, no value and no qualifier. Declared absence, actionable.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "none"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "none_declared",
+        "gradeReason": "declared_absence",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "none-beside-failure-malformed",
+      "description": "none beside success:false. An empty transaction beside failure is 'nothing broadcast', not a declared absence.",
+      "input": {
+        "response": {
+          "success": false,
+          "transaction": "",
+          "network": "eip155:84532",
+          "errorReason": "invalid_transaction_state",
+          "reference": {
+            "type": "none"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "failed",
+        "errorReason": "invalid_transaction_state",
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "none_beside_failure",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "none-value-present-malformed",
+      "description": "none carries a value. Rule 4 holds it as malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "none",
+            "value": "x"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "none_value_present",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "none-qualifier-present-malformed",
+      "description": "none carries a scheme qualifier. Rule 4 holds it as malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "none",
+            "scheme": "batch-settlement/v1"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "none_qualifier_present",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "missing-value-malformed",
+      "description": "tx_hash with no value. Missing value for a non-none type is malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "value_missing",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "empty-value-malformed",
+      "description": "tx_hash with value empty string. Malformed, not unknown.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": ""
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "value_empty",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "missing-scheme-unknown",
+      "description": "commitment without its scheme qualifier grades unknown.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "abababababababababababababababababababababababababababababababab"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "qualifier_missing_scheme",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "unknown-commitment-scheme-unknown",
+      "description": "commitment names a scheme the reader does not recognize. Unknown, never pending forever.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "abababababababababababababababababababababababababababababababab",
+            "scheme": "unknown/v9"
+          }
+        },
+        "knownSchemes": {
+          "batch-settlement/v1": "^[0-9a-f]{64}$"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "commitment_scheme_unrecognized",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "commitment-beside-empty-transaction-typed",
+      "description": "commitment beside transaction empty with a known scheme and schema-defined canonical value. Typed, actionable, not directly chain-checkable.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "abababababababababababababababababababababababababababababababab",
+            "scheme": "batch-settlement/v1"
+          }
+        },
+        "knownSchemes": {
+          "batch-settlement/v1": "^[0-9a-f]{64}$"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": false,
+        "canonicalRule": "commitment-scheme:batch-settlement/v1",
+        "checkableFields": {
+          "scheme": "batch-settlement/v1"
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "clearing-digest-typed",
+      "description": "clearing_digest with algorithm sha256, canonical 0x + 64 hex, equal to transaction. Typed and checkable with algorithm and bytes covered named.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "clearing_digest",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "algorithm": "sha256"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "sha256-digest-0x64hex-lowercase",
+        "checkableFields": {
+          "algorithm": "sha256",
+          "bytesCovered": "clearing payment request digest (clearing binding section 4.4)"
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "clearing-missing-algorithm-unknown",
+      "description": "clearing_digest without algorithm grades unknown.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "clearing_digest",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "qualifier_missing_algorithm",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "clearing-unrecognized-algorithm-unknown",
+      "description": "clearing_digest with an algorithm the checker does not recognize grades unknown.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "clearing_digest",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "algorithm": "sha512"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "clearing_algorithm_unrecognized",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "psp-reference-typed",
+      "description": "psp_reference with a versioned issuer, equal to transaction. Typed, not chain-checkable, issuer named.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "psp_123",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "psp_reference",
+            "value": "psp_123",
+            "issuer": "acme-psp/v2"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": false,
+        "canonicalRule": "psp-reference-issuer-defined-no-whitespace",
+        "checkableFields": {
+          "issuer": "acme-psp/v2"
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "psp-missing-issuer-unknown",
+      "description": "psp_reference without issuer grades unknown.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "psp_123",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "psp_reference",
+            "value": "psp_123"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "qualifier_missing_issuer",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "settlement-pending-hash-not-success",
+      "description": "settlement_pending with a real typed tx_hash. Outcome stays pending and non-terminal; reference presence is never a success claim.",
+      "input": {
+        "response": {
+          "success": false,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "errorReason": "settlement_pending",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "pending",
+        "errorReason": "settlement_pending",
+        "nonTerminal": true,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "evm-txhash-0x64hex-lowercase",
+        "checkableFields": {
+          "network": "eip155:84532"
+        },
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "failed-reverted-hash-typed",
+      "description": "invalid_transaction_state with a real typed tx_hash. Outcome failed, not actionable; the handle is valid.",
+      "input": {
+        "response": {
+          "success": false,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "errorReason": "invalid_transaction_state",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "failed",
+        "errorReason": "invalid_transaction_state",
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "evm-txhash-0x64hex-lowercase",
+        "checkableFields": {
+          "network": "eip155:84532"
+        },
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "network-mismatch-holds",
+      "description": "Response network differs from PaymentRequirements network. Held as malformed; never pick one of two networks.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        },
+        "requirements": {
+          "network": "eip155:8453"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "network_mismatch",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "solana-signature-base58-typed",
+      "description": "Solana base58 signature as canonical tx_hash. Typed and checkable under the named base58 rule.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "5555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "5555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "solana-signature-base58-64bytes",
+        "checkableFields": {
+          "network": "solana:mainnet",
+          "decodedBytes": 64
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "unsupported-network-unknown",
+      "description": "tx_hash on a network with no defined canonical form (cosmos:cosmoshub-4). Grades unknown rather than guessing a form.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "ABCDEF0123456789",
+          "network": "cosmos:cosmoshub-4",
+          "reference": {
+            "type": "tx_hash",
+            "value": "ABCDEF0123456789"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "canonical_form_undefined_for_network",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "malformed-envelope-no-success",
+      "description": "success is absent. Outcome cannot be determined; envelope malformed, hold.",
+      "input": {
+        "response": {
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "malformed_envelope",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "success_field_not_boolean",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "reference-not-object",
+      "description": "reference is a bare string. Malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "network": "eip155:84532",
+          "reference": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "reference_not_object",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "missing-network-malformed",
+      "description": "network is absent. SettleResponse requires network; malformed hold.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0x1212121212121212121212121212121212121212121212121212121212121212",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "network_missing",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "commitment-without-known-schemes-unknown",
+      "description": "commitment scheme is not recognized when no scheme registry is supplied. Unknown, never assumed checkable.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "abababababababababababababababababababababababababababababababab",
+            "scheme": "batch-settlement/v1"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "commitment_scheme_unrecognized",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "outcome-before-reference",
+      "description": "Hedera settlement_pending with a real typed mirror tx_hash. Outcome stays pending and non-terminal; the handle is typed and checkable, never a success claim. Matches VoiceScapee's outcome-before-reference row.",
+      "input": {
+        "response": {
+          "success": false,
+          "transaction": "0.0.1001-1766188800-000000000",
+          "network": "hedera:testnet",
+          "errorReason": "settlement_pending",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001-1766188800-000000000"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "pending",
+        "errorReason": "settlement_pending",
+        "nonTerminal": true,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "hedera-txid-mirror-dashes",
+        "checkableFields": {
+          "network": "hedera:testnet",
+          "record": "hedera-mirror-node",
+          "coldCheck": "no_wallet_no_fee"
+        },
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "hedera-txid-mirror-dashes-typed",
+      "description": "Settled Hedera row with the mirror node transaction id on both transaction and typed reference, byte-equal. Typed, checkable, canonical rule hedera-txid-mirror-dashes, cold re-check named with no wallet and no fee.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0.0.1001-1766188800-000000000",
+          "network": "hedera:testnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001-1766188800-000000000"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "hedera-txid-mirror-dashes",
+        "checkableFields": {
+          "network": "hedera:testnet",
+          "record": "hedera-mirror-node",
+          "coldCheck": "no_wallet_no_fee"
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "typed-reference-empty-transaction-malformed",
+      "description": "Typed tx_hash beside an empty transaction holds malformed (nonempty_type_beside_empty_transaction), distinct from commitment which may sit beside empty. Matches VoiceScapee's typed-reference-empty-transaction-malformed row.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "hedera:testnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001-1766188800-000000000"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "nonempty_type_beside_empty_transaction",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "canonical-accept-or-hold",
+      "description": "SDK @/. spelling of the Hedera transaction id is not the mirror node form. Accept-or-hold keeps it malformed instead of repairing it into shape. Matches VoiceScapee's canonical-accept-or-hold row.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0.0.1001@1766188800.000000000",
+          "network": "hedera:testnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001@1766188800.000000000"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "checkable": false,
+        "canonicalRule": "hedera-txid-mirror-dashes",
+        "checkableFields": {
+          "network": "hedera:testnet",
+          "record": "hedera-mirror-node",
+          "coldCheck": "no_wallet_no_fee"
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "hedera-legacy-typed-disagreement-holds",
+      "description": "Two valid mirror-node spellings travel together and differ by one digit: legacy and typed are each canonical, then compared byte-equal; the row holds malformed and prints both forms. Nothing resolves toward either field.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0.0.1001-1766188800-000000000",
+          "network": "hedera:testnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001-1766188800-000000001"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "legacy_typed_disagreement",
+        "checkable": false,
+        "canonicalRule": "hedera-txid-mirror-dashes",
+        "checkableFields": {
+          "network": "hedera:testnet",
+          "record": "hedera-mirror-node",
+          "coldCheck": "no_wallet_no_fee"
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": {
+          "legacy": "0.0.1001-1766188800-000000000",
+          "typed": "0.0.1001-1766188800-000000001"
+        }
+      }
+    },
+    {
+      "id": "hedera-network-mismatch-holds",
+      "description": "Response network hedera:testnet disagrees with requirements network hedera:mainnet. Holds as network_mismatch with neither side winning.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0.0.1001-1766188800-000000000",
+          "network": "hedera:testnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001-1766188800-000000000"
+          }
+        },
+        "requirements": {
+          "network": "hedera:mainnet"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "network_mismatch",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "hedera-ten-digit-nanos-malformed",
+      "description": "Mirror-shape spelling with ten fraction digits exceeds the mirror transaction id form. Holds malformed as noncanonical_tx_hash; never truncated into a different transaction.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "0.0.1001-1766188800-0000000000",
+          "network": "hedera:testnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0.0.1001-1766188800-0000000000"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "checkable": false,
+        "canonicalRule": "hedera-txid-mirror-dashes",
+        "checkableFields": {
+          "network": "hedera:testnet",
+          "record": "hedera-mirror-node",
+          "coldCheck": "no_wallet_no_fee"
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "solana-64zero-bytes-base58-typed",
+      "description": "64 zero bytes encoded as 64 '1' characters is a real 64-byte signature encoding. Typed and checkable; decodedBytes 64, no character-length floor.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "1111111111111111111111111111111111111111111111111111111111111111",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "solana-signature-base58-64bytes",
+        "checkableFields": {
+          "network": "solana:mainnet",
+          "decodedBytes": 64
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "solana-leading-zero-byte-short-base58-typed",
+      "description": "63 zero bytes plus 0x01 encodes to 64 characters ('1' x 63 + '2') and decodes to exactly 64 bytes. Typed; confirms a short canonical encoding is accepted when decoded length is right.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "1111111111111111111111111111111111111111111111111111111111111112",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "1111111111111111111111111111111111111111111111111111111111111112"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": true,
+        "canonicalRule": "solana-signature-base58-64bytes",
+        "checkableFields": {
+          "network": "solana:mainnet",
+          "decodedBytes": 64
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "solana-64char-base58-decodes-short-malformed",
+      "description": "A 64-character base58 string ('5' x 64) decodes to 47 bytes, not a 64-byte signature. The old 64-character floor admitted it; decoding holds it malformed, never padded.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "5555555555555555555555555555555555555555555555555555555555555555",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "5555555555555555555555555555555555555555555555555555555555555555"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "checkable": false,
+        "canonicalRule": "solana-signature-base58-64bytes",
+        "checkableFields": {
+          "network": "solana:mainnet",
+          "decodedBytes": 64
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "solana-89char-base58-decodes-65bytes-malformed",
+      "description": "An 89-character base58 string ('5' x 89) decodes to 65 bytes. No character ceiling is needed: decoded byte length does the work and the value holds malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "checkable": false,
+        "canonicalRule": "solana-signature-base58-64bytes",
+        "checkableFields": {
+          "network": "solana:mainnet",
+          "decodedBytes": 64
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "solana-base58-nonalphabet-malformed",
+      "description": "A value containing '0' is not base58. Holds malformed as noncanonical_tx_hash; alphabet check precedes decoding.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "5555555555555555555555555555555555555555555555555555555555555555555555555555555555555550",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "5555555555555555555555555555555555555555555555555555555555555555555555555555555555555550"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "checkable": false,
+        "canonicalRule": "solana-signature-base58-64bytes",
+        "checkableFields": {
+          "network": "solana:mainnet",
+          "decodedBytes": 64
+        },
+        "actionable": false,
+        "hold": true,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "recognized-binding-without-canonical-form-unknown",
+      "description": "Rule 7 seam: scheme prose-only is recognized (present in knownSchemes with no canonical form defined) but has no pattern. Grades unknown, not malformed, hold false, actionable false.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "opaque-value-0001",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "opaque-value-0001",
+            "scheme": "prose-only"
+          }
+        },
+        "knownSchemes": {
+          "prose-only": null
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "recognized_binding_without_canonical_form",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "recognized-binding-without-canonical-form-empty-transaction-unknown",
+      "description": "The same recognized binding with no defined form beside an empty transaction (allowed for commitment) still grades unknown, not malformed; there is no form for the value to fail.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "not-a-defined-form",
+            "scheme": "prose-only"
+          }
+        },
+        "knownSchemes": {
+          "prose-only": null
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "recognized_binding_without_canonical_form",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "recognized-network-without-canonical-form-unknown",
+      "description": "Network cosmos:cosmoshub-4 is recognized (listed in recognizedNetworks) but has no defined canonical form for tx_hash. Grades unknown, not malformed, hold false, actionable false.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "opaque-cosmos-reference",
+          "network": "cosmos:cosmoshub-4",
+          "reference": {
+            "type": "tx_hash",
+            "value": "opaque-cosmos-reference"
+          }
+        },
+        "recognizedNetworks": [
+          "cosmos:cosmoshub-4"
+        ]
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "recognized_network_without_canonical_form",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "recognized-network-family-without-canonical-form-unknown",
+      "description": "The same recognized binding seam for a network family wildcard: recognizedNetworks ['cosmos:*'] recognizes cosmos:cosmoshub-4 with no form defined, so tx_hash grades unknown, not malformed.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "not-a-canonical-form",
+          "network": "cosmos:cosmoshub-4",
+          "reference": {
+            "type": "tx_hash",
+            "value": "not-a-canonical-form"
+          }
+        },
+        "recognizedNetworks": [
+          "cosmos:*"
+        ]
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "unknown",
+        "gradeReason": "recognized_network_without_canonical_form",
+        "checkable": false,
+        "canonicalRule": null,
+        "checkableFields": null,
+        "actionable": false,
+        "hold": false,
+        "disagreement": null
+      }
+    },
+    {
+      "id": "commitment-known-scheme-pattern-typed",
+      "description": "A recognized commitment scheme with a defined pattern still grades typed when the value and transaction both match: hex8 ^[0-9a-f]{8}$ on deadbeef. Closes the other side of rule 7.",
+      "input": {
+        "response": {
+          "success": true,
+          "transaction": "deadbeef",
+          "network": "eip155:84532",
+          "reference": {
+            "type": "commitment",
+            "value": "deadbeef",
+            "scheme": "hex8"
+          }
+        },
+        "knownSchemes": {
+          "hex8": "^[0-9a-f]{8}$"
+        }
+      },
+      "expect": {
+        "outcome": "settled",
+        "errorReason": null,
+        "nonTerminal": false,
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "checkable": false,
+        "canonicalRule": "commitment-scheme:hex8",
+        "checkableFields": {
+          "scheme": "hex8"
+        },
+        "actionable": true,
+        "hold": false,
+        "disagreement": null
+      }
+    }
+  ],
+  "observationVectors": [
+    {
+      "id": "verified-receipt-anchored",
+      "description": "Receipt success, transfer matches payer/payee/amount, position blockHash equals the canonical block hash. VERIFIED is the only actionable state.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          },
+          "anchorBlockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "VERIFIED",
+        "nextAction": "act_only_on_verified",
+        "actionable": true,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "VERIFIED"
+        ]
+      }
+    },
+    {
+      "id": "pending-no-receipt",
+      "description": "No receipt yet. PENDING: look up the same reference later; never retry the payment.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "no_receipt_yet"
+        }
+      },
+      "expect": {
+        "state": "PENDING",
+        "nextAction": "lookup_same_reference_later_no_retry",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "PENDING"
+        ]
+      }
+    },
+    {
+      "id": "pending-settlement-broadcast",
+      "description": "settlement_pending broadcast with a position. PENDING, never a fresh payment.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "settlement_pending",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          }
+        }
+      },
+      "expect": {
+        "state": "PENDING",
+        "nextAction": "lookup_same_reference_later_no_retry",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "PENDING"
+        ]
+      }
+    },
+    {
+      "id": "stale-block-hash-not-canonical",
+      "description": "Receipt found at a height whose canonical block hash differs from the receipt's blockHash. STALE: re-anchor the same reference.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          },
+          "anchorBlockHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "STALE",
+        "nextAction": "re_anchor_same_reference",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "STALE"
+        ]
+      }
+    },
+    {
+      "id": "stale-log-removed",
+      "description": "Log flagged removed after a reorg. STALE: re-anchor the same reference; no fresh payment.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          },
+          "anchorBlockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000",
+            "removedLog": true
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "STALE",
+        "nextAction": "re_anchor_same_reference",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "STALE"
+        ]
+      }
+    },
+    {
+      "id": "unknown-lookup-timeout",
+      "description": "Lookup timed out. UNKNOWN: retry the same lookup; never trigger another payment.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "timeout"
+        }
+      },
+      "expect": {
+        "state": "UNKNOWN",
+        "nextAction": "retry_same_lookup",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "UNKNOWN"
+        ]
+      }
+    },
+    {
+      "id": "unknown-position-missing-on-receipt",
+      "description": "Receipt found but no position was recorded. UNKNOWN: retry the same lookup with a position; never treated as VERIFIED.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "receipt",
+          "anchorBlockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "UNKNOWN",
+        "nextAction": "retry_same_lookup_with_position",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "UNKNOWN"
+        ]
+      }
+    },
+    {
+      "id": "refused-reverted",
+      "description": "Transaction reverted. REFUSED is terminal: do not retry the payment.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "reverted",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          }
+        }
+      },
+      "expect": {
+        "state": "REFUSED",
+        "nextAction": "do_not_retry_payment",
+        "actionable": false,
+        "terminal": true,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "REFUSED"
+        ]
+      }
+    },
+    {
+      "id": "refused-transfer-mismatch",
+      "description": "Anchored success receipt but the transfer amount differs from expected. REFUSED: do not retry the payment.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          },
+          "anchorBlockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "9999",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "REFUSED",
+        "nextAction": "do_not_retry_payment",
+        "actionable": false,
+        "terminal": true,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "REFUSED"
+        ]
+      }
+    },
+    {
+      "id": "refused-wrong-chain",
+      "description": "Reference checked on the wrong chain. REFUSED: terminal.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "wrong_chain",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          }
+        }
+      },
+      "expect": {
+        "state": "REFUSED",
+        "nextAction": "do_not_retry_payment",
+        "actionable": false,
+        "terminal": true,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "REFUSED"
+        ]
+      }
+    },
+    {
+      "id": "append-preserves-prior-state",
+      "description": "A PENDING observation recorded earlier, then a VERIFIED observation. Transitions append; the prior state is preserved beside the new one.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+        },
+        "network": "eip155:84532",
+        "priorObservations": [
+          {
+            "state": "PENDING",
+            "reason": "no_receipt_yet",
+            "nextAction": "lookup_same_reference_later_no_retry",
+            "actionable": false,
+            "terminal": false,
+            "licensesFreshPayment": false,
+            "reference": {
+              "type": "tx_hash",
+              "value": "0x1212121212121212121212121212121212121212121212121212121212121212"
+            },
+            "network": "eip155:84532",
+            "position": null
+          }
+        ],
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          },
+          "anchorBlockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "VERIFIED",
+        "nextAction": "act_only_on_verified",
+        "actionable": true,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 2,
+        "stateTrail": [
+          "PENDING",
+          "VERIFIED"
+        ]
+      }
+    },
+    {
+      "id": "unknown-missing-record-reference",
+      "description": "Observation recorded without a reference and network in the record. UNKNOWN: the entry cannot be read against a handle.",
+      "input": {
+        "network": "eip155:84532",
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "eip155:84532",
+            "blockNumber": 123456,
+            "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0x1212121212121212121212121212121212121212121212121212121212121212",
+            "logIndex": 3
+          },
+          "anchorBlockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0xpayer",
+            "payee": "0xpayee",
+            "amount": "10000"
+          }
+        }
+      },
+      "expect": {
+        "state": "UNKNOWN",
+        "nextAction": "retry_same_lookup_with_full_record",
+        "actionable": false,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 1,
+        "stateTrail": [
+          "UNKNOWN"
+        ]
+      }
+    },
+    {
+      "id": "observation-appends-never-licenses",
+      "description": "Hedera observation: a prior PENDING entry survives beside the appended VERIFIED receipt entry; reference, network and position sit together; licensesFreshPayment is false in both entries. Matches VoiceScapee's observation-appends-never-licenses row.",
+      "input": {
+        "reference": {
+          "type": "tx_hash",
+          "value": "0.0.1001-1766188800-000000000"
+        },
+        "network": "hedera:testnet",
+        "priorObservations": [
+          {
+            "state": "PENDING",
+            "reason": "no_receipt_yet",
+            "nextAction": "lookup_same_reference_later_no_retry",
+            "actionable": false,
+            "terminal": false,
+            "licensesFreshPayment": false,
+            "reference": {
+              "type": "tx_hash",
+              "value": "0.0.1001-1766188800-000000000"
+            },
+            "network": "hedera:testnet",
+            "position": null
+          }
+        ],
+        "observation": {
+          "kind": "receipt",
+          "position": {
+            "chainId": "hedera:testnet",
+            "blockNumber": 123456,
+            "blockHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "txHash": "0.0.1001-1766188800-000000000"
+          },
+          "anchorBlockHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receipt": {
+            "success": true,
+            "payer": "0.0.1001",
+            "payee": "0.0.7208",
+            "amount": "10000000",
+            "removedLog": false
+          },
+          "expected": {
+            "payer": "0.0.1001",
+            "payee": "0.0.7208",
+            "amount": "10000000"
+          }
+        }
+      },
+      "expect": {
+        "state": "VERIFIED",
+        "nextAction": "act_only_on_verified",
+        "actionable": true,
+        "terminal": false,
+        "licensesFreshPayment": false,
+        "observationsCount": 2,
+        "stateTrail": [
+          "PENDING",
+          "VERIFIED"
+        ]
+      }
+    }
+  ],
+  "supersedes": "x402-settlement-reference-v0.2",
+  "source": {
+    "pr": "https://github.com/x402-foundation/x402/pull/4913",
+    "commit": "e3dc7aaa",
+    "minia2aukComment": "8126497297",
+    "priorPackets": [
+      "spec/x402-settlement-reference-v0.1.json",
+      "spec/x402-settlement-reference-v0.2.json"
+    ],
+    "priorPacketsFrozen": true
+  }
+}
