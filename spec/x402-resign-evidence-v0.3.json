@@ -1,0 +1,2317 @@
+{
+  "packetId": "x402-resign-evidence-v0.3",
+  "spec": "CG-X402-RESIGN-EVIDENCE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-27",
+  "supersedes": "x402-resign-evidence-v0.2",
+  "scope": "Client-side re-sign evidence gate over caller-supplied money-side evidence. Offline, deterministic, no network, no signer, no facilitator, no funds, no settlement.",
+  "claimBoundary": "Caller-supplied money-side evidence only. No network, no signer, no facilitator, no mirror-node call, no settlement and no finality claim. A result message is never evidence. finality is a caller-supplied claim, not a verifier-established fact. Near-entry ids are printed to the party who supplied the search key only. VERIFIED != SAFE; PASS != SAFE.",
+  "canonicalization": {
+    "id": "cg-x402-txkey-canon/1",
+    "version": 1,
+    "rules": [
+      "Trim leading and trailing ASCII whitespace.",
+      "For a Hedera-shaped identity (payer account + validStart), fold mirror dashes and SDK '@' '.' separators to payer@seconds.fraction; fraction digits unchanged, so a lost trailing digit is not folded.",
+      "For a 0x-prefixed 32-byte hex hash, fold the 0X prefix and hex case to lowercase 0x + 64 hex.",
+      "Every other value (including case-sensitive base58) is only whitespace-trimmed.",
+      "The raw form is always printed beside the canonical form; nothing binds silently."
+    ]
+  },
+  "nearScope": {
+    "fields": [
+      "transactionId"
+    ],
+    "metric": "levenshtein",
+    "distance": 1,
+    "on": "raw_not_folded",
+    "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+  },
+  "precedence": [
+    "1. Legacy row: a row with no hold cause (or the old conflating reason rail_lookup_unfinalized) grades unknown_cause; never re-graded.",
+    "2. Exact and format-equivalent identity binding: >1 copies -> ambiguous, every copy flagged; 1 copy -> bound (exact or format-equivalent with raw and canonical printed).",
+    "3. Near-entry check on zero identity matches: 1 near entry -> hold named; >1 -> hold ambiguous; 0 -> absence path.",
+    "4. Absence path: coverage, then finality cause (undeclared / declared-unfinalized / malformed), then coverage-short, then read position (absent / malformed), then unlock.",
+    "5. Positive money evidence (settled balance or bound SUCCESS) wins over holds; a conflict between settled balance and negative rail evidence holds.",
+    "6. Unlock verdict prints as not_landed_proven_per_caller_claim, with the caller's finality claim attributed source=caller and verifiedByChecker=false.",
+    "7. Everything else holds: settle, unknown, unfinalized, near, malformed, conflict and invalid input never permit a fresh authorization."
+  ],
+  "rules": [
+    "attempt.validUntil = validStartTimestamp + validDurationSeconds in exact nanoseconds; malformed attempt is rejected with no retry.",
+    "Result text is never evidence; it is recorded as ignored.",
+    "A balance delta equal to the amount is positive settled evidence; unchanged or other delta is not proof of never-landed.",
+    "A rail entry binds by exact transactionId equality, or by format equivalence under cg-x402-txkey-canon/1 with raw and canonical printed on both sides. Two or more copies of the same identity (exact or format-equivalent) are ambiguous and every copy is flagged; never first-match.",
+    "A bound entry needs a valid consensusTimestamp; SUCCESS is settled, any other non-empty result is a landed failure.",
+    "Zero identity matches does not reach absence while a rail entry sits one edit from the supplied key under the pinned near scope; near entries hold, named, and are printed to the key supplier only.",
+    "Absence after coverage requires explicit finalized:true (a caller claim), coverage at or past validUntil, and a stated read position; undeclared finality, declared-unfinalized finality, malformed finality, short coverage, or an absent/malformed read position each hold with a distinct cause.",
+    "The unlocked verdict is not_landed_proven_per_caller_claim: the finality claim prints source=caller beside its value and verifiedByChecker=false; coverage prints source=caller; checker findings print source=checker.",
+    "A row with no recorded hold cause grades unknown_cause and is never re-graded into undeclared or declared-unfinalized.",
+    "Wait observations and the server-declared poll/hold policy print beside the row; they do not change the decision and never license a retry.",
+    "Caller-supplied evidence only; no network, mirror-node, facilitator, signer settlement or finality claim. VERIFIED != SAFE; PASS != SAFE."
+  ],
+  "vectors": [
+    {
+      "id": "same-payload-retry-unknown-hold",
+      "description": "Result says failed, proposed retry is same-payload, no money-side evidence. Result text is not evidence; hold.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "proposedRetry": "same_payload"
+      },
+      "expected": {
+        "caseId": "same-payload-retry-unknown-hold",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "result_text_not_evidence",
+        "holdCause": "result_text_only",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "same_payload",
+        "resultTextIgnored": true,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "result-text-success-is-not-evidence",
+      "description": "Result says success, no money-side evidence. Hold; the result message never decides.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "success",
+        "proposedRetry": "fresh_signature"
+      },
+      "expected": {
+        "caseId": "result-text-success-is-not-evidence",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "result_text_not_evidence",
+        "holdCause": "result_text_only",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "fresh-signature-absent-short-coverage",
+      "description": "Finalized lookup with a stated read position, but coverage ends 20 s before validUntil. Absence inside coverage holds (coverage_short).",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188900.000000000",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "fresh-signature-absent-short-coverage",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_absent_within_coverage",
+        "holdCause": "coverage_short",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "absent_within_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": true,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188900.000000000",
+          "source": "caller"
+        },
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188900.000000000",
+        "coverageMinusValidUntilSeconds": "-20.000000000",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "fresh-signature-absent-after-coverage-finalized-claim",
+      "description": "Explicit finalized:true, coverage 1 ns past validUntil, stated read position, no near entry. Unlocks, printed as proven only under the caller's finality claim and attributed to the caller.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "fresh-signature-absent-after-coverage-finalized-claim",
+        "verdict": "not_landed_proven_per_caller_claim",
+        "action": "retry_never_landed",
+        "reason": "rail_absent_after_coverage_under_caller_finality_claim",
+        "holdCause": null,
+        "settlementOutcome": "not_landed",
+        "resignPermitted": true,
+        "newAuthorizationRequired": true,
+        "recommendedNextStep": "fresh_authorization_with_new_validity_window",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "absent_after_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": true,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": {
+          "node": "hedera:mirror:testnet",
+          "at": "2026-12-23T10:11:00Z",
+          "source": "caller"
+        },
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "ghost-failure-result-says-failed-balance-moved",
+      "description": "Result says failed, balance delta equals amount, even though the result message says failed. Money-side evidence settles.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "balance": {
+          "before": "1000000",
+          "after": "996000",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001"
+        }
+      },
+      "expected": {
+        "caseId": "ghost-failure-result-says-failed-balance-moved",
+        "verdict": "settled_confirmed",
+        "action": "stop_settled",
+        "reason": "balance_delta_match",
+        "holdCause": null,
+        "settlementOutcome": "settled",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_paid_reconcile_delivery",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "legacyGrading": null,
+        "balanceStatus": "settled",
+        "balanceDelta": "4000",
+        "balanceMatchesAmount": true,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "ghost-failure-result-says-failed-rail-success",
+      "description": "Result says failed, bound exact rail entry is SUCCESS. Settled; no re-sign.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "ghost-failure-result-says-failed-rail-success",
+        "verdict": "settled_confirmed",
+        "action": "stop_settled",
+        "reason": "rail_success_bound",
+        "holdCause": null,
+        "settlementOutcome": "settled",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_paid_reconcile_delivery",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "settled",
+        "railMatchedEntries": 1,
+        "railTransactionId": "0.0.1001@1766188800.000000000",
+        "railResultCode": "SUCCESS",
+        "railBinding": "exact",
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "balance-settled-vs-rail-absent-after-coverage-conflict",
+      "description": "Balance says settled, rail lookup is finalized with stated coverage past validUntil and absent. Contradictory money-side evidence holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "balance": {
+          "before": "1000000",
+          "after": "996000",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001"
+        },
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "balance-settled-vs-rail-absent-after-coverage-conflict",
+        "verdict": "evidence_conflict",
+        "action": "hold_conflict",
+        "reason": "balance_settled_vs_rail_absent_after_coverage",
+        "holdCause": "balance_settled_vs_rail_absent_after_coverage",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "manual_reconcile_no_retry",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "settled",
+        "balanceDelta": "4000",
+        "balanceMatchesAmount": true,
+        "railStatus": "absent_after_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": true,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": {
+          "node": "hedera:mirror:testnet",
+          "at": "2026-12-23T10:11:00Z",
+          "source": "caller"
+        },
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [
+          "balance_settled_vs_rail_absent_after_coverage"
+        ],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "rail-landed-failed-result",
+      "description": "Bound exact rail entry has a non-SUCCESS result. Landed failure permits a fresh authorization.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "INSUFFICIENT_PAYER_BALANCE"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-landed-failed-result",
+        "verdict": "landed_failed",
+        "action": "new_authorization_required",
+        "reason": "rail_result_failed",
+        "holdCause": null,
+        "settlementOutcome": "landed_failed",
+        "resignPermitted": true,
+        "newAuthorizationRequired": true,
+        "recommendedNextStep": "fresh_authorization_after_recording_failed_tx",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "landed_failed",
+        "railMatchedEntries": 1,
+        "railTransactionId": "0.0.1001@1766188800.000000000",
+        "railResultCode": "INSUFFICIENT_PAYER_BALANCE",
+        "railBinding": "exact",
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "rail-other-transaction-not-bound",
+      "description": "Rail carries a genuinely different transactionId, more than one edit away, and no lookup coverage. Absence of coverage holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1002@1766190000.000000000",
+              "consensusTimestamp": "1766188805.000000000",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-other-transaction-not-bound",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_coverage_absent",
+        "holdCause": "coverage_absent",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "coverage_absent",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "balance-unchanged-is-not-proof-of-never-landed",
+      "description": "Balance delta is zero and there is no rail coverage. Unchanged balance may be lag; hold.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "balance": {
+          "before": "1000000",
+          "after": "1000000",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001"
+        }
+      },
+      "expected": {
+        "caseId": "balance-unchanged-is-not-proof-of-never-landed",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "balance_not_observed_no_rail_coverage",
+        "holdCause": "balance_not_observed",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_observed",
+        "balanceDelta": "0",
+        "balanceMatchesAmount": false,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "unknown-coverage-hold-with-wait-observations",
+      "description": "No rail coverage; wait facts (409 x2 then 503) and the server poll/hold policy print beside the row and never license a retry.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": []
+        },
+        "waitObservations": [
+          {
+            "status": 409,
+            "at": "2026-12-23T10:00:00Z",
+            "retryAfterSeconds": 5
+          },
+          {
+            "status": 409,
+            "at": "2026-12-23T10:05:00Z",
+            "retryAfterSeconds": 5
+          },
+          {
+            "status": 503,
+            "at": "2026-12-23T10:10:05Z"
+          }
+        ],
+        "waitPolicy": {
+          "pollIntervalSeconds": 5,
+          "holdMaxSeconds": 600,
+          "source": "server:verify402"
+        }
+      },
+      "expected": {
+        "caseId": "unknown-coverage-hold-with-wait-observations",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_coverage_absent",
+        "holdCause": "coverage_absent",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "coverage_absent",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 3,
+        "waitStatusCounts": {
+          "409": 2,
+          "503": 1
+        },
+        "waitFirstAt": "2026-12-23T10:00:00Z",
+        "waitLastAt": "2026-12-23T10:10:05Z",
+        "waitSpanSeconds": 605,
+        "waitMaxRetryAfterSeconds": 5,
+        "waitPolicy": {
+          "pollIntervalSeconds": 5,
+          "holdMaxSeconds": 600,
+          "source": "server:verify402"
+        }
+      }
+    },
+    {
+      "id": "rail-duplicate-exact-entries-ambiguous",
+      "description": "Two exact entries carry the same transactionId. Every copy is flagged; never first-match.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            },
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188806.000000000",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-duplicate-exact-entries-ambiguous",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_ambiguous",
+        "holdCause": "rail_ambiguous",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "ambiguous",
+        "railMatchedEntries": 2,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": "exact",
+        "railBindingPrint": {
+          "rawKey": "0.0.1001@1766188800.000000000",
+          "canonicalKey": "0.0.1001@1766188800.000000000",
+          "canonicalization": {
+            "id": "cg-x402-txkey-canon/1",
+            "version": 1
+          },
+          "copies": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "canonical": "0.0.1001@1766188800.000000000"
+            },
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "canonical": "0.0.1001@1766188800.000000000"
+            }
+          ],
+          "rawAndCanonicalPrinted": true,
+          "silentNormalization": false,
+          "everyCopyFlagged": true
+        },
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "rail-matching-entry-missing-consensus-timestamp",
+      "description": "A bound exact entry has no valid consensusTimestamp. Malformed rail row is a conflict hold.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-matching-entry-missing-consensus-timestamp",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "no_money_evidence",
+        "holdCause": "no_money_evidence",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 1,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": "exact",
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "malformed-attempt-rejected",
+      "description": "Attempt timestamp is malformed. Reject input; no retry.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "not-a-timestamp",
+          "validDurationSeconds": "120"
+        }
+      },
+      "expected": {
+        "caseId": "malformed-attempt-rejected",
+        "verdict": "invalid_attempt",
+        "action": "reject_input",
+        "reason": "invalid_attempt",
+        "holdCause": null,
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "fix_input_no_retry",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": null,
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "finality-field-omitted-holds",
+      "description": "Coverage passes validUntil and readPosition is stated, but the lookup omits finalized. Undeclared finality holds with its own cause; coverage and gap still print.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "finality-field-omitted-holds",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_finality_undeclared",
+        "holdCause": "finality_undeclared",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "finality_undeclared",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": false,
+          "value": null,
+          "source": null,
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "finality-declared-false-holds",
+      "description": "Lookup declares finalized:false with the same coverage. A different hold cause from undeclared: fix the read, do not add the field.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": false,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "finality-declared-false-holds",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_finality_declared_unfinalized",
+        "holdCause": "finality_declared_unfinalized",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "finality_declared_unfinalized",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": false,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "finality-malformed-string-holds",
+      "description": "finalized is the string 'true', not a boolean. Malformed finality holds with its own cause.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": "true",
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "finality-malformed-string-holds",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_finality_malformed",
+        "holdCause": "finality_malformed",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "finality_malformed",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": "invalid",
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "finalized-coverage-without-read-position-holds",
+      "description": "finalized:true and coverage far past validUntil, but no read position is named. A coverage claim with no read position holds (read_position_absent).",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766189200.000000000",
+            "finalized": true
+          }
+        }
+      },
+      "expected": {
+        "caseId": "finalized-coverage-without-read-position-holds",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_read_position_absent",
+        "holdCause": "read_position_absent",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "read_position_absent",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": true,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766189200.000000000",
+          "source": "caller"
+        },
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766189200.000000000",
+        "coverageMinusValidUntilSeconds": "280.000000000",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "read-position-malformed-holds",
+      "description": "Read position names a node but its 'at' is not an ISO-8601 UTC second timestamp. Malformed read position holds.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23 10:11:00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "read-position-malformed-holds",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_read_position_malformed",
+        "holdCause": "read_position_malformed",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "read_position_malformed",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": true,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "format-equivalent-mirror-dash-binds-printed",
+      "description": "SDK key 0.0.1001@1766188800.000000000 against a mirror dash spelling 0.0.1001-1766188800-000000000. Binds under cg-x402-txkey-canon/1 with raw and canonical printed on both sides; silentNormalization is false.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001-1766188800-000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "format-equivalent-mirror-dash-binds-printed",
+        "verdict": "settled_confirmed",
+        "action": "stop_settled",
+        "reason": "rail_success_bound",
+        "holdCause": null,
+        "settlementOutcome": "settled",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_paid_reconcile_delivery",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "settled",
+        "railMatchedEntries": 1,
+        "railTransactionId": "0.0.1001-1766188800-000000000",
+        "railResultCode": "SUCCESS",
+        "railBinding": "format_equivalent",
+        "railBindingPrint": {
+          "rawKey": "0.0.1001@1766188800.000000000",
+          "canonicalKey": "0.0.1001@1766188800.000000000",
+          "rawEntryId": "0.0.1001-1766188800-000000000",
+          "canonicalEntryId": "0.0.1001@1766188800.000000000",
+          "canonicalization": {
+            "id": "cg-x402-txkey-canon/1",
+            "version": 1
+          },
+          "rawAndCanonicalPrinted": true,
+          "silentNormalization": false
+        },
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "format-equivalent-duplicate-copies-ambiguous",
+      "description": "Both the SDK and the mirror spelling of the same identity appear in the rail. Every copy is flagged as duplicate; never pick one.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            },
+            {
+              "transactionId": "0.0.1001-1766188800-000000000",
+              "consensusTimestamp": "1766188806.000000000",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "format-equivalent-duplicate-copies-ambiguous",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_ambiguous",
+        "holdCause": "rail_ambiguous",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "ambiguous",
+        "railMatchedEntries": 2,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": "exact",
+        "railBindingPrint": {
+          "rawKey": "0.0.1001@1766188800.000000000",
+          "canonicalKey": "0.0.1001@1766188800.000000000",
+          "canonicalization": {
+            "id": "cg-x402-txkey-canon/1",
+            "version": 1
+          },
+          "copies": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "canonical": "0.0.1001@1766188800.000000000"
+            },
+            {
+              "transactionId": "0.0.1001-1766188800-000000000",
+              "canonical": "0.0.1001@1766188800.000000000"
+            }
+          ],
+          "rawAndCanonicalPrinted": true,
+          "silentNormalization": false,
+          "everyCopyFlagged": true
+        },
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "near-entry-one-edit-holds-named",
+      "description": "No exact or format-equivalent match, but a rail entry is one edit away (nanoseconds ...00000000 instead of ...000000000). Even with finalized:true, stated coverage and readPosition, a near entry holds and is named to the key supplier; it never proves never-landed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.00000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "near-entry-one-edit-holds-named",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_near_entry_present",
+        "holdCause": "near_entry_present",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "near_entry_present",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [
+          {
+            "transactionId": "0.0.1001@1766188800.00000000",
+            "distance": 1
+          }
+        ],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "near-entries-multiple-ambiguous",
+      "description": "Two rail entries sit one edit from the search key. Multiple near entries hold as ambiguous and both are named to the key supplier.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.00000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            },
+            {
+              "transactionId": "0.0.1001@1766188800.000000001",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "near-entries-multiple-ambiguous",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_near_entries_ambiguous",
+        "holdCause": "near_entries_ambiguous",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "near_entries_ambiguous",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [
+          {
+            "transactionId": "0.0.1001@1766188800.00000000",
+            "distance": 1
+          },
+          {
+            "transactionId": "0.0.1001@1766188800.000000001",
+            "distance": 1
+          }
+        ],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "genuinely-different-id-no-near-entry-unlocks",
+      "description": "A genuinely different id more than one edit away, with finalized:true, stated coverage and readPosition: no near entry, so absence past coverage unlocks under the caller's claim.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1002@1766190000.000000000",
+              "consensusTimestamp": "1766188805.000000000",
+              "result": "SUCCESS"
+            }
+          ],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "genuinely-different-id-no-near-entry-unlocks",
+        "verdict": "not_landed_proven_per_caller_claim",
+        "action": "retry_never_landed",
+        "reason": "rail_absent_after_coverage_under_caller_finality_claim",
+        "holdCause": null,
+        "settlementOutcome": "not_landed",
+        "resignPermitted": true,
+        "newAuthorizationRequired": true,
+        "recommendedNextStep": "fresh_authorization_with_new_validity_window",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "absent_after_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": {
+          "present": true,
+          "value": true,
+          "source": "caller",
+          "verifiedByChecker": false
+        },
+        "coverageClaim": {
+          "coveredThrough": "1766188920.000000001",
+          "source": "caller"
+        },
+        "readPosition": {
+          "node": "hedera:mirror:testnet",
+          "at": "2026-12-23T10:11:00Z",
+          "source": "caller"
+        },
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "evm-format-equivalent-uppercase-binds-printed",
+      "description": "Lowercase EVM key against an uppercase spelling of the same 32-byte hash. Binds under cg-x402-txkey-canon/1 with raw and canonical printed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-EVM-001",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payer": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
+          "amount": "10000",
+          "transactionId": "0xabababababababababababababababababababababababababababababababc1",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABC1",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "evm-format-equivalent-uppercase-binds-printed",
+        "verdict": "settled_confirmed",
+        "action": "stop_settled",
+        "reason": "rail_success_bound",
+        "holdCause": null,
+        "settlementOutcome": "settled",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_paid_reconcile_delivery",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "settled",
+        "railMatchedEntries": 1,
+        "railTransactionId": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABC1",
+        "railResultCode": "SUCCESS",
+        "railBinding": "format_equivalent",
+        "railBindingPrint": {
+          "rawKey": "0xabababababababababababababababababababababababababababababababc1",
+          "canonicalKey": "0xabababababababababababababababababababababababababababababababc1",
+          "rawEntryId": "0xABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABC1",
+          "canonicalEntryId": "0xabababababababababababababababababababababababababababababababc1",
+          "canonicalization": {
+            "id": "cg-x402-txkey-canon/1",
+            "version": 1
+          },
+          "rawAndCanonicalPrinted": true,
+          "silentNormalization": false
+        },
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "evm-one-digit-different-holds-named",
+      "description": "EVM key differs from a rail entry by one hex digit (c1 vs c2). Different transaction, never format-equivalent and never absence: hold, named to the key supplier.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-EVM-001",
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "payer": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
+          "amount": "10000",
+          "transactionId": "0xabababababababababababababababababababababababababababababababc1",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0xabababababababababababababababababababababababababababababababc2",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true,
+            "readPosition": {
+              "node": "hedera:mirror:testnet",
+              "at": "2026-12-23T10:11:00Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "caseId": "evm-one-digit-different-holds-named",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_near_entry_present",
+        "holdCause": "near_entry_present",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": null,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "near_entry_present",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [
+          {
+            "transactionId": "0xabababababababababababababababababababababababababababababababc2",
+            "distance": 1
+          }
+        ],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "legacy-row-without-hold-cause-grades-unknown-cause",
+      "description": "A pre-v0.3 row carries no hold cause and the old reason rail_lookup_unfinalized (which named both cases). It grades unknown_cause and cannot be re-graded into either cause.",
+      "input": {
+        "legacyRow": {
+          "verdict": "pending_unknown",
+          "action": "hold_unknown",
+          "reason": "rail_lookup_unfinalized",
+          "resignPermitted": false
+        }
+      },
+      "expected": {
+        "caseId": "legacy-row-without-hold-cause-grades-unknown-cause",
+        "verdict": "legacy_row_not_regradable",
+        "action": "hold_legacy_unknown_cause",
+        "reason": "unknown_cause",
+        "holdCause": "unknown_cause",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_legacy_unknown_cause_no_regrade",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": {
+          "gradedAs": "unknown_cause",
+          "holdCause": "unknown_cause",
+          "regradePermitted": false,
+          "reason": "legacy_reason_conflates_undeclared_and_declared_unfinalized",
+          "rowVerdict": "pending_unknown",
+          "rowReason": "rail_lookup_unfinalized"
+        },
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": null,
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "legacy-row-with-explicit-cause-preserved",
+      "description": "A row that already carries an explicit hold cause keeps it; only a row with no cause grades unknown_cause.",
+      "input": {
+        "legacyRow": {
+          "verdict": "pending_unknown",
+          "holdCause": "finality_declared_unfinalized",
+          "reason": "rail_finality_declared_unfinalized"
+        }
+      },
+      "expected": {
+        "caseId": "legacy-row-with-explicit-cause-preserved",
+        "verdict": "legacy_row_not_regradable",
+        "action": "hold_legacy_unknown_cause",
+        "reason": "unknown_cause",
+        "holdCause": "unknown_cause",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_legacy_unknown_cause_no_regrade",
+        "proposedRetry": null,
+        "resultTextIgnored": false,
+        "legacyGrading": {
+          "gradedAs": "finality_declared_unfinalized",
+          "holdCause": "finality_declared_unfinalized",
+          "regradePermitted": false,
+          "reason": "cause_recorded",
+          "rowVerdict": "pending_unknown",
+          "rowReason": "rail_finality_declared_unfinalized"
+        },
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "railBinding": null,
+        "railBindingPrint": null,
+        "nearEntries": [],
+        "nearPrintAudience": "key_supplier_only",
+        "nearScope": {
+          "fields": [
+            "transactionId"
+          ],
+          "metric": "levenshtein",
+          "distance": 1,
+          "on": "raw_not_folded",
+          "foldedIntoFormatEquivalence": "cg-x402-txkey-canon/1"
+        },
+        "finalityClaim": null,
+        "coverageClaim": null,
+        "readPosition": null,
+        "validUntil": null,
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    }
+  ]
+}
