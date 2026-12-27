@@ -1,0 +1,82 @@
+{
+  "source": {
+    "issue": "https://github.com/x402-foundation/x402/issues/4253",
+    "comments": ["8126570497", "bytecoinBCN-community follow-up with captured rows A and B"],
+    "code_commit": "a1a1020",
+    "wallet": "walletd 3.5.1 (Bytecoin test build)",
+    "network": "test network",
+    "captured_on": "2026-12-27",
+    "note": "Synthetic test-network capture shared by bytecoinBCN-community; addresses and Payment IDs masked. Not a production transaction and not issued by CoreGuard."
+  },
+  "withheld": [
+    "prev and h are left out of the audit log lines",
+    "long hashes are shortened in the captured console lines",
+    "addresses and Payment IDs are masked",
+    "B sent_at is not printed in the status view; replay anchors it at the 15:49:02Z audit line, matching the supplied offsets about 0, 1790 and 1802 seconds"
+  ],
+  "limits": [
+    "the lost answer was a closed connection, not a timeout; the proxy ran on the same machine",
+    "in B the proxy dropped the call before the wallet saw it, so never-reached-wallet is by construction",
+    "a wallet that forgot a transaction it had broadcast (for example restored from an old copy) was not tried",
+    "the buyer object was called directly from Python, not through the MCP tool",
+    "the boundary table was taken at 1790 and 1802 seconds, not at 1799 and 1800",
+    "the first run of B released at exactly 1800 seconds after sent_at; the script expected still-held, named its mistake, moved the check to 1790, and reran",
+    "the x402 fetch path (payment_unconfirmed) was not run live",
+    "released-then-paid-again-as-a-new-payment was not run live",
+    "one wallet, one build, test network, own wallets; the test script is not published"
+  ],
+  "captured_rows": [
+    {
+      "capture_id": "A",
+      "outcome": "broadcast_went_out_answer_lost_held_then_sent",
+      "input": {
+        "row": {
+          "id": "pa_671413db80d2",
+          "requestKey": "live-A-1",
+          "invoiceId": "invoice-A",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": 1798384673.9774997,
+          "sentAt": 1798384674.5161643,
+          "preRecordedAt": 1798384674.5161643,
+          "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a",
+          "fee": "213000"
+        },
+        "policy": { "minReleaseWaitSeconds": 1800, "noHashAgeOutSeconds": 600 },
+        "events": [
+          { "kind": "broadcast_no_answer", "at": 1798384674.52 },
+          { "kind": "pay_same_key", "at": 1798384674.6 },
+          { "kind": "pay_other_key_same_invoice", "at": 1798384674.7 },
+          { "kind": "status", "at": 1798384675.0, "trigger": "status_ask", "result": "sent", "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a" }
+        ]
+      }
+    },
+    {
+      "capture_id": "B",
+      "outcome": "broadcast_never_reached_wallet_held_then_released",
+      "input": {
+        "row": {
+          "id": "pa_c629435a15ef",
+          "requestKey": "live-B-1",
+          "invoiceId": "invoice-B",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T15:49:01Z",
+          "sentAt": "2026-12-27T15:49:02Z",
+          "preRecordedAt": "2026-12-27T15:49:02Z",
+          "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+          "fee": "213000"
+        },
+        "policy": { "minReleaseWaitSeconds": 1800, "noHashAgeOutSeconds": 600 },
+        "events": [
+          { "kind": "status", "at": "2026-12-27T15:49:02Z", "trigger": "status_ask", "result": "not_found", "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae", "errorCode": -5, "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet." },
+          { "kind": "status", "at": "2026-12-27T16:18:52Z", "trigger": "status_ask", "result": "not_found", "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae", "errorCode": -5, "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet." },
+          { "kind": "status", "at": "2026-12-27T16:19:04Z", "trigger": "status_ask", "result": "not_found", "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae", "errorCode": -5, "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet." },
+          { "kind": "pay_same_key", "at": "2026-12-27T16:19:05Z" }
+        ]
+      }
+    }
+  ]
+}
