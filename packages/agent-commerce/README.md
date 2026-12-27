@@ -247,6 +247,15 @@ The same boundary as the tools above applies: this checks caller-supplied
 receipt bytes and logs, it does not call an RPC, and `VERIFIED` means the
 supplied evidence matches the challenge — not that the chain was consulted.
 
+**External verifier cross-check (CG-X402-EXT/1).** `crossCheckExternalVerifierResponse`
+in `x402-external-verifier.mjs` compares a caller-supplied external verifier
+response (the free BIU envelope `biu-x402-settlement/v1` exercised on issue
+#146) with CoreGuard's pure receipt rules re-derived from the evidence that
+response returned. `verifyEvmSettlementReceipt` stays pure and unchanged; the
+live HTTP replay is a separate explicit script, `scripts/x402-free-api-replay.mjs`,
+which is not part of `npm test`. A matching cross-check is consistency, not
+settlement confirmation, and never licenses a fresh payment.
+
 ### Wave 2 — CGCP/1 Mapping + Trusted Signatures
 
 6 MCP tools map the missing/partial proposed contracts to the self-hosted CGCP/1 control plane (file-backed, single host, hash-chained audit). Additionally, `coreguard_verify_telemetry` and `coreguard_verify_delegation_chain` now perform real Ed25519 signature verification when an optional `trust` object with public keys/keyring is supplied. Verification covers signature validity over the supplied payload; it does not prove device identity, key custody, or physical-world truth.
