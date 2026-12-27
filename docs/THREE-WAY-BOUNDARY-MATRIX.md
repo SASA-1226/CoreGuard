@@ -326,3 +326,14 @@ with tree digests, not copied into this repo. Correctover can refine or
 replace its rows in the ACP thread; the joint table holds every Correctover
 row as divergence evidence feeding the three-way boundary tests, never as a
 native VAR/1 fixture.
+
+## Incoming boundary rows (January lane)
+
+VoiceScapee's comment [8095329132](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/issues/329#issuecomment-8095329132) offered January rows in the joint-table shape: Hedera mirror-verified settlement receipts graded against this matrix, each row annotated native-to-the-rail or divergence, pinned by digest, credited to the vector author and the cross-check runner separately, with settled, delivered and accepted as separate states and disagreements published beside matches.
+
+The receiving lane is `spec/boundary-row-intake-v0.1.json` (`CG-BOUNDARY-ROW-INTAKE/1`) and `examples/three-way-boundary/row-intake.mjs`; the gate is described in `docs/BOUNDARY-ROW-INTAKE.md`. The two sample rows in the packet are illustrative samples of the shape, not participant data.
+
+    node examples/three-way-boundary/row-intake.mjs
+    node examples/three-way-boundary/row-intake.mjs --rows <participant-rows.json> --json
+
+The gate enforces in code: native VAR/1 fixture status is reserved to CoreGuard rows; settlement receipt rows and divergence rows carry "not a native VAR/1 fixture"; settled, delivered and accepted are separate columns; tree_sha256 is recomputed from the manifest alone; vector_author and crosscheck_runner credits are split; recorded non-zero exits keep their reason and summary RECORDED; a green summary over failed cases fails; disagreements are published beside matches. It does not run participant code or make a network call, and credit is not endorsement or partnership.

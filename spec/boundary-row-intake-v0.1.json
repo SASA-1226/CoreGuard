@@ -1,0 +1,213 @@
+{
+  "spec": "CG-BOUNDARY-ROW-INTAKE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW | illustrative sample rows only (not participant data)",
+  "date": "2026-12-27",
+  "source_thread": "agentic-commerce-protocol/agentic-commerce-protocol#329 comment 8095329132",
+  "scope": "Receiving lane for participant rows offered in the thread: Hedera mirror-verified settlement receipts graded against the boundary matrix, each row annotated native-to-the-rail or divergence, pinned by digest, credited to the vector author and the cross-check runner separately, with settled, delivered and accepted as separate states, recorded non-zero exits kept with their reason, and disagreements published beside matches. Sample rows are illustrative samples of the shape, not VoiceScapee, Hedera or any participant data.",
+  "allowed_layers": [
+    "offline_signature_integrity",
+    "rail_settlement_observation"
+  ],
+  "allowed_evidence_kinds": [
+    "native_var1_fixture",
+    "native_settlement_receipt_evidence",
+    "verifier_divergence_evidence"
+  ],
+  "state_keys": [
+    "settled",
+    "delivered",
+    "accepted"
+  ],
+  "rules": [
+    "native VAR/1 fixture status is reserved to CoreGuard rows; a non-CoreGuard row with native_var1_fixture true or evidence_kind native_var1_fixture fails by name",
+    "non-CoreGuard rows must set native_var1_fixture false and their annotation must say not a native VAR/1 fixture",
+    "does_not_cover must name native VAR/1 approval receipts, hosted gate decisions, independent clocks, delivery state and acceptance state on every row",
+    "settled, delivered and accepted are separate states; a proven state needs evidence_kind and evidence_ref, an unproven state must not carry evidence, and a row states it is not read as proving the others",
+    "a divergence row proves no settled, delivered or accepted state; a native settlement receipt row proves settled and proves neither delivered nor accepted; no state is read as proving another",
+    "every row carries layer offline_signature_integrity or rail_settlement_observation; settlement receipts stay on rail_settlement_observation, divergence rows stay on offline_signature_integrity, and no row claims hosted gate decisions or independent clocks",
+    "a pinned row names repo, commit (40 hex), path, tree_files, tree_sha256 and manifest; tree_sha256 is recomputed from the manifest alone as sha256 over sorted \"<file sha256>  <path>\\n\" lines",
+    "credits are split into vector_author and crosscheck_runner, each with name and source; a combined credit field fails",
+    "every check carries exit_code, expected_exit, cases_passed, cases_failed, reason and summary; a recorded non-zero exit keeps its printed reason and summary RECORDED, never PASS",
+    "a green summary over failed cases fails by name; exit mismatch fails by name; the recorded-not-hidden exit sits in the same column as the pass",
+    "outcome match carries no disagreements; outcome divergence_observed carries at least one published disagreement with distinct verifiers and differing expected/observed values; disagreements are published beside matches",
+    "sample_rows are illustrative samples of the shape, not participant data, and no participant code is run, no network call is made",
+    "VERIFIED != SAFE; PASS != SAFE"
+  ],
+  "samples_note": "The two sample_rows exist only to exercise the gate: one settlement-receipt row (settled proven, delivered and accepted not proven) and one divergence row (recorded non-zero exit, one published disagreement). They are not VoiceScapee's January rows and make no claim about Hedera, CoreGuard VAR/1 or any participant.",
+  "sample_rows": [
+    {
+      "id": "sample-hedera-shape-settlement-mirror",
+      "sample": true,
+      "participant": "illustrative-hedera-shape",
+      "layer": "rail_settlement_observation",
+      "evidence_kind": "native_settlement_receipt_evidence",
+      "native_var1_fixture": false,
+      "feeds": "three_way_boundary_tests",
+      "outcome": "match",
+      "states": {
+        "settled": {
+          "proven": true,
+          "evidence_kind": "mirror_record",
+          "evidence_ref": "sample://mirror/consensus-record/sample-0001"
+        },
+        "delivered": {
+          "proven": false,
+          "evidence_kind": null,
+          "evidence_ref": null
+        },
+        "accepted": {
+          "proven": false,
+          "evidence_kind": null,
+          "evidence_ref": null
+        }
+      },
+      "state_separation": "settled, delivered and accepted are separate states; a row that proves one is not read as proving the others",
+      "annotation": "Native-to-the-rail settlement receipt sample (mirror record for the exact transaction); not a native VAR/1 fixture; delivery and acceptance are not proven by this row.",
+      "does_not_cover": [
+        "native VAR/1 approval receipts",
+        "hosted gate decisions",
+        "independent clock knowledge",
+        "delivery state",
+        "acceptance state"
+      ],
+      "replay": "Sample replay only: recompute the settlement receipt digest from the manifest and compare the mirror record for the exact transaction; no date promised and no live mirror call.",
+      "pinned": {
+        "repo": "sample/hedera-shape-records",
+        "commit": "1111111111111111111111111111111111111111",
+        "path": "receipts/sample-0001/",
+        "tree_files": 2,
+        "tree_sha256": "347ae6e073aa64879835b49273928983d15ab2161de60c5ff4af8eccb557284d",
+        "manifest": [
+          {
+            "path": "receipts/sample-0001/README.md",
+            "sha256": "22ed73a19419ca3e081236ce30c3dce880c624101b660dc90778f5f6e57a597e"
+          },
+          {
+            "path": "receipts/sample-0001/record.json",
+            "sha256": "59047ab056173197f88ce48cb99fb3755fea2edefd831cc8622442903def51cd"
+          }
+        ]
+      },
+      "credits": {
+        "vector_author": {
+          "name": "Sample vector author (illustrative)",
+          "source": "sample://author/hedera-shape"
+        },
+        "crosscheck_runner": {
+          "name": "Sample cross-check runner (illustrative)",
+          "source": "sample://runner/coreguard-shape"
+        }
+      },
+      "checks": [
+        {
+          "name": "settlement_receipt_check",
+          "command": "sample-checker settlement-receipts receipts/sample-0001",
+          "exit_code": 0,
+          "expected_exit": 0,
+          "reason": "",
+          "cases_passed": 4,
+          "cases_failed": 0,
+          "summary": "PASS"
+        }
+      ],
+      "disagreements": []
+    },
+    {
+      "id": "sample-hedera-shape-small-order-divergence",
+      "sample": true,
+      "participant": "illustrative-divergence-shape",
+      "layer": "offline_signature_integrity",
+      "evidence_kind": "verifier_divergence_evidence",
+      "native_var1_fixture": false,
+      "feeds": "three_way_boundary_tests",
+      "outcome": "divergence_observed",
+      "states": {
+        "settled": {
+          "proven": false,
+          "evidence_kind": null,
+          "evidence_ref": null
+        },
+        "delivered": {
+          "proven": false,
+          "evidence_kind": null,
+          "evidence_ref": null
+        },
+        "accepted": {
+          "proven": false,
+          "evidence_kind": null,
+          "evidence_ref": null
+        }
+      },
+      "state_separation": "settled, delivered and accepted are separate states; a row that proves one is not read as proving the others",
+      "annotation": "Divergence evidence sample for the three-way boundary tests; not a native VAR/1 fixture; proves no settled, delivered or accepted state.",
+      "does_not_cover": [
+        "native VAR/1 approval receipts",
+        "hosted gate decisions",
+        "independent clock knowledge",
+        "delivery state",
+        "acceptance state"
+      ],
+      "replay": "Sample replay only: run the two sample verifier outputs on the manifest-pinned inputs and publish the disagreement beside matches.",
+      "pinned": {
+        "repo": "sample/divergence-records",
+        "commit": "2222222222222222222222222222222222222222",
+        "path": "vectors/sample-small-order/",
+        "tree_files": 2,
+        "tree_sha256": "8162773eeed4e5535c7b6486c0a837e350670ab006561e6ba868f614c09eb393",
+        "manifest": [
+          {
+            "path": "vectors/sample-small-order/manifest.json",
+            "sha256": "a555d6a9dbacf01c3b4c16eecdba0ecc835d4d4bc987065ae431dfbcccb24718"
+          },
+          {
+            "path": "vectors/sample-small-order/expected_results/identity-accept.json",
+            "sha256": "2f1c8d87756d296a2c41c1e1d7772000e1e6ed94d39a95bf6f9de056018f96bf"
+          }
+        ]
+      },
+      "credits": {
+        "vector_author": {
+          "name": "Sample divergence author (illustrative)",
+          "source": "sample://author/divergence-shape"
+        },
+        "crosscheck_runner": {
+          "name": "Sample cross-check runner (illustrative)",
+          "source": "sample://runner/coreguard-shape"
+        }
+      },
+      "checks": [
+        {
+          "name": "vector_cases",
+          "command": "sample-checker cases vectors/sample-small-order",
+          "exit_code": 0,
+          "expected_exit": 0,
+          "reason": "",
+          "cases_passed": 2,
+          "cases_failed": 0,
+          "summary": "PASS"
+        },
+        {
+          "name": "small_order_manifest",
+          "command": "sample-checker manifest vectors/sample-small-order",
+          "exit_code": 1,
+          "expected_exit": 1,
+          "reason": "manifest carries expected_results/impl_results and no expected.json case dirs; recorded as evidence, no vector case ran",
+          "cases_passed": 0,
+          "cases_failed": 0,
+          "summary": "RECORDED"
+        }
+      ],
+      "disagreements": [
+        {
+          "case_id": "sample-small-order-identity-accept",
+          "expected": "FAIL",
+          "observed": "ACCEPT",
+          "verifier_a": "verifier-alpha (sample)",
+          "verifier_b": "verifier-beta (sample)",
+          "published": true,
+          "note": "sample disagreement, published beside matches"
+        }
+      ]
+    }
+  ]
+}
