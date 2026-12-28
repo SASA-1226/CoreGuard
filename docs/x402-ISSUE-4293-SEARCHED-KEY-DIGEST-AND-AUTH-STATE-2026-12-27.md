@@ -3,6 +3,7 @@
 **Target:** [x402-foundation/x402#4293](https://github.com/x402-foundation/x402/issues/4293), VoiceScapee comment [8120177403](https://github.com/x402-foundation/x402/issues/4293#issuecomment-8120177403) and Selliksss comment [8122215828](https://github.com/x402-foundation/x402/issues/4293#issuecomment-8122215828)
 **Date:** 2026-12-27
 **Status:** two additive packet cuts; offline, caller-supplied evidence only
+**Correction:** the auth-state v0.1 bare readable-absence path is superseded by `x402-auth-state-v0.2` (see [auth-state coverage correction](x402-ISSUE-4293-AUTH-STATE-COVERAGE-CORRECTION-2026-12-27.md)); bare absence now stays a hold until coverage with a read position is proven or a readable `AuthorizationCanceled` event crosses 60 s.
 **Boundary:** no network, no wallet, no signer, no RPC, no mirror-node call, no
 settlement, no wall clock and no production claim. `VERIFIED != SAFE`;
 `PASS != SAFE`.
@@ -79,6 +80,22 @@ Rail identity consumption also prints on every row: Hedera is
 `consensus_txid` with `cancelFreesIdentity: false` and
 `feesChargedOnConsensus: true` (no cancel-frees-it row on that rail); EVM is
 `authorization_nonce` with `cancelFreesIdentity: true`.
+
+### 2.1 Correction: v0.2 keeps bare readable absence a hold
+
+The v0.1 table above records what v0.1 encoded; it is frozen and stays in the
+tree. The active cut is now `x402-auth-state-v0.2` (19 vectors, 19/19, packet
+77,496 bytes sha256
+`6aac0e01fdfddaeefdb83d5ca233a70d33730f1d68e58beb2bf7a658a8fe6d17`,
+report 45,754 bytes sha256
+`3d79533e691a5da50f31e61039c7bddc9c8238232f94f66804baa631845c9aaa`).
+A readable read with no events never earns 402 or `freshAttemptAllowed` on
+elapsed time alone: without proven coverage it holds at 409 fresh and 503
+stuck. Proven coverage is `coverage: { sinceChainTime, readPosition: { node,
+at } }` or `evidenceSinceChainTime` plus a top-level `readPosition`, with
+`since <= at <= decision`. A readable `AuthorizationCanceled` event crossing
+60 s still earns 402 on its own. See
+[auth-state coverage correction](x402-ISSUE-4293-AUTH-STATE-COVERAGE-CORRECTION-2026-12-27.md).
 
 ## 3. Files and measured checks
 

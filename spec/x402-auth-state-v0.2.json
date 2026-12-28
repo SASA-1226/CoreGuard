@@ -1,0 +1,1781 @@
+{
+  "packetId": "x402-auth-state-v0.2",
+  "spec": "CG-X402-AUTH-STATE/1",
+  "supersedes": "x402-auth-state-v0.1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-27",
+  "scope": "Seller-side answer grading over caller-supplied chain events, server state, coverage proof, read position and recovery settlement around authorization cancellation. Offline, deterministic, no network, no wallet, no RPC, no settlement. v0.2 corrects the bare readable-absence path: elapsed time alone never earns 402 or freshAttemptAllowed.",
+  "claimBoundary": "Caller-supplied chain events, server state, coverage proof, read position and recovery settlement only. No network, no wallet, no signer, no RPC, no mirror-node call, no settlement and no wall clock. Chain time is the caller-supplied chain timestamp. A result message is never evidence. The authorization bit is never payment evidence. Bare readable absence is never earned not-paid without proven coverage. VERIFIED != SAFE; PASS != SAFE.",
+  "observationWindowSeconds": 60,
+  "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+  "rules": [
+    "Event decides, bit does not: authorizationState true is never paid, false is never reason to sign again; a readable AuthorizationUsed event is paid even when the bit is false.",
+    "AuthorizationCanceled inside 60 seconds of chain time is observation_pending_hold: 409 with Retry-After 2, network and transaction named for a cold check, canStillBePaid false, never can_still_be_paid.",
+    "AuthorizationCanceled at 60 seconds of chain time (inclusive) earns not-paid: 402 with freshAttemptAllowed true, oldAuthorizationCanStillBePaid false, notPaidBasis canceled_event_past_window. The readable cancellation event itself proves the window; coverage is not required for that row.",
+    "A readable read with no AuthorizationUsed or AuthorizationCanceled events never earns 402 or freshAttemptAllowed on elapsed time alone. Without proven coverage it stays a hold at any elapsed time: 409 with Retry-After 2 while elapsed < 60, 503 stuck once elapsed >= 60; freshAttemptAllowed stays false.",
+    "Proven coverage is caller-supplied coverage {sinceChainTime, readPosition {node, at}} or evidenceSinceChainTime plus a top-level readPosition {node, at}. readPosition requires non-empty node and UTC at with since <= at <= decision; malformed coverage/readPosition is invalid_evidence. A readPosition without a window stays unproven. With proven coverage, readable absence at 60 seconds of chain time (inclusive) earns 402 with freshAttemptAllowed true and notPaidBasis covered_readable_absence; inside 60 seconds it still holds at 409.",
+    "Unreadable event never answers 200: 409 while the read is fresh, 503 payment unresolved once stuck.",
+    "alreadyPaid is server state; recovery.settlement is named beside the result. Both present and disagreeing holds at 503. recovery.settlement landed_failed holds its named 402 path only outside the readable branch.",
+    "Identity consumption prints per rail: Hedera consensus txid is spent permanently with fees charged even when nothing moved (cancelFreesIdentity false); EVM is authorization_nonce.",
+    "Chain time is caller-supplied; wall clock is never used. No row emits can_still_be_paid; every row prints trustScope."
+  ],
+  "vectors": [
+    {
+      "id": "authorization-bit-never-paid",
+      "description": "authorizationState true on a readable read with no AuthorizationUsed event and no coverage proof at 30s: the bit is not payment evidence. Fresh hold: 409, Retry-After 2, cold check named, coverageProven false, never 200. A bare readable absence never earns 402 on elapsed time alone.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "evidenceSinceChainTime": "2026-12-27T11:59:30Z"
+      },
+      "expected": {
+        "caseId": "authorization-bit-never-paid",
+        "verdict": "observation_pending_hold",
+        "action": "hold_409_retry_same_check",
+        "statusCode": 409,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "state": "observation_pending_hold",
+        "reason": "authorization_bit_never_paid_pending",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 30,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": 2,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "authorization-bit-true-read-absent-without-coverage-holds-at-60s",
+      "description": "Correction to v0.1: authorizationState true on a readable absence at 60s of chain time with no coverage or read position is a hold, not earned 402. Status 503 stuck, freshAttemptAllowed false, not_paid_earned not earned; v0.1 wrongly let this row earn 402.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "evidenceSinceChainTime": "2026-12-27T11:59:00Z"
+      },
+      "expected": {
+        "caseId": "authorization-bit-true-read-absent-without-coverage-holds-at-60s",
+        "verdict": "observation_pending_hold",
+        "action": "hold_503_manual_reconcile",
+        "statusCode": 503,
+        "headers": {},
+        "state": "observation_pending_hold_stuck",
+        "reason": "authorization_bit_never_paid_without_coverage",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 60,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "authorization-bit-false-event-used-paid",
+      "description": "authorizationState false but AuthorizationUsed is present: event decides, bit does not. Paid 200, bit reading contradicted_by_event, no fresh signing.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": false,
+        "eventRead": "readable",
+        "events": [
+          {
+            "type": "AuthorizationUsed",
+            "chainTime": "2026-12-27T11:59:10Z"
+          }
+        ],
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "authorization-bit-false-event-used-paid",
+        "verdict": "paid",
+        "action": "deliver_answer_no_new_signing",
+        "statusCode": 200,
+        "headers": {},
+        "state": "paid",
+        "reason": "authorization_used_event_paid",
+        "eventReadable": true,
+        "eventSeen": "AuthorizationUsed",
+        "authorizationState": {
+          "present": true,
+          "value": false,
+          "reading": "contradicted_by_event",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": true,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "canceled-observation-pending-hold-at-59s",
+      "description": "AuthorizationCanceled 59 seconds of chain time ago, bit still true: observation_pending_hold 409 with Retry-After 2, transaction and network named for a cold check, canStillBePaid false. Never can_still_be_paid; no coverage proof is needed for a cancellation event.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [
+          {
+            "type": "AuthorizationCanceled",
+            "chainTime": "2026-12-27T11:59:01Z"
+          }
+        ],
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "canceled-observation-pending-hold-at-59s",
+        "verdict": "observation_pending_hold",
+        "action": "hold_409_retry_same_check",
+        "statusCode": 409,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "state": "observation_pending_hold",
+        "reason": "canceled_observation_pending_hold",
+        "eventReadable": true,
+        "eventSeen": "AuthorizationCanceled",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_true_but_canceled",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 59,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": 2,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "canceled-not-paid-earned-at-60s",
+      "description": "AuthorizationCanceled exactly 60 seconds of chain time ago with no coverage proof: the boundary is inclusive, the cancellation event itself proves the window, not-paid is earned with 402 fresh attempt, old authorization can still be paid is false.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [
+          {
+            "type": "AuthorizationCanceled",
+            "chainTime": "2026-12-27T11:59:00Z"
+          }
+        ],
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "canceled-not-paid-earned-at-60s",
+        "verdict": "not_paid_earned",
+        "action": "fresh_402_allowed",
+        "statusCode": 402,
+        "headers": {},
+        "state": "not_paid_earned",
+        "reason": "canceled_not_paid_earned_after_chain_time_window",
+        "eventReadable": true,
+        "eventSeen": "AuthorizationCanceled",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_true_but_canceled",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 60,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": "canceled_event_past_window",
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": true,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": true,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-coverage-earns-402",
+      "description": "Readable absence at 60s with self-contained coverage: coverage.sinceChainTime plus coverage.readPosition (node and UTC at inside the window). Proven coverage unlocks not-paid: 402, freshAttemptAllowed true, notPaidBasis covered_readable_absence, bit remains not payment evidence.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-12-27T11:59:00Z",
+          "readPosition": {
+            "node": "cold-node-evm-a",
+            "at": "2026-12-27T12:00:00Z"
+          }
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-coverage-earns-402",
+        "verdict": "not_paid_earned",
+        "action": "fresh_402_allowed",
+        "statusCode": 402,
+        "headers": {},
+        "state": "not_paid_earned",
+        "reason": "authorization_bit_never_paid_after_window_with_coverage",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 60,
+        "observationWindowSeconds": 60,
+        "coverageProven": true,
+        "coverageSinceChainTime": "2026-12-27T11:59:00Z",
+        "readPosition": {
+          "node": "cold-node-evm-a",
+          "at": "2026-12-27T12:00:00Z"
+        },
+        "notPaidBasis": "covered_readable_absence",
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": true,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": true,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-evidence-since-and-read-position-earns-402",
+      "description": "Readable absence with authorizationState false at 60s and proven coverage from evidenceSinceChainTime plus a top-level readPosition: 402 fresh attempt, reason no_payment_event_after_window_with_coverage, notPaidBasis covered_readable_absence.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": false,
+        "eventRead": "readable",
+        "events": [],
+        "evidenceSinceChainTime": "2026-12-27T11:59:00Z",
+        "readPosition": {
+          "node": "cold-node-evm-b",
+          "at": "2026-12-27T12:00:00Z"
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-evidence-since-and-read-position-earns-402",
+        "verdict": "not_paid_earned",
+        "action": "fresh_402_allowed",
+        "statusCode": 402,
+        "headers": {},
+        "state": "not_paid_earned",
+        "reason": "no_payment_event_after_window_with_coverage",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": false,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 60,
+        "observationWindowSeconds": 60,
+        "coverageProven": true,
+        "coverageSinceChainTime": "2026-12-27T11:59:00Z",
+        "readPosition": {
+          "node": "cold-node-evm-b",
+          "at": "2026-12-27T12:00:00Z"
+        },
+        "notPaidBasis": "covered_readable_absence",
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": true,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": true,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-coverage-inside-window-holds",
+      "description": "Readable absence with proven coverage only 30s old: coverage is proven but the 60s chain-time window has not closed, so it stays observation_pending_hold 409 with Retry-After 2 and freshAttemptAllowed false.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": false,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-12-27T11:59:30Z",
+          "readPosition": {
+            "node": "cold-node-evm-c",
+            "at": "2026-12-27T12:00:00Z"
+          }
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-coverage-inside-window-holds",
+        "verdict": "observation_pending_hold",
+        "action": "hold_409_retry_same_check",
+        "statusCode": 409,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "state": "observation_pending_hold",
+        "reason": "no_payment_event_pending",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": false,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 30,
+        "observationWindowSeconds": 60,
+        "coverageProven": true,
+        "coverageSinceChainTime": "2026-12-27T11:59:30Z",
+        "readPosition": {
+          "node": "cold-node-evm-c",
+          "at": "2026-12-27T12:00:00Z"
+        },
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": 2,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-read-position-without-since-holds",
+      "description": "Readable absence with a readPosition but no coverage window (no coverage and no evidenceSinceChainTime): the read position alone cannot prove coverage, so the row holds at 409, freshAttemptAllowed false, coverageProven false.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "readPosition": {
+          "node": "cold-node-evm-c",
+          "at": "2026-12-27T12:00:00Z"
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-read-position-without-since-holds",
+        "verdict": "observation_pending_hold",
+        "action": "hold_409_retry_same_check",
+        "statusCode": 409,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "state": "observation_pending_hold",
+        "reason": "authorization_bit_never_paid_pending",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 0,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": {
+          "node": "cold-node-evm-c",
+          "at": "2026-12-27T12:00:00Z"
+        },
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": 2,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-missing-read-position-invalid",
+      "description": "coverage names sinceChainTime without a readPosition: malformed coverage fails closed as invalid_evidence, never 402 and never fresh signing.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-12-27T11:59:00Z"
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-missing-read-position-invalid",
+        "verdict": "invalid_evidence",
+        "action": "reject_input",
+        "statusCode": null,
+        "headers": {},
+        "state": "invalid",
+        "reason": "invalid_read_position",
+        "eventReadable": true,
+        "eventSeen": null,
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-read-position-before-window-invalid",
+      "description": "coverage readPosition.at is before coverage.sinceChainTime: the read position cannot cover the window, so it fails closed as invalid_evidence with reason invalid_read_position.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-12-27T11:59:30Z",
+          "readPosition": {
+            "node": "cold-node-evm-d",
+            "at": "2026-12-27T11:59:00Z"
+          }
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-read-position-before-window-invalid",
+        "verdict": "invalid_evidence",
+        "action": "reject_input",
+        "statusCode": null,
+        "headers": {},
+        "state": "invalid",
+        "reason": "invalid_read_position",
+        "eventReadable": true,
+        "eventSeen": null,
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "readable-absence-with-coverage-missing-since-invalid",
+      "description": "coverage names a readPosition but no sinceChainTime: malformed coverage fails closed as invalid_evidence with reason invalid_coverage.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "readPosition": {
+            "node": "cold-node-evm-e",
+            "at": "2026-12-27T12:00:00Z"
+          }
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "readable-absence-with-coverage-missing-since-invalid",
+        "verdict": "invalid_evidence",
+        "action": "reject_input",
+        "statusCode": null,
+        "headers": {},
+        "state": "invalid",
+        "reason": "invalid_coverage",
+        "eventReadable": true,
+        "eventSeen": null,
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "unreadable-event-holds-409-then-503-in-window",
+      "description": "Event read unreadable 30 seconds ago: never 200. Holds at 409 with Retry-After 2, cold check required.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "unreadable",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "evidenceSinceChainTime": "2026-12-27T11:59:30Z"
+      },
+      "expected": {
+        "caseId": "unreadable-event-holds-409-then-503-in-window",
+        "verdict": "unreadable_hold",
+        "action": "hold_409_retry_same_check",
+        "statusCode": 409,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "state": "unreadable_hold",
+        "reason": "event_unreadable_never_paid",
+        "eventReadable": false,
+        "eventSeen": "unreadable",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 30,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": 2,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "unreadable-event-holds-503-when-stuck",
+      "description": "Event read unreadable 60 seconds ago: the same hold escalates to 503 payment unresolved, no Retry-After, never 200.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "unreadable",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "evidenceSinceChainTime": "2026-12-27T11:59:00Z"
+      },
+      "expected": {
+        "caseId": "unreadable-event-holds-503-when-stuck",
+        "verdict": "unreadable_hold",
+        "action": "hold_503_manual_reconcile",
+        "statusCode": 503,
+        "headers": {},
+        "state": "unreadable_hold_stuck",
+        "reason": "event_unreadable_never_paid",
+        "eventReadable": false,
+        "eventSeen": "unreadable",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 60,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "already-paid-before-signing",
+      "description": "alreadyPaid true before any signing call and no contradicting recovery settlement: paid 200, no new signing, source printed beside the value.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": false,
+        "eventRead": "readable",
+        "events": [],
+        "alreadyPaid": true,
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "already-paid-before-signing",
+        "verdict": "paid",
+        "action": "deliver_answer_no_new_signing",
+        "statusCode": 200,
+        "headers": {},
+        "state": "paid",
+        "reason": "already_paid_before_signing",
+        "eventReadable": true,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": false,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": true,
+          "value": true,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "recovery-names-settlement",
+      "description": "recovery.settlement settled with no readable event: paid 200 with the settlement name printed beside the result, never inferred from the bit.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "omitted",
+        "recovery": {
+          "settlement": "settled"
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "recovery-names-settlement",
+        "verdict": "paid",
+        "action": "deliver_answer_no_new_signing",
+        "statusCode": 200,
+        "headers": {},
+        "state": "paid",
+        "reason": "recovery_named_settlement",
+        "eventReadable": false,
+        "eventSeen": "none",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": true,
+          "value": "settled",
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "already-paid-vs-recovery-conflict-holds",
+      "description": "alreadyPaid true but recovery.settlement says unresolved: the two server facts disagree, so the row holds at 503 with the conflict named and no fresh signing.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "omitted",
+        "alreadyPaid": true,
+        "recovery": {
+          "settlement": "unresolved"
+        },
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "already-paid-vs-recovery-conflict-holds",
+        "verdict": "event_conflict_hold",
+        "action": "hold_503_manual_reconcile",
+        "statusCode": 503,
+        "headers": {},
+        "state": "conflict_hold",
+        "reason": "already_paid_vs_recovery_not_settled",
+        "eventReadable": null,
+        "eventSeen": null,
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": true,
+          "value": true,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": true,
+          "value": "unresolved",
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": [
+          "already_paid_vs_recovery_not_settled"
+        ]
+      }
+    },
+    {
+      "id": "hedera-rail-identity-consumed-at-consensus",
+      "description": "Same canceled-hold rule on Hedera: identityConsumption prints consensus_txid, cancelFreesIdentity false and feesChargedOnConsensus true; the rail never gets a cancel-frees-it row.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-HEDERA-001",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.1001@1766188800.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [
+          {
+            "type": "AuthorizationCanceled",
+            "chainTime": "2026-12-27T11:59:30Z"
+          }
+        ],
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "hedera-rail-identity-consumed-at-consensus",
+        "verdict": "observation_pending_hold",
+        "action": "hold_409_retry_same_check",
+        "statusCode": 409,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "state": "observation_pending_hold",
+        "reason": "canceled_observation_pending_hold",
+        "eventReadable": true,
+        "eventSeen": "AuthorizationCanceled",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_true_but_canceled",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": 30,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": 2,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "hedera:testnet",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "required": true
+        },
+        "identityConsumption": {
+          "rail": "hedera",
+          "rule": "consensus_txid",
+          "cancelFreesIdentity": false,
+          "feesChargedOnConsensus": true,
+          "note": "A Hedera transaction ID that reached consensus is spent permanently with fees charged even when nothing moved; no cancel-frees-it row exists on this rail."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": []
+      }
+    },
+    {
+      "id": "used-and-canceled-events-conflict-holds",
+      "description": "Both AuthorizationUsed and AuthorizationCanceled appear in one readable event set: the events conflict, so the row holds at 503 and never picks a side.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4293-AUTH-001",
+          "network": "evm:base-sepolia",
+          "rail": "evm",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [
+          {
+            "type": "AuthorizationUsed",
+            "chainTime": "2026-12-27T11:59:10Z"
+          },
+          {
+            "type": "AuthorizationCanceled",
+            "chainTime": "2026-12-27T11:59:20Z"
+          }
+        ],
+        "decisionChainTime": "2026-12-27T12:00:00Z"
+      },
+      "expected": {
+        "caseId": "used-and-canceled-events-conflict-holds",
+        "verdict": "event_conflict_hold",
+        "action": "hold_503_manual_reconcile",
+        "statusCode": 503,
+        "headers": {},
+        "state": "event_conflict_hold",
+        "reason": "used_and_canceled_events_both_present",
+        "eventReadable": true,
+        "eventSeen": "conflict",
+        "authorizationState": {
+          "present": true,
+          "value": true,
+          "reading": "bit_only",
+          "isPaymentEvidence": false
+        },
+        "bitContradictedByEvent": false,
+        "chainTimeBasis": "caller_supplied_chain_time",
+        "decisionChainTime": "2026-12-27T12:00:00Z",
+        "elapsedChainSeconds": null,
+        "observationWindowSeconds": 60,
+        "coverageProven": false,
+        "coverageSinceChainTime": null,
+        "readPosition": null,
+        "notPaidBasis": null,
+        "boundary": "elapsed < 60 -> 409 hold; elapsed >= 60 -> 402 not-paid earned for a readable AuthorizationCanceled event past the window, or for readable absence only when coverage with a read position is proven; bare readable absence holds 409 then 503; unreadable or unresolved holds 409 then 503",
+        "retryAfterSeconds": null,
+        "freshAttemptAllowed": false,
+        "oldAuthorizationCanStillBePaid": false,
+        "newAuthorizationRequired": false,
+        "alreadyPaid": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state"
+        },
+        "recoverySettlement": {
+          "present": false,
+          "value": null,
+          "source": "caller_supplied_server_state",
+          "namedBesideResult": true
+        },
+        "canStillBePaid": false,
+        "coldCheck": {
+          "network": "evm:base-sepolia",
+          "transactionId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "required": false
+        },
+        "identityConsumption": {
+          "rail": "evm",
+          "rule": "authorization_nonce",
+          "cancelFreesIdentity": true,
+          "feesChargedOnConsensus": false,
+          "note": "An EVM authorization nonce is separate from settlement; cancellation is a chain event, not a bit, and the 60-second chain-time hold still applies before a fresh attempt."
+        },
+        "trustScope": {
+          "releaseAuthority": "caller_supplied_events_and_server_state",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "wallClockUsed": false,
+          "clock": "chain_time_from_caller_supplied_events",
+          "authorizationBitIsPaymentEvidence": false,
+          "eventDecides": true,
+          "hederaTxIdAtConsensusSpentPermanently": true,
+          "feesChargedOnConsensusEvenIfNothingMoved": true,
+          "canStillBePaidIsNeverEmitted": true,
+          "coverageRequiredForReadableAbsence": true,
+          "bareReadableAbsenceNeverEarns402": true,
+          "coverageSource": "caller_supplied_coverage_and_read_position"
+        },
+        "conflicts": [
+          "used_and_canceled_events_both_present"
+        ]
+      }
+    }
+  ]
+}
