@@ -618,7 +618,7 @@ export function recordObservation(input) {
   };
 }
 
-function summarizeSettle(result) {
+export function summarizeSettle(result) {
   return {
     outcome: result.outcome,
     errorReason: result.errorReason,

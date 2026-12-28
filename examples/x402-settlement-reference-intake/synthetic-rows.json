@@ -1,0 +1,248 @@
+{
+  "rowsSchema": "CG-X402-SETTLEMENT-REFERENCE-ROW-INTAKE/1",
+  "packetId": "x402-settlement-reference-v0.3",
+  "source": {
+    "capturedFrom": "synthetic settlement intake",
+    "capturedAt": "2026-12-28T00:00:00Z",
+    "edited": false
+  },
+  "rows": [
+    {
+      "rowId": "typed-settled-eip155",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "network": "eip155:1",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "actionable": true,
+        "hold": false,
+        "outcome": "settled",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "malformed-pending-without-transaction",
+      "payload": {
+        "response": {
+          "success": false,
+          "errorReason": "settlement_pending",
+          "transaction": "",
+          "network": "eip155:1",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "malformed",
+        "gradeReason": "settlement_pending_without_transaction",
+        "actionable": false,
+        "hold": true,
+        "outcome": "pending",
+        "nonTerminal": true
+      }
+    },
+    {
+      "rowId": "unknown-recognized-network-no-form",
+      "payload": {
+        "response": {
+          "success": false,
+          "transaction": "opaque",
+          "network": "cosmos:cosmoshub-4",
+          "reference": {
+            "type": "tx_hash",
+            "value": "opaque"
+          }
+        },
+        "recognizedNetworks": [
+          "cosmos:*"
+        ]
+      },
+      "production": {
+        "referenceGrade": "unknown",
+        "gradeReason": "recognized_network_without_canonical_form",
+        "actionable": false,
+        "hold": false,
+        "outcome": "failed",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "none-declared-absence",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "",
+          "network": "eip155:1",
+          "reference": {
+            "type": "none"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "none_declared",
+        "gradeReason": "declared_absence",
+        "actionable": true,
+        "hold": false,
+        "outcome": "settled",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "malformed-caip2-bare-prefix",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "network": "solana:",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "malformed",
+        "gradeReason": "network_reference_invalid",
+        "actionable": false,
+        "hold": true,
+        "outcome": "settled",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "legacy-typed-disagreement",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "network": "eip155:1",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "malformed",
+        "gradeReason": "legacy_typed_disagreement",
+        "actionable": false,
+        "hold": true,
+        "outcome": "settled",
+        "nonTerminal": false,
+        "hasDisagreement": true
+      }
+    },
+    {
+      "rowId": "malformed-envelope-missing-response",
+      "payload": {},
+      "production": {
+        "referenceGrade": "unknown",
+        "gradeReason": "response_not_object",
+        "actionable": false,
+        "hold": true,
+        "outcome": "malformed_envelope",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "typed-pending-valid-reference",
+      "payload": {
+        "response": {
+          "success": false,
+          "errorReason": "settlement_pending",
+          "transaction": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "network": "eip155:1",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "typed",
+        "gradeReason": "ok",
+        "actionable": false,
+        "hold": false,
+        "outcome": "pending",
+        "nonTerminal": true
+      }
+    },
+    {
+      "rowId": "malformed-noncanonical-solana",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "5555555555555555555555555555555555555555555555555555555555555555",
+          "network": "solana:mainnet",
+          "reference": {
+            "type": "tx_hash",
+            "value": "5555555555555555555555555555555555555555555555555555555555555555"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "malformed",
+        "gradeReason": "noncanonical_tx_hash",
+        "actionable": false,
+        "hold": true,
+        "outcome": "settled",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "unknown-unlisted-reference-type",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "network": "eip155:1",
+          "reference": {
+            "type": "foo",
+            "value": "bar"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "unknown",
+        "gradeReason": "type_unlisted",
+        "actionable": false,
+        "hold": false,
+        "outcome": "settled",
+        "nonTerminal": false
+      }
+    },
+    {
+      "rowId": "counterexample-typed-claimed-malformed",
+      "payload": {
+        "response": {
+          "success": true,
+          "transaction": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "network": "eip155:1",
+          "reference": {
+            "type": "tx_hash",
+            "value": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "production": {
+        "referenceGrade": "malformed",
+        "gradeReason": "ok",
+        "actionable": false,
+        "hold": true,
+        "outcome": "settled",
+        "nonTerminal": false
+      }
+    }
+  ]
+}
