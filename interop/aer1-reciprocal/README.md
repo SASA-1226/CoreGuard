@@ -17,6 +17,17 @@ Exit code: `0` = all checks passed, `1` = any failure.
 - `interop/aer1-reciprocal/latest-run/report.json` (machine-readable)
 - `interop/aer1-reciprocal/latest-run/report.md` (human-readable)
 
+## Published report (2026-12-28)
+
+Reference run for this package:
+- `interop/aer1-reciprocal/latest-run/report.json` (machine-readable)
+- `interop/aer1-reciprocal/latest-run/report.md` (human-readable)
+
+Canonical corpus digest: `sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d`.
+All 20 fixtures pass; `notEvaluatedVectors` is 0. Run-to-run differences are
+limited to fixture timings, the `generated_at` timestamp, and the Node version
+string. Every other value is deterministic.
+
 ## What this does NOT require
 - No external database.
 - No external service.

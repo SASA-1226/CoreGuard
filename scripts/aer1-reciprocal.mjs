@@ -8,21 +8,20 @@
  *   node scripts/aer1-reciprocal.mjs [--out <dir>] [--json]
  * Exit: 0 = all checks passed, 1 = any failure.
  */
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generateKeyPairSync, sign as cryptoSign, createHash } from "node:crypto";
+import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
 
 import { openSqliteStorage } from "../packages/agent-commerce/prod/sqlite-storage.mjs";
 import { digestPayload, verifyEvidenceEnvelope } from "../packages/agent-commerce/prod/v2-evidence.mjs";
 import { acceptVerifiedEvidenceAndConfirmLifecycle } from "../packages/agent-commerce/prod/v2-atomic-acceptance.mjs";
 import { reportAer1Anchor, parseAer1Record, aer1Outcome } from "../packages/agent-commerce/aer1.mjs";
-import { runCorpus, DEFAULT_CORPUS } from "./aer1-corpus.mjs";
+import { runCorpus } from "./aer1-corpus.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
-const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 
 function tmpDb() { const dir = mkdtempSync(join(tmpdir(),"cg-recip-")); return { dir, db: join(dir,"db.sqlite") }; }
 function makeKeys() { const { publicKey, privateKey } = generateKeyPairSync("ed25519"); return { publicKeyPem: publicKey.export({type:"spki",format:"pem"}), privateKey }; }

@@ -1,7 +1,7 @@
 # AER-1 Reciprocal Test Package — Run Report
 
-- Generated: 2026-12-28T21:04:52.662Z
-- Node: v26.15.1
+- Generated: 2026-12-28T22:24:59.127Z
+- Node: v24.22.1
 - Result: **PASS**
 
 ## AER-1 corpus (v1.6.2)
