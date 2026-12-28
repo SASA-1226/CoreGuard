@@ -5,6 +5,16 @@
 **Frozen bytes:** [`x402-replay-key-v0.2.json`](x402-replay-key-v0.2.json) - 219,412 bytes
 **Digest:** `983e9fe3296acbc150ad8c73ad2ecd8cedf2aaba5a5a513ae45658a7ec408c9e`
 
+> **Superseded for bcn-pay rows (2026-12-28).** Frozen bytes and the pinned
+> 36/36 report stay untouched as history. bytecoinBCN-community's correction
+> in [comment 8160821419](https://github.com/x402-foundation/x402/issues/4198#issuecomment-8160821419)
+> showed that a pending row stores the caller key (only refused rows do not),
+> the invoice rule covers pending/sending/sent, a fresh key is blocked only by
+> the same invoice, pending expires lazily on status/list/approve/fetch, only
+> the owner CLI approves or rejects, and gave the exact audit hash-chain
+> formula. Those corrections and the chain verifier are in
+> [`x402-replay-key-v0.3`](x402-replay-key-v0.3.md).
+
 Additive cut after two comments in x402 issue #4198:
 
 - Selliksss's exact `requestFingerprint` from `#4930` at `e858720`, with the

@@ -4,6 +4,11 @@
 **Comments:** Selliksss exact `requestFingerprint` and terms+route+payer cut in [8122256405](https://github.com/x402-foundation/x402/issues/4198#issuecomment-8122256405); bytecoinBCN-community audit event names and field names in [8123981408](https://github.com/x402-foundation/x402/issues/4198#issuecomment-8123981408)
 **Date:** 2026-12-27
 **Status:** additive frozen packet + dual-leg implementation; offline, caller-supplied records only
+
+> **Superseded for bcn-pay rows:** see
+> [bcn-pay pending mapping and audit hash-chain correction (v0.3)](x402-ISSUE-4198-BCN-AUDIT-CORRECTION-2026-12-28.md).
+> This v0.2 packet and its pinned 36/36 report stay frozen untouched; the
+> correction is in `spec/x402-replay-key-v0.3.json` (`CG-X402-REPLAY-KEY/3`).
 **Boundary:** no SQLite transaction, wallet, HTTP server, replay cache, node or chain call, payment or debit. PR #4930 and bcn-pay are named from the thread and not run or re-verified here. No real held sequence is claimed, and the audit hash chain is not recomputed. No partnership, endorsement or adoption is claimed. `VERIFIED != SAFE`; `PASS != SAFE`.
 
 ## 1. What the two comments settled

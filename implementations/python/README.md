@@ -36,6 +36,12 @@ Both read `test/fixtures/nachweis/demo-allow-reduced.json` (Apache-2.0, from `pr
   terms+route+payer+body) and bcn-pay audit-event reader for x402 #4198; it
   reads the frozen `spec/x402-replay-key-v0.2.json` and must print the same
   bytes as `packages/x402/replay-key-v02.mjs` (36 vectors).
+- `x402_replay_key_v03.py` is the Python leg of CG-X402-REPLAY-KEY/3, the
+  corrected bcn-pay pending mapping (key stored on pending, only refused
+  without it, invoice rule covers pending/sending/sent, lazy expiry, owner CLI
+  decisions) and the published audit hash-chain verifier for x402 #4198; it
+  reads the frozen `spec/x402-replay-key-v0.3.json` and must print the same
+  bytes as `packages/x402/replay-key-v03.mjs` (63 vectors).
 
 ## What this establishes, and what it does not
 
