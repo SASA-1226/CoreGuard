@@ -1,0 +1,965 @@
+{
+  "schema": "coreguard.aigov-issue-392.verifier-mutations.v1",
+  "target_repo": "AIGovDev/aigov-core",
+  "target_revision": "a088a33dbfdc5c4125a034b6b35bd9bee056486d",
+  "target_working_tree_dirty": false,
+  "verifier": {
+    "path_basename": "verify_audit_export_bundle_once",
+    "sha256": "1764ddf8bc59a06b9513851c976fb95966e5a16f703f0123727f7d4cca0c97b4"
+  },
+  "fixture": {
+    "name": "examples/signed-audit-export-bundle/demo.valid.zip",
+    "sha256": "bd730afc2b30a5e5636c45dd6e96f81e13b0281f625b17a51b7900ae54b8d4bf",
+    "bytes": 3712
+  },
+  "trust": {
+    "name": "examples/signed-audit-export-bundle/trust-demo.json",
+    "sha256": "432ef528dce929af045a8e659307f55169b2a996b1a11f57370a60f7865bce8c",
+    "public_demo_trust_only": true
+  },
+  "environment": {
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)",
+    "network": "not used",
+    "keys": "none beyond the published demo public trust store",
+    "timeout_seconds_per_case": 10,
+    "mutations_are_deterministic_zip_bytes": true
+  },
+  "boundary": "Offline single-bundle verifier rows on the public synthetic demo bundle and demo public trust store only. No customer data, no private keys, no network service, no wider completeness or physical-effect claim. VERIFIED != SAFE; PASS != SAFE.",
+  "all_expected": true,
+  "case_count": 22,
+  "cases": [
+    {
+      "case": "intact",
+      "zip_bytes": 3712,
+      "zip_sha256": "bd730afc2b30a5e5636c45dd6e96f81e13b0281f625b17a51b7900ae54b8d4bf",
+      "uncompressed_bytes": 3244,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 18.4,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "missing_manifest",
+      "zip_bytes": 1168,
+      "zip_sha256": "0e52700aacb39efc9e987ea30127b18901d402bcf1047093b7702b278429dca2",
+      "uncompressed_bytes": 2188,
+      "zip_entries": 3,
+      "exit_code": 1,
+      "elapsed_ms_observed": 8.5,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_missing"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_missing",
+            "message": "missing required file manifest.json",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "incomplete_manifest",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "incomplete_manifest",
+        "failure_codes": [
+          "manifest_missing"
+        ],
+        "failure_stages": [
+          "manifest"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_invalid_json",
+      "zip_bytes": 1290,
+      "zip_sha256": "9c37892bb221e98eb54fed762af05bd5767eaf7111249c64dee5259af3b11534",
+      "uncompressed_bytes": 2206,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 8.7,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_parse_error"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_parse_error",
+            "message": "manifest json parse error: EOF while parsing a value at line 1 column 18",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "manifest_parse_error"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_empty",
+      "zip_bytes": 1272,
+      "zip_sha256": "b73a49b27f403c97171d5c371a9a2d2e41888fb6419d583fe82eecd03d0e5959",
+      "uncompressed_bytes": 2188,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 8.0,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_parse_error"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_parse_error",
+            "message": "manifest json parse error: EOF while parsing a value at line 1 column 0",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "manifest_parse_error"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_json_array",
+      "zip_bytes": 1274,
+      "zip_sha256": "031cd5ee93052d32846985b921fc9cbd0aa96d7d396c033f696965a8e01e41c1",
+      "uncompressed_bytes": 2190,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 7.6,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_parse_error"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_parse_error",
+            "message": "manifest json parse error: invalid length 0, expected struct AuditExportBundleManifest with 8 elements at line 1 column 2",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "manifest_parse_error"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_missing_run_id",
+      "zip_bytes": 1669,
+      "zip_sha256": "29115460a14e8a51616fbd422d559462fa16adfd7222598efb8b7ccceb9f8094",
+      "uncompressed_bytes": 3035,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 9.4,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_parse_error"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_parse_error",
+            "message": "manifest json parse error: missing field `run_id` at line 1 column 847",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "manifest_parse_error"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_wrong_schema_version",
+      "zip_bytes": 1684,
+      "zip_sha256": "ee1250491abeb5cedfa72ff0da0e5dc039582d2b4bf284377bf544efdab8d0eb",
+      "uncompressed_bytes": 3067,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 17.4,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "unsupported_bundle_schema",
+        "canonical_bundle_digest_mismatch"
+      ],
+      "failure_stages": [
+        "manifest",
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v2",
+        "canonical_bundle_digest_verified": false,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [
+          {
+            "code": "unsupported_bundle_schema",
+            "message": "expected aigov.audit_export_bundle.v1, got aigov.audit_export_bundle.v2",
+            "stage": "manifest"
+          },
+          {
+            "code": "canonical_bundle_digest_mismatch",
+            "message": "manifest canonical_bundle_digest_sha256 does not match recomputed digest",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": true,
+        "overall_status": "unsupported_schema_version",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": false,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "unsupported_schema_version",
+        "failure_codes": [
+          "unsupported_bundle_schema",
+          "canonical_bundle_digest_mismatch"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_unknown_field",
+      "zip_bytes": 1700,
+      "zip_sha256": "45a7dda31ffe4dce106696e956d838afa8dcc79d5fbcd30dcb23e7ce5fd18685",
+      "uncompressed_bytes": 3089,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 17.3,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_nested_100",
+      "zip_bytes": 1723,
+      "zip_sha256": "af404e68ece20fcb880e4b3c1b5fddc219af73efb08013a71d7ee271b3ee5cd7",
+      "uncompressed_bytes": 3458,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 17.3,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_nested_100000",
+      "zip_bytes": 1987,
+      "zip_sha256": "ac48b9b502d3dd2285a996088918a20b021b27124986d820d427553dfa0b48e8",
+      "uncompressed_bytes": 203258,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 32.8,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_1mb_unknown_field",
+      "zip_bytes": 2810,
+      "zip_sha256": "d4b90e1d243edea6ed46e91bd6519447f2cd70dac02b22fc922c864464b0a342",
+      "uncompressed_bytes": 1051838,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 41.1,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "manifest_secret_sentinel_unknown_field",
+      "zip_bytes": 1757,
+      "zip_sha256": "5aeff981054317474f015134a9e7fbc7188803ba897807689826a6954e196f35",
+      "uncompressed_bytes": 3292,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 18.2,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": true,
+      "sentinel_echoed": false
+    },
+    {
+      "case": "manifest_secret_sentinel_in_invalid_json",
+      "zip_bytes": 1315,
+      "zip_sha256": "c13ea02ffcb9f0ac0937dee6b706f9b40de7fe44098b7e2f77dc4bd165680450",
+      "uncompressed_bytes": 2231,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 6.9,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_parse_error"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_parse_error",
+            "message": "manifest json parse error: EOF while parsing an object at line 1 column 43",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "manifest_parse_error"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": true,
+      "sentinel_echoed": false
+    },
+    {
+      "case": "duplicate_manifest_valid_last",
+      "zip_bytes": 2250,
+      "zip_sha256": "8eaebf556580dfc0f90d486d85b24ef0518c452cdeeeb4436fd08e8c84453e8c",
+      "uncompressed_bytes": 4300,
+      "zip_entries": 5,
+      "exit_code": 0,
+      "elapsed_ms_observed": 18.4,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "duplicate_manifest_invalid_last",
+      "zip_bytes": 1821,
+      "zip_sha256": "0d40dab8fadc95475cf95cf41d6637feff23ac1d0d4c553a9c8e50525165cbd8",
+      "uncompressed_bytes": 3252,
+      "zip_entries": 5,
+      "exit_code": 1,
+      "elapsed_ms_observed": 7.4,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_parse_error"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_parse_error",
+            "message": "manifest json parse error: key must be a string at line 1 column 2",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "manifest_parse_error"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "dotslash_manifest",
+      "zip_bytes": 1713,
+      "zip_sha256": "f99b7821e8f02feb2b5ac9793696de8c1bf9de8ff0e622d5b158f64adf26e90a",
+      "uncompressed_bytes": 3244,
+      "zip_entries": 4,
+      "exit_code": 0,
+      "elapsed_ms_observed": 18.5,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "traversal_manifest",
+      "zip_bytes": 1715,
+      "zip_sha256": "b542a6f1ea9748329c7e8c9d8a03279104e87ce7d29b45e686af40ec8738e92e",
+      "uncompressed_bytes": 3244,
+      "zip_entries": 4,
+      "exit_code": 1,
+      "elapsed_ms_observed": 8.1,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "manifest_missing"
+      ],
+      "failure_stages": [
+        "manifest"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "manifest_missing",
+            "message": "missing required file manifest.json",
+            "stage": "manifest"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "incomplete_manifest",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "incomplete_manifest",
+        "failure_codes": [
+          "manifest_missing"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "extra_unlisted_file",
+      "zip_bytes": 1834,
+      "zip_sha256": "668a39a8aea0dd0341dd7ace00b6655aee9f8d7a23b363c970022c737d0a0ced",
+      "uncompressed_bytes": 3255,
+      "zip_entries": 5,
+      "exit_code": 0,
+      "elapsed_ms_observed": 17.9,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "extra_8mb_unlisted_entry",
+      "zip_bytes": 9958,
+      "zip_sha256": "916c60bd87beee16c7c0c3ef1a9e315a13a7252b30936313658dda0eec3421f2",
+      "uncompressed_bytes": 8391852,
+      "zip_entries": 5,
+      "exit_code": 0,
+      "elapsed_ms_observed": 129.6,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "extra_1000_unlisted_entries",
+      "zip_bytes": 108489,
+      "zip_sha256": "6a0830386cd54d7c9457e27838ffbaf9eb22cfecbc2da2708df4eb5e7e355dca",
+      "uncompressed_bytes": 4244,
+      "zip_entries": 1004,
+      "exit_code": 0,
+      "elapsed_ms_observed": 33.3,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [],
+      "failure_stages": [],
+      "result": {
+        "all_evidence_references_resolve": true,
+        "all_manifest_hashes_match": true,
+        "bundle_schema_version": "aigov.audit_export_bundle.v1",
+        "canonical_bundle_digest_verified": true,
+        "export_schema_version": "aigov.audit_export.v1",
+        "failures": [],
+        "manifest_complete": true,
+        "overall_status": "success",
+        "replay_ok": true,
+        "replay_validation_passed": true,
+        "run_id": "demo-signed-export",
+        "schema_version_supported": true,
+        "signature_issuer_id": "aigov-export-signer",
+        "signature_verified": true,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 0,
+        "overall_status": "success",
+        "failure_codes": []
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "zip_truncated",
+      "zip_bytes": 3612,
+      "zip_sha256": "9e31ef07642877fc27c30250b68df3cee43a2006a2992d4160f1a8297db08d52",
+      "uncompressed_bytes": null,
+      "zip_entries": null,
+      "exit_code": 1,
+      "elapsed_ms_observed": 7.1,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "zip_invalid"
+      ],
+      "failure_stages": [
+        "bundle"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "zip_invalid",
+            "message": "invalid zip bundle: invalid Zip archive: Could not find EOCD",
+            "stage": "bundle"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "zip_invalid"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    },
+    {
+      "case": "zip_not_a_zip",
+      "zip_bytes": 21,
+      "zip_sha256": "8458fc026f21a6985a83823ffdba995736f3562a837d7e82b8c1a095cb910f13",
+      "uncompressed_bytes": null,
+      "zip_entries": null,
+      "exit_code": 1,
+      "elapsed_ms_observed": 8.1,
+      "timed_out": false,
+      "stderr": "",
+      "failure_codes": [
+        "zip_invalid"
+      ],
+      "failure_stages": [
+        "bundle"
+      ],
+      "result": {
+        "all_evidence_references_resolve": false,
+        "all_manifest_hashes_match": false,
+        "canonical_bundle_digest_verified": false,
+        "failures": [
+          {
+            "code": "zip_invalid",
+            "message": "invalid zip bundle: invalid Zip archive: Could not find EOCD",
+            "stage": "bundle"
+          }
+        ],
+        "manifest_complete": false,
+        "overall_status": "signature_invalid",
+        "replay_validation_passed": false,
+        "schema_version_supported": false,
+        "signature_verified": false,
+        "unsigned_dependency_detected": false
+      },
+      "expected": {
+        "exit_code": 1,
+        "overall_status": "signature_invalid",
+        "failure_codes": [
+          "zip_invalid"
+        ]
+      },
+      "matches_expected": true,
+      "sentinel_probe": false,
+      "sentinel_echoed": null
+    }
+  ]
+}
