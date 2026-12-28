@@ -26,8 +26,8 @@ The updated package is in PR #306 on CoreGuard:
 
 - PR: https://github.com/coreguard-global/CoreGuard/pull/306
 - Package: `examples/vaultfire-model-a/`
-- Fixture commit: `c437f1b2`
-- Manifest SHA-256: `855fd9d464acfd31dc4174167d8b7d06cd8e856f3abd025f9161535024beaa03`
+- Fixture commit: `49334b94`
+- Manifest SHA-256: `5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e`
 - Updated scope and confirmations: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (§12–§13)
 
 I left the frozen VF-CG-03 fixture and the v1 files untouched. If this closes your two points, please put it in front of Ghostkey with my thanks.
