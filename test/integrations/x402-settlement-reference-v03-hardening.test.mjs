@@ -43,16 +43,16 @@ test("v0.3 hardening stays additive: the frozen 62-row packet and its report dig
   assert.equal(HARDENING.source.commit, "e3dc7aaa");
   assert.equal(HARDENING.source.reviewerComment, "8135501474");
   assert.equal(HARDENING.source.basePacketFrozen, true);
-  assert.equal(HARDENING.settleVectors.length, 8);
+  assert.equal(HARDENING.settleVectors.length, 9);
   assert.equal(HARDENING.observationVectors.length, 0);
-  assert.equal(HARDENING_REPORT.passed, 8);
+  assert.equal(HARDENING_REPORT.passed, 9);
   assert.equal(HARDENING_REPORT.failed, 0);
-  assert.equal(packetDigest(HARDENING), "ecc8a85562147caa1706143a00180fb43c826a027545bcbecb05ffe4665eb769");
+  assert.equal(packetDigest(HARDENING), "c2c2955405fb51c4c0fb86bf1c980fa8ca70f6e4a028dcb9cc97acabc1af646c");
   const hardLine = canonicalJson(HARDENING_REPORT) + "\n";
-  assert.equal(Buffer.byteLength(hardLine, "utf8"), 2794);
+  assert.equal(Buffer.byteLength(hardLine, "utf8"), 3151);
   assert.equal(
     createHash("sha256").update(hardLine).digest("hex"),
-    "a7813b48ca0ae6ab10971525cb3cfc069b39262dcaa833ff0de5040db592fdd3",
+    "b3a14c8fb8c2c61b7844382d141986e4d8fcb6cffa14066aeb96edcab4b4ed79",
   );
 });
 
@@ -129,6 +129,40 @@ test("section 9: settlement_pending beside an empty transaction holds malformed,
   assert.equal(empty.hold, true);
   assert.equal(empty.actionable, false);
 
+  // A whitespace-only transaction is blank too (review comment 8151430825).
+  // It used to fall through reference_omitted and grade unknown, hold false.
+  const whitespace = ROW.get("settlement-pending-whitespace-transaction-malformed");
+  assert.equal(whitespace.outcome, "pending");
+  assert.equal(whitespace.nonTerminal, true);
+  assert.equal(whitespace.referenceGrade, "malformed");
+  assert.equal(whitespace.gradeReason, "settlement_pending_without_transaction");
+  assert.equal(whitespace.hold, true);
+  assert.equal(whitespace.actionable, false);
+
+  for (const blank of [" ", "\t", "\n  "]) {
+    const omitted = gradeSettleResponse({
+      response: {
+        success: false,
+        errorReason: "settlement_pending",
+        transaction: blank,
+        network: "solana:mainnet",
+      },
+    });
+    assert.equal(omitted.gradeReason, "settlement_pending_without_transaction", JSON.stringify(blank));
+    assert.equal(omitted.hold, true, JSON.stringify(blank));
+    const typed = gradeSettleResponse({
+      response: {
+        success: false,
+        errorReason: "settlement_pending",
+        transaction: blank,
+        network: "solana:mainnet",
+        reference: { type: "tx_hash", value: SOLANA_88 },
+      },
+    });
+    assert.equal(typed.gradeReason, "settlement_pending_without_transaction", JSON.stringify(blank));
+    assert.equal(typed.hold, true, JSON.stringify(blank));
+  }
+
   const carried = ROW.get("settlement-pending-with-transaction-stays-pending");
   assert.equal(carried.outcome, "pending");
   assert.equal(carried.nonTerminal, true);
@@ -197,8 +231,10 @@ test("the hardening rows agree with direct calls, keep EVM/Solana rules intact a
 
   assert.ok(CLAIM_BOUNDARY.includes("A CAIP-2 network in a known family whose reference is empty"));
   assert.ok(CLAIM_BOUNDARY.includes("settlement_pending response must carry a non-empty transaction"));
+  assert.ok(CLAIM_BOUNDARY.includes("empty or whitespace-only transaction"));
   assert.ok(HARDENING.rules[0].includes("no bare prefix, no whitespace, no second colon"));
   assert.ok(HARDENING.rules[1].includes("must carry a non-empty transaction"));
+  assert.ok(HARDENING.rules[1].includes("empty or whitespace-only transaction"));
 });
 
 test("negative controls: moving either hardening expectation turns the packet red", () => {
@@ -213,6 +249,10 @@ test("negative controls: moving either hardening expectation turns the packet re
   const pending = clone(HARDENING);
   pending.settleVectors.find((v) => v.id === "settlement-pending-empty-transaction-malformed").expect.hold = false;
   assert.equal(runPacket(pending).failed, 1);
+
+  const whitespace = clone(HARDENING);
+  whitespace.settleVectors.find((v) => v.id === "settlement-pending-whitespace-transaction-malformed").expect.hold = false;
+  assert.equal(runPacket(whitespace).failed, 1);
 
   const control = clone(HARDENING);
   control.settleVectors.find((v) => v.id === "settlement-pending-with-transaction-stays-pending").expect.outcome = "settled";

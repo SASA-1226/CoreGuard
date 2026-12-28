@@ -8,6 +8,9 @@
  *      and graded typed; a known family now needs a non-empty reference.
  *   2. a settlement_pending envelope with an empty transaction graded pending;
  *      the §9 MUST is now in scope and such an envelope holds malformed.
+ *      Follow-up (PR #4913 comment 8151430825): a whitespace-only transaction
+ *      is blank too, so a pending envelope around " " without a reference also
+ *      holds malformed instead of grading unknown with hold false.
  *
  * The frozen 62-row v0.3 packet is NOT touched. Its bytes, report bytes and
  * report digest stay pinned because neither fix changes a row it contains.
@@ -121,6 +124,17 @@ const vectors = [
     }),
   },
   {
+    id: "settlement-pending-whitespace-transaction-malformed",
+    description:
+      "Follow-up from PR #4913 comment 8151430825: a whitespace-only transaction (' ') is non-empty to a strict comparison, so a pending envelope with no reference used to fall through and grade unknown with hold false. A blank transaction is not a carried transaction; it holds malformed now.",
+    input: settle({
+      success: false,
+      errorReason: "settlement_pending",
+      transaction: " ",
+      network: "solana:mainnet",
+    }),
+  },
+  {
     id: "settlement-pending-with-transaction-stays-pending",
     description:
       "Control on the other side of the MUST: a settlement_pending envelope that does carry a transaction still grades pending, non-terminal, not actionable and not held. Only the empty envelope is malformed.",
@@ -164,7 +178,7 @@ const packet = {
   claimBoundary: CLAIM_BOUNDARY,
   rules: [
     "A CAIP-2 network in a family this grader knows (eip155, solana, hedera) must carry a non-empty reference: no bare prefix, no whitespace, no second colon. A known family with an invalid reference holds malformed for every reference type, so a malformed network can never reach a canonical-form branch and grade typed.",
-    "Section 9 envelope MUSTs are in scope: a settlement_pending SettleResponse must carry a non-empty transaction. Pending beside an empty transaction holds malformed (hold true, actionable false) instead of grading pending; a pending envelope that carries a transaction still grades pending and stays non-terminal.",
+    "Section 9 envelope MUSTs are in scope: a settlement_pending SettleResponse must carry a non-empty transaction. Pending beside an empty or whitespace-only transaction holds malformed (hold true, actionable false) instead of grading pending; a pending envelope that carries a transaction still grades pending and stays non-terminal.",
     "Neither rule normalizes or repairs anything: the value and the network are graded as sent, and a refusal never becomes a payment decision.",
   ],
   canonicalForms: {

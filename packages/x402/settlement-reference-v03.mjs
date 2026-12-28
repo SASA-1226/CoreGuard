@@ -20,8 +20,8 @@
  *     second colon. "solana:" used to reach the family branch and grade
  *     typed; it holds malformed now, for every reference type.
  *   - §9 envelope MUSTs are in scope: a settlement_pending SettleResponse
- *     must carry a non-empty transaction. Pending beside an empty
- *     transaction holds malformed instead of grading pending.
+ *     must carry a non-empty transaction. Pending beside an empty or
+ *     whitespace-only transaction holds malformed instead of grading pending.
  *
  * Reference checker for the x402 issue #4891 settlement-reference rules
  * (PR #4913, §5.3.3) plus the observation record that reads a reference.
@@ -55,7 +55,7 @@ import { fileURLToPath } from "node:url";
 export const SPEC = "CG-X402-SETTLEMENT-REFERENCE/1";
 export const PACKET_ID = "x402-settlement-reference-v0.3";
 export const CLAIM_BOUNDARY =
-  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A CAIP-2 network in a known family whose reference is empty, contains whitespace or contains a second colon holds malformed, never typed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty transaction holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
+  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A CAIP-2 network in a known family whose reference is empty, contains whitespace or contains a second colon holds malformed, never typed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty or whitespace-only transaction holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
 
 export const REFERENCE_TYPES = Object.freeze([
   "tx_hash",
@@ -209,8 +209,9 @@ export function gradeSettleResponse(input) {
   }
   // Section 9 envelope MUST: settlement_pending carries a non-empty
   // transaction. Held as malformed rather than graded pending, so an envelope
-  // that breaks the spec never looks like a well-formed wait.
-  if (outcome === "pending" && response.transaction === "") {
+  // that breaks the spec never looks like a well-formed wait. A whitespace-only
+  // string is blank, not a carried transaction.
+  if (outcome === "pending" && response.transaction.trim() === "") {
     return emptySummary({
       ...base,
       referenceGrade: "malformed",

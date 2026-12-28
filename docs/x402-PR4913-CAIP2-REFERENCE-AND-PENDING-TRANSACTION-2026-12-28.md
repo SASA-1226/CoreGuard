@@ -40,6 +40,17 @@ envelope that does carry a transaction still grades `pending`, non-terminal, not
 actionable and not held — the control row proves the other side, so the rule cannot
 quietly swallow well-formed waits. `failed` and `settled` envelopes are untouched.
 
+### Follow-up — whitespace-only transaction (comment 8151430825)
+
+`response.transaction === ""` treated `" "` as carried. With a typed reference the
+canonical-form rule still held it malformed, but with the reference omitted it fell
+through to `reference_omitted` and graded `unknown` with `hold: false` — the §9 MUST
+was not enforced for a blank string. The pending check now uses
+`response.transaction.trim() === ""`, so a whitespace-only transaction is blank too:
+`settlement-pending-whitespace-transaction-malformed` holds `malformed` /
+`settlement_pending_without_transaction`, `hold: true`, `actionable: false`. No other
+rule changed; the frozen 62-row packet did not move.
+
 ## What did not move
 
 The 62-row v0.3 packet, its bytes, its report bytes and its report digest are identical:
@@ -48,8 +59,8 @@ changes a row the packet contains, so nothing minia2auk ran becomes stale.
 
 ## Additive hardening packet
 
-`spec/x402-settlement-reference-v0.3-hardening.json` — 8 settle rows, no observation
-rows, 8/8 pass.
+`spec/x402-settlement-reference-v0.3-hardening.json` — 9 settle rows, no observation
+rows, 9/9 pass.
 
 | Row | Grades |
 |---|---|
@@ -60,10 +71,11 @@ rows, 8/8 pass.
 | `solana-caip2-second-colon-malformed` | malformed · network_reference_invalid · hold |
 | `commitment-empty-caip2-reference-malformed` | malformed · network_reference_invalid · hold |
 | `settlement-pending-empty-transaction-malformed` | malformed · settlement_pending_without_transaction · hold |
+| `settlement-pending-whitespace-transaction-malformed` | malformed · settlement_pending_without_transaction · hold |
 | `settlement-pending-with-transaction-stays-pending` | pending · typed · non-terminal · not actionable · no hold |
 
-Pins: packet `11432` bytes / sha256 `ecc8a855…`; report `2794` bytes / sha256
-`a7813b48…`.
+Pins: packet `12468` bytes / sha256 `c2c29554…`; report `3151` bytes / sha256
+`b3a14c8f…`.
 
 ```bash
 node packages/x402/settlement-reference-v03.mjs --packet spec/x402-settlement-reference-v0.3-hardening.json
