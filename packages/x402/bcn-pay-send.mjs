@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 
 export const BCN_SPEC = "CG-X402-BCN-SEND/1";
 export const BCN_PACKET_ID = "x402-bcn-pay-send-v0.1";
+export const BCN_PACKET_ID_V02 = "x402-bcn-pay-send-v0.2";
 export const BCN_CHECK_TRIGGERS = Object.freeze(["status_ask", "refetch", "reconcile"]);
 export const BCN_DEFAULT_MIN_RELEASE_WAIT_SECONDS = 1800;
 export const BCN_DEFAULT_NO_HASH_AGE_OUT_SECONDS = 600;
@@ -50,6 +51,7 @@ export const BCN_EVENT_KINDS = Object.freeze([
   "pay_same_key",
   "pay_other_key_same_invoice",
   "refetch_same_invoice",
+  "mcp_fetch_path",
 ]);
 export const BCN_PROPOSAL_KINDS = Object.freeze([
   "same_key_offer",
@@ -209,6 +211,9 @@ function decideProposal(state, rowStatus, proposal) {
     return { kind, allowed: true, reason: "caller_set_repeat_invoice_override", sameRow: false };
   }
   if (kind === "new_key_new_payment") {
+    if (rowStatus === "sending") {
+      return { kind, allowed: false, reason: "new_key_new_payment_blocked_while_held", sameRow: false };
+    }
     return { kind, allowed: true, reason: "new_key_new_payment", sameRow: false };
   }
   return { kind, allowed: false, reason: "unknown_proposal", sameRow: false };
@@ -326,6 +331,9 @@ export function evaluateBcnPay(input = {}) {
       } else if (ev.kind === "refetch_same_invoice") {
         callerView = rowStatus === "failed" ? "failed" : rowStatus === "sent" ? "sent" : "payment_unconfirmed";
         steps.push({ at: formatIsoSeconds(ev.atSeconds), kind: ev.kind, skipped: true, reason: "row_terminal_existing_row_returned", rowStatus, callerView });
+      } else if (ev.kind === "mcp_fetch_path") {
+        callerView = rowStatus === "failed" ? "failed" : rowStatus === "sent" ? "sent" : "payment_unconfirmed";
+        steps.push({ at: formatIsoSeconds(ev.atSeconds), kind: ev.kind, skipped: true, reason: "row_terminal_mcp_fetch_path_existing_row_returned", rowStatus, callerView });
       } else {
         steps.push({ at: formatIsoSeconds(ev.atSeconds), kind: ev.kind, skipped: true, reason: "row_terminal", rowStatus, callerView });
       }
@@ -477,6 +485,19 @@ export function evaluateBcnPay(input = {}) {
     if (ev.kind === "refetch_same_invoice") {
       callerView = rowStatus === "sending" ? "payment_unconfirmed" : rowStatus;
       steps.push({ at: formatIsoSeconds(ev.atSeconds), kind: ev.kind, verdict: rowStatus === "sending" ? "held_sending" : rowStatus, callerView, reason: "refetch_returns_existing_row_no_second_send" });
+      continue;
+    }
+    if (ev.kind === "mcp_fetch_path") {
+      deciding = ev;
+      decidingTrigger = "refetch";
+      decidingCheckAt = ev.atSeconds;
+      if (rowStatus === "sending") {
+        callerView = "payment_unconfirmed";
+        steps.push({ at: formatIsoSeconds(ev.atSeconds), kind: ev.kind, verdict: "held_sending", callerView, reason: "mcp_fetch_path_returns_payment_unconfirmed_no_send" });
+      } else {
+        callerView = rowStatus;
+        steps.push({ at: formatIsoSeconds(ev.atSeconds), kind: ev.kind, verdict: rowStatus, callerView, reason: "mcp_fetch_path_returns_existing_row_no_send" });
+      }
       continue;
     }
   }

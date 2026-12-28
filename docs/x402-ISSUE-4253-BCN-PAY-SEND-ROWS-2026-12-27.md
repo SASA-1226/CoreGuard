@@ -4,7 +4,7 @@
 bytecoinBCN-community's `bcn_pay` shape and captured rows, VoiceScapee's
 January rows, comment [8126570497](https://github.com/x402-foundation/x402/issues/4253#issuecomment-8126570497)
 **Date:** 2026-12-27
-**Status:** addendum packet `CG-X402-BCN-SEND/1`; offline row-shape grader
+**Status:** addendum packets `CG-X402-BCN-SEND/1` (v0.1 frozen, v0.2 adds independent MCP fetch path and released-then-paid-as-new rows); offline row-shape grader
 **Boundary:** no wallet, no node, no chain lookup, no automatic check, no
 payment. Captured rows are synthetic test-network data from bytecoin, replayed
 as published. No partnership or endorsement claimed. `VERIFIED != SAFE`; `PASS != SAFE`.
@@ -91,3 +91,18 @@ row with nothing sent.
     node --test test/integrations/x402-bcn-pay-send.test.mjs
 
 Offline only: no wallet, node, chain lookup, keys or funds. `VERIFIED != SAFE`.
+
+## Addendum v0.2: the two missing independent rows
+
+VoiceScapee's [comment 8126570497](https://github.com/x402-foundation/x402/issues/4253#issuecomment-8126570497) named the last two rows of the set: the fetch path `payment_unconfirmed` and released-then-paid-again-as-new. Both were listed as not-run-live limits; v0.2 adds them as independent offline rows beside the frozen v0.1 packet, without claiming either path ran live.
+
+- **`mcp-fetch-path-payment-unconfirmed`.** Held `sending` row, broadcast no-answer, then MCP `bcn_fetch` path event (`mcp_fetch_path`) at 30 seconds. The row still calls `reconcile` (deciding trigger `refetch`), stays `held_sending`, returns caller view `payment_unconfirmed`, keeps the amount counted, keeps hash and `sent_at`, and never starts a second payment (`newPaymentAllowed: false`). Step reason: `mcp_fetch_path_returns_payment_unconfirmed_no_send`.
+- **`released-then-paid-as-new`.** The row releases at 1,800 seconds inclusive after code `-5` plus `does not exist`; the same key returns the same failed row and sends nothing. The old row keeps hash and key, clears `sent_at`, and stops counting; `newPaymentAllowed: true` and `proposedPayment.kind: "new_key_new_payment"` allows the new key/new payment as a separate payment (`allowed: true`, `sameRow: false`). `new_key_new_payment` is blocked while the row is held (`new_key_new_payment_blocked_while_held`).
+
+v0.2 packet: `spec/x402-bcn-pay-send-v0.2.json` (30 vectors, 140,215 bytes, sha256 `d7b6fdbbab5a45a64ec8c667d2680e2b2c6e11d13fe8b6916dd745015180a8a8`); canonical report 78,000 bytes, sha256 `58825cde92259bb8babd05abf1191f86abb325ef0997e1c8dc90478244d89e8e`, 30/30. v0.1 stays frozen: 28/28, 72,441 bytes, sha256 `362de83b34f344b10da58ebb6d4a34cacdb8017156bad447f2dc3e69d2831942`. Pointer: `spec/x402-bcn-pay-send-v0.2.md`. Tests: `test/integrations/x402-bcn-pay-send-v02.test.mjs` plus the unchanged v0.1 test file.
+
+Reproduce:
+
+    node packages/x402/bcn-pay-send.mjs --packet spec/x402-bcn-pay-send-v0.2.json
+    node scripts/build-x402-bcn-pay-send-v02-packet.mjs
+    node --test test/integrations/x402-bcn-pay-send-v02.test.mjs test/integrations/x402-bcn-pay-send.test.mjs

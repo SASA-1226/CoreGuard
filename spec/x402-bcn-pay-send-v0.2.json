@@ -1,0 +1,3414 @@
+{
+  "packetId": "x402-bcn-pay-send-v0.2",
+  "spec": "CG-X402-BCN-SEND/1",
+  "supersedes": "x402-bcn-pay-send-v0.1",
+  "title": "bcn_pay two-call wallet rows and captured A/B replay, with independent MCP fetch path and released-then-paid-as-new rows",
+  "boundary": "Offline row-shape grader. Caller-supplied and published captured row data only; no wallet, node, chain lookup, automatic check or payment. VERIFIED != SAFE; PASS != SAFE.",
+  "policy": {
+    "minReleaseWaitSeconds": 1800,
+    "noHashAgeOutSeconds": 600,
+    "boundaryInclusive": true,
+    "releaseRequiresErrorCode": -5,
+    "releaseRequiresTextIncludes": "does not exist",
+    "sendPathTextIgnored": true
+  },
+  "vectors": [
+    {
+      "id": "build-no-answer-fails",
+      "note": "No answer while no hash exists fails at once: nothing could have been broadcast.",
+      "input": {
+        "row": {
+          "id": "build-no-answer-fails",
+          "requestKey": "key-build-no-answer-fails",
+          "invoiceId": "inv-build-no-answer-fails",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": null,
+          "preRecordedAt": null,
+          "transactionHash": null
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "build_no_answer",
+            "at": "2026-12-27T12:00:03Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "failed_build_no_answer",
+        "reservationStatus": "failed",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "build-no-answer-fails",
+        "requestKey": "key-build-no-answer-fails",
+        "invoiceId": "inv-build-no-answer-fails",
+        "transactionHash": null,
+        "rowKeepsHashAfterRelease": false,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:00:03Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": "build_interrupted_before_hash",
+        "reason": "no_hash_and_build_call_unanswered_nothing_broadcast",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": null,
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:03Z",
+            "kind": "build_no_answer",
+            "verdict": "failed_build_no_answer",
+            "reason": "no_hash_and_build_call_unanswered_nothing_broadcast"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "broadcast-no-answer-holds",
+      "note": "No answer on the broadcast call with a pre-recorded hash holds.",
+      "input": {
+        "row": {
+          "id": "broadcast-no-answer-holds",
+          "requestKey": "key-broadcast-no-answer-holds",
+          "invoiceId": "inv-broadcast-no-answer-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "broadcast-no-answer-holds",
+        "requestKey": "key-broadcast-no-answer-holds",
+        "invoiceId": "inv-broadcast-no-answer-holds",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "hash-recorded-before-broadcast",
+      "note": "Hash, fee and sent_at written before the broadcast is asked.",
+      "input": {
+        "row": {
+          "id": "hash-recorded-before-broadcast",
+          "requestKey": "key-hash-recorded-before-broadcast",
+          "invoiceId": "inv-hash-recorded-before-broadcast",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "hash-recorded-before-broadcast",
+        "requestKey": "key-hash-recorded-before-broadcast",
+        "invoiceId": "inv-hash-recorded-before-broadcast",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "hash-recorded-after-broadcast-rejected",
+      "note": "Pre-record written after the broadcast request is a violation.",
+      "input": {
+        "row": {
+          "id": "hash-recorded-after-broadcast-rejected",
+          "requestKey": "key-hash-recorded-after-broadcast-rejected",
+          "invoiceId": "inv-hash-recorded-after-broadcast-rejected",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02.500Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02.200Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "pre_record_violation",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "hash-recorded-after-broadcast-rejected",
+        "requestKey": "key-hash-recorded-after-broadcast-rejected",
+        "invoiceId": "inv-hash-recorded-after-broadcast-rejected",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": null,
+        "amountCountedInRollingLimit": true,
+        "holdCause": "pre_record_after_broadcast_request",
+        "reason": "pre_record_after_broadcast_request",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE."
+      }
+    },
+    {
+      "id": "release-code-plus-text",
+      "note": "Release needs code -5 AND the wallet's does-not-exist text after the wait.",
+      "input": {
+        "row": {
+          "id": "release-code-plus-text",
+          "requestKey": "key-release-code-plus-text",
+          "invoiceId": "inv-release-code-plus-text",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "release-code-plus-text",
+        "requestKey": "key-release-code-plus-text",
+        "invoiceId": "inv-release-code-plus-text",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1800,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "failed",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1800,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "release-code-other-text-holds",
+      "note": "Code -5 with non-negative text holds; release reads text.",
+      "input": {
+        "row": {
+          "id": "release-code-other-text-holds",
+          "requestKey": "key-release-code-other-text-holds",
+          "invoiceId": "inv-release-code-other-text-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "success"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "release-code-other-text-holds",
+        "requestKey": "key-release-code-other-text-holds",
+        "invoiceId": "inv-release-code-other-text-holds",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "verdict": "held_sending",
+            "reason": "release_text_does_not_match_negative_answer",
+            "errorCode": -5,
+            "text": "success"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "success"
+        }
+      }
+    },
+    {
+      "id": "release-other-code-holds",
+      "note": "Code with does-not-exist text but code != -5 holds.",
+      "input": {
+        "row": {
+          "id": "release-other-code-holds",
+          "requestKey": "key-release-other-code-holds",
+          "invoiceId": "inv-release-other-code-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -32000,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "release-other-code-holds",
+        "requestKey": "key-release-other-code-holds",
+        "invoiceId": "inv-release-other-code-holds",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "verdict": "held_sending",
+            "reason": "release_requires_code_minus_5",
+            "errorCode": -32000,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": -32000,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "release-text-without-code-holds",
+      "note": "Text without a code never releases.",
+      "input": {
+        "row": {
+          "id": "release-text-without-code-holds",
+          "requestKey": "key-release-text-without-code-holds",
+          "invoiceId": "inv-release-text-without-code-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "release-text-without-code-holds",
+        "requestKey": "key-release-text-without-code-holds",
+        "invoiceId": "inv-release-text-without-code-holds",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "verdict": "held_sending",
+            "reason": "error_text_without_code_not_failure",
+            "errorCode": null,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": null,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "no-hash-age-out-599-holds",
+      "note": "No-hash row 599 seconds after approval is skipped, still held.",
+      "input": {
+        "row": {
+          "id": "no-hash-age-out-599-holds",
+          "requestKey": "key-no-hash-age-out-599-holds",
+          "invoiceId": "inv-no-hash-age-out-599-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": null,
+          "preRecordedAt": null,
+          "transactionHash": null,
+          "approvalAt": "2026-12-27T12:01:40Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:11:39Z",
+            "trigger": "reconcile",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "no-hash-age-out-599-holds",
+        "requestKey": "key-no-hash-age-out-599-holds",
+        "invoiceId": "inv-no-hash-age-out-599-holds",
+        "transactionHash": null,
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:11:39Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": 599,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": null,
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "reconcile",
+          "decidingCheckAt": "2026-12-27T12:11:39Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:11:39Z",
+            "kind": "status",
+            "trigger": "reconcile",
+            "ageSeconds": 599,
+            "verdict": "held_sending",
+            "reason": "young_no_hash_row_skipped_another_process_may_be_building"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:11:39Z",
+          "trigger": "reconcile",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "no-hash-age-out-600-fails",
+      "note": "No-hash row 600 seconds after approval fails without a wallet call.",
+      "input": {
+        "row": {
+          "id": "no-hash-age-out-600-fails",
+          "requestKey": "key-no-hash-age-out-600-fails",
+          "invoiceId": "inv-no-hash-age-out-600-fails",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": null,
+          "preRecordedAt": null,
+          "transactionHash": null,
+          "approvalAt": "2026-12-27T12:01:40Z"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:11:40Z",
+            "trigger": "reconcile",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "failed_interrupted_before_build",
+        "reservationStatus": "failed",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "no-hash-age-out-600-fails",
+        "requestKey": "key-no-hash-age-out-600-fails",
+        "invoiceId": "inv-no-hash-age-out-600-fails",
+        "transactionHash": null,
+        "rowKeepsHashAfterRelease": false,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:11:40Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": "no_hash_age_out",
+        "reason": "sending_row_without_hash_older_than_age_out_failed_without_wallet_call",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": 600,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": null,
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "reconcile",
+          "decidingCheckAt": "2026-12-27T12:11:40Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:11:40Z",
+            "kind": "status",
+            "trigger": "reconcile",
+            "ageSeconds": 600,
+            "verdict": "failed_interrupted_before_build",
+            "reason": "sending_row_without_hash_older_than_age_out_failed_without_wallet_call"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:11:40Z",
+          "trigger": "reconcile",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "boundary-1799-holds",
+      "note": "Negative answer at 1799 seconds after sent_at is pending, not released.",
+      "input": {
+        "row": {
+          "id": "boundary-1799-holds",
+          "requestKey": "key-boundary-1799-holds",
+          "invoiceId": "inv-boundary-1799-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:01Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "release_pending_next_check",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "boundary-1799-holds",
+        "requestKey": "key-boundary-1799-holds",
+        "invoiceId": "inv-boundary-1799-holds",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:30:01Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "release_wait_not_elapsed",
+        "reason": "negative_answer_before_wait_elapsed",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1799,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "sending",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:01Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:01Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1799,
+            "verdict": "release_pending_next_check",
+            "reason": "negative_answer_before_wait_elapsed_holds",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:01Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "boundary-1800-releases-inclusive",
+      "note": "Negative answer at 1800 seconds after sent_at releases: inclusive boundary.",
+      "input": {
+        "row": {
+          "id": "boundary-1800-releases-inclusive",
+          "requestKey": "key-boundary-1800-releases-inclusive",
+          "invoiceId": "inv-boundary-1800-releases-inclusive",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "boundary-1800-releases-inclusive",
+        "requestKey": "key-boundary-1800-releases-inclusive",
+        "invoiceId": "inv-boundary-1800-releases-inclusive",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1800,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "failed",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1800,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "negative-before-wait-holds",
+      "note": "Clear negative at 0 seconds and 1790 seconds holds; 1802 releases.",
+      "input": {
+        "row": {
+          "id": "negative-before-wait-holds",
+          "requestKey": "key-negative-before-wait-holds",
+          "invoiceId": "inv-negative-before-wait-holds",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:00:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:29:52Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:04Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "negative-before-wait-holds",
+        "requestKey": "key-negative-before-wait-holds",
+        "invoiceId": "inv-negative-before-wait-holds",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:30:04Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1802,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "failed",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:04Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 0,
+            "verdict": "release_pending_next_check",
+            "reason": "negative_answer_before_wait_elapsed_holds",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T12:29:52Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1790,
+            "verdict": "release_pending_next_check",
+            "reason": "negative_answer_before_wait_elapsed_holds",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T12:30:04Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1802,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:04Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "same-and-other-key-same-row",
+      "note": "While held, same key and other key for same invoice return the existing row; refetch returns payment_unconfirmed.",
+      "input": {
+        "row": {
+          "id": "same-and-other-key-same-row",
+          "requestKey": "key-same-and-other-key-same-row",
+          "invoiceId": "inv-same-and-other-key-same-row",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          },
+          {
+            "kind": "pay_same_key",
+            "at": "2026-12-27T12:00:10Z"
+          },
+          {
+            "kind": "pay_other_key_same_invoice",
+            "at": "2026-12-27T12:00:20Z"
+          },
+          {
+            "kind": "refetch_same_invoice",
+            "at": "2026-12-27T12:00:30Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "same-and-other-key-same-row",
+        "requestKey": "key-same-and-other-key-same-row",
+        "invoiceId": "inv-same-and-other-key-same-row",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "payment_unconfirmed",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          },
+          {
+            "at": "2026-12-27T12:00:10Z",
+            "kind": "pay_same_key",
+            "verdict": "held_sending",
+            "callerView": "same_row_returned_no_send",
+            "reason": "pay_again_same_key_returns_row_no_check"
+          },
+          {
+            "at": "2026-12-27T12:00:20Z",
+            "kind": "pay_other_key_same_invoice",
+            "verdict": "held_sending",
+            "callerView": "same_row_returned_with_note_no_send",
+            "reason": "other_key_same_invoice_returns_same_row_no_send"
+          },
+          {
+            "at": "2026-12-27T12:00:30Z",
+            "kind": "refetch_same_invoice",
+            "verdict": "held_sending",
+            "callerView": "payment_unconfirmed",
+            "reason": "refetch_returns_existing_row_no_second_send"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "released-row-keeps-hash-key-never-resends",
+      "note": "After release, same key returns the same failed row and nothing is sent.",
+      "input": {
+        "row": {
+          "id": "released-row-keeps-hash-key-never-resends",
+          "requestKey": "key-released-row-keeps-hash-key-never-resends",
+          "invoiceId": "inv-released-row-keeps-hash-key-never-resends",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "pay_same_key",
+            "at": "2026-12-27T12:30:03Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "released-row-keeps-hash-key-never-resends",
+        "requestKey": "key-released-row-keeps-hash-key-never-resends",
+        "invoiceId": "inv-released-row-keeps-hash-key-never-resends",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1800,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "same_failed_row_returned_no_send",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1800,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T12:30:03Z",
+            "kind": "pay_same_key",
+            "skipped": true,
+            "reason": "row_terminal_same_row_returned_no_send",
+            "rowStatus": "failed",
+            "callerView": "same_failed_row_returned_no_send"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "trigger-automatic-never-releases",
+      "note": "An automatic trigger is printed and never releases.",
+      "input": {
+        "row": {
+          "id": "trigger-automatic-never-releases",
+          "requestKey": "key-trigger-automatic-never-releases",
+          "invoiceId": "inv-trigger-automatic-never-releases",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "automatic",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "trigger-automatic-never-releases",
+        "requestKey": "key-trigger-automatic-never-releases",
+        "invoiceId": "inv-trigger-automatic-never-releases",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "automatic",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "automatic",
+            "verdict": "held_sending",
+            "reason": "trigger_not_qualifying_never_releases"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "automatic",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "send-error-code-fails-text-ignored",
+      "note": "Broadcast error code fails at once; text is ignored on the send path.",
+      "input": {
+        "row": {
+          "id": "send-error-code-fails-text-ignored",
+          "requestKey": "key-send-error-code-fails-text-ignored",
+          "invoiceId": "inv-send-error-code-fails-text-ignored",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_error_code",
+            "at": "2026-12-27T12:00:02Z",
+            "errorCode": -32603,
+            "text": "success"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "failed_wallet_error_code",
+        "reservationStatus": "failed",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "send-error-code-fails-text-ignored",
+        "requestKey": "key-send-error-code-fails-text-ignored",
+        "invoiceId": "inv-send-error-code-fails-text-ignored",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "structured_wallet_error_code_answered_send_path_text_ignored",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_error_code",
+            "verdict": "failed_wallet_error_code",
+            "reason": "structured_wallet_error_code_answered_send_path_text_ignored",
+            "errorCode": -32603
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "reconcile-trigger-qualifies",
+      "note": "Owner reconcile is the third qualifying trigger.",
+      "input": {
+        "row": {
+          "id": "reconcile-trigger-qualifies",
+          "requestKey": "key-reconcile-trigger-qualifies",
+          "invoiceId": "inv-reconcile-trigger-qualifies",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "reconcile",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "reconcile-trigger-qualifies",
+        "requestKey": "key-reconcile-trigger-qualifies",
+        "invoiceId": "inv-reconcile-trigger-qualifies",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1800,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "failed",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "reconcile",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "reconcile",
+            "waitElapsedSeconds": 1800,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "reconcile",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "proposal-same-key-offer",
+      "note": "Same key while held returns the same row.",
+      "input": {
+        "row": {
+          "id": "proposal-same-key-offer",
+          "requestKey": "key-proposal-same-key-offer",
+          "invoiceId": "inv-proposal-same-key-offer",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_key_offer"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-same-key-offer",
+        "requestKey": "key-proposal-same-key-offer",
+        "invoiceId": "inv-proposal-same-key-offer",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_key_offer",
+          "allowed": false,
+          "reason": "same_key_returns_same_row_no_send",
+          "sameRow": true
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-same-invoice-other-key-pay",
+      "note": "Other key for same invoice returns the same row while held.",
+      "input": {
+        "row": {
+          "id": "proposal-same-invoice-other-key-pay",
+          "requestKey": "key-proposal-same-invoice-other-key-pay",
+          "invoiceId": "inv-proposal-same-invoice-other-key-pay",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_invoice_other_key_pay"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-same-invoice-other-key-pay",
+        "requestKey": "key-proposal-same-invoice-other-key-pay",
+        "invoiceId": "inv-proposal-same-invoice-other-key-pay",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_invoice_other_key_pay",
+          "allowed": false,
+          "reason": "other_key_same_invoice_returns_same_row_no_send",
+          "sameRow": true
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-same-invoice-other-key-fetch",
+      "note": "x402 fetch for same invoice returns payment_unconfirmed.",
+      "input": {
+        "row": {
+          "id": "proposal-same-invoice-other-key-fetch",
+          "requestKey": "key-proposal-same-invoice-other-key-fetch",
+          "invoiceId": "inv-proposal-same-invoice-other-key-fetch",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_invoice_other_key_fetch"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-same-invoice-other-key-fetch",
+        "requestKey": "key-proposal-same-invoice-other-key-fetch",
+        "invoiceId": "inv-proposal-same-invoice-other-key-fetch",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "same_invoice_other_key_fetch",
+          "allowed": false,
+          "reason": "x402_fetch_returns_payment_unconfirmed_same_row",
+          "sameRow": true
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-x402-new-offer-with-proof",
+      "note": "A different request to the same resource with transaction-proof is a separate purchase.",
+      "input": {
+        "row": {
+          "id": "proposal-x402-new-offer-with-proof",
+          "requestKey": "key-proposal-x402-new-offer-with-proof",
+          "invoiceId": "inv-proposal-x402-new-offer-with-proof",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "x402_new_offer_same_resource_with_proof"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-x402-new-offer-with-proof",
+        "requestKey": "key-proposal-x402-new-offer-with-proof",
+        "invoiceId": "inv-proposal-x402-new-offer-with-proof",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "x402_new_offer_same_resource_with_proof",
+          "allowed": true,
+          "reason": "transaction_proof_makes_separate_purchase",
+          "sameRow": false
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-repeat-invoice-same-key",
+      "note": "Caller-set repeat_invoice never beats the same key.",
+      "input": {
+        "row": {
+          "id": "proposal-repeat-invoice-same-key",
+          "requestKey": "key-proposal-repeat-invoice-same-key",
+          "invoiceId": "inv-proposal-repeat-invoice-same-key",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_same_key",
+          "repeatInvoice": true,
+          "ownerLimitsOk": true
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-repeat-invoice-same-key",
+        "requestKey": "key-proposal-repeat-invoice-same-key",
+        "invoiceId": "inv-proposal-repeat-invoice-same-key",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_same_key",
+          "allowed": false,
+          "reason": "same_key_still_wins_over_repeat_invoice",
+          "sameRow": true
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-repeat-invoice-other-key",
+      "note": "Caller-set repeat_invoice on plain pay allows a new invoice attempt when owner limits pass.",
+      "input": {
+        "row": {
+          "id": "proposal-repeat-invoice-other-key",
+          "requestKey": "key-proposal-repeat-invoice-other-key",
+          "invoiceId": "inv-proposal-repeat-invoice-other-key",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_other_key",
+          "repeatInvoice": true,
+          "ownerLimitsOk": true
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-repeat-invoice-other-key",
+        "requestKey": "key-proposal-repeat-invoice-other-key",
+        "invoiceId": "inv-proposal-repeat-invoice-other-key",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_other_key",
+          "allowed": true,
+          "reason": "caller_set_repeat_invoice_override",
+          "sameRow": false
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-repeat-invoice-owner-limits",
+      "note": "repeat_invoice does not bypass owner limits.",
+      "input": {
+        "row": {
+          "id": "proposal-repeat-invoice-owner-limits",
+          "requestKey": "key-proposal-repeat-invoice-owner-limits",
+          "invoiceId": "inv-proposal-repeat-invoice-owner-limits",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_other_key",
+          "repeatInvoice": true,
+          "ownerLimitsOk": false
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-repeat-invoice-owner-limits",
+        "requestKey": "key-proposal-repeat-invoice-owner-limits",
+        "invoiceId": "inv-proposal-repeat-invoice-owner-limits",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_other_key",
+          "allowed": false,
+          "reason": "owner_limits_still_apply",
+          "sameRow": false
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "proposal-repeat-invoice-flag-missing",
+      "note": "Without the caller-set flag, other key same invoice returns the same row.",
+      "input": {
+        "row": {
+          "id": "proposal-repeat-invoice-flag-missing",
+          "requestKey": "key-proposal-repeat-invoice-flag-missing",
+          "invoiceId": "inv-proposal-repeat-invoice-flag-missing",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_other_key",
+          "repeatInvoice": false,
+          "ownerLimitsOk": true
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "proposal-repeat-invoice-flag-missing",
+        "requestKey": "key-proposal-repeat-invoice-flag-missing",
+        "invoiceId": "inv-proposal-repeat-invoice-flag-missing",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:02Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": null,
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": null,
+          "decidingCheckAt": null
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "plain_pay_repeat_invoice_other_key",
+          "allowed": false,
+          "reason": "repeat_invoice_flag_not_set",
+          "sameRow": true
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "captured-A-broadcast-lost-answer-sent",
+      "note": "Captured row A: broadcast went out, answer lost, held, first status ask found it sent.",
+      "input": {
+        "row": {
+          "id": "pa_671413db80d2",
+          "requestKey": "live-A-1",
+          "invoiceId": "inv-captured-A",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": 1798384673.9774997,
+          "sentAt": 1798384674.5161643,
+          "preRecordedAt": 1798384674.5161643,
+          "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a",
+          "fee": "213000"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": 1798384674.52
+          },
+          {
+            "kind": "pay_same_key",
+            "at": 1798384674.6
+          },
+          {
+            "kind": "pay_other_key_same_invoice",
+            "at": 1798384674.7
+          },
+          {
+            "kind": "status",
+            "at": 1798384675,
+            "trigger": "status_ask",
+            "result": "sent",
+            "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "reconciled_sent",
+        "reservationStatus": "sent",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sent",
+        "rowId": "pa_671413db80d2",
+        "requestKey": "live-A-1",
+        "invoiceId": "inv-captured-A",
+        "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T15:17:54.516Z",
+        "decidedAt": "2026-12-27T15:17:55Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": null,
+        "reason": "wallet_status_ask_found_transaction_sent",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T15:47:54.516Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "sent",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T15:17:55Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T15:17:54.519Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a",
+            "sentAt": "2026-12-27T15:17:54.516Z"
+          },
+          {
+            "at": "2026-12-27T15:17:54.599Z",
+            "kind": "pay_same_key",
+            "verdict": "held_sending",
+            "callerView": "same_row_returned_no_send",
+            "reason": "pay_again_same_key_returns_row_no_check"
+          },
+          {
+            "at": "2026-12-27T15:17:54.700Z",
+            "kind": "pay_other_key_same_invoice",
+            "verdict": "held_sending",
+            "callerView": "same_row_returned_with_note_no_send",
+            "reason": "other_key_same_invoice_returns_same_row_no_send"
+          },
+          {
+            "at": "2026-12-27T15:17:55Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "verdict": "reconciled_sent",
+            "reason": "wallet_status_ask_found_transaction_sent"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T15:17:55Z",
+          "trigger": "status_ask",
+          "errorCode": null,
+          "transactionHash": "da209d78cbc162d09137feb1806c36be01d86a54c649bdecf35a4e8aad99e38a",
+          "text": null
+        }
+      }
+    },
+    {
+      "id": "captured-B-broadcast-never-reached-released",
+      "note": "Captured row B: negative answer at 0 and 1790 holds, at 1802 releases; released row keeps hash and key, never resends.",
+      "input": {
+        "row": {
+          "id": "pa_c629435a15ef",
+          "requestKey": "live-B-1",
+          "invoiceId": "inv-captured-B",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T15:49:01Z",
+          "sentAt": "2026-12-27T15:49:02Z",
+          "preRecordedAt": "2026-12-27T15:49:02Z",
+          "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+          "fee": "213000"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T15:49:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "status",
+            "at": "2026-12-27T16:18:52Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "status",
+            "at": "2026-12-27T16:19:04Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "pay_same_key",
+            "at": "2026-12-27T16:19:05Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "pa_c629435a15ef",
+        "requestKey": "live-B-1",
+        "invoiceId": "inv-captured-B",
+        "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T16:19:04Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1802,
+        "earliestReleaseCheckAt": "2026-12-27T16:19:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "same_failed_row_returned_no_send",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T16:19:04Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T15:49:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 0,
+            "verdict": "release_pending_next_check",
+            "reason": "negative_answer_before_wait_elapsed_holds",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T16:18:52Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1790,
+            "verdict": "release_pending_next_check",
+            "reason": "negative_answer_before_wait_elapsed_holds",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T16:19:04Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1802,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T16:19:05Z",
+            "kind": "pay_same_key",
+            "skipped": true,
+            "reason": "row_terminal_same_row_returned_no_send",
+            "rowStatus": "failed",
+            "callerView": "same_failed_row_returned_no_send"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T16:19:04Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "051335ba6fcfd48042ce85b584f5329449d9f571612e72ffd89030d6d1cac9ae",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    },
+    {
+      "id": "mcp-fetch-path-payment-unconfirmed",
+      "note": "Independent v0.2 row: MCP bcn_fetch path on a held row runs reconcile and the row stays sending; callerView payment_unconfirmed, no second payment, amount stays counted, deciding trigger refetch.",
+      "input": {
+        "row": {
+          "id": "mcp-fetch-path-payment-unconfirmed",
+          "requestKey": "key-mcp-fetch-path-payment-unconfirmed",
+          "invoiceId": "inv-mcp-fetch-path-payment-unconfirmed",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "broadcast_no_answer",
+            "at": "2026-12-27T12:00:02Z"
+          },
+          {
+            "kind": "mcp_fetch_path",
+            "at": "2026-12-27T12:00:30Z"
+          }
+        ]
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "held_sending",
+        "reservationStatus": "held",
+        "reservationReleased": false,
+        "newPaymentAllowed": false,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "sending",
+        "rowId": "mcp-fetch-path-payment-unconfirmed",
+        "requestKey": "key-mcp-fetch-path-payment-unconfirmed",
+        "invoiceId": "inv-mcp-fetch-path-payment-unconfirmed",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": null,
+        "rowKeepsKeyAfterRelease": null,
+        "sentAtClearedAfterRelease": null,
+        "sentAt": "2026-12-27T12:00:02Z",
+        "decidedAt": "2026-12-27T12:00:30Z",
+        "amountCountedInRollingLimit": true,
+        "holdCause": "awaiting_wallet_answer_or_terminal",
+        "reason": "held_without_terminal_answer",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": null,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "payment_unconfirmed",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "refetch",
+          "decidingCheckAt": "2026-12-27T12:00:30Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:00:02Z",
+            "kind": "broadcast_no_answer",
+            "verdict": "held_sending",
+            "reason": "broadcast_no_answer_with_hash_holds",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sentAt": "2026-12-27T12:00:02Z"
+          },
+          {
+            "at": "2026-12-27T12:00:30Z",
+            "kind": "mcp_fetch_path",
+            "verdict": "held_sending",
+            "callerView": "payment_unconfirmed",
+            "reason": "mcp_fetch_path_returns_payment_unconfirmed_no_send"
+          }
+        ],
+        "proposedPayment": null,
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": null
+      }
+    },
+    {
+      "id": "released-then-paid-as-new",
+      "note": "Independent v0.2 row: after release at 1802 seconds, same key still returns the same failed row with nothing sent, while proposedPayment new_key_new_payment is allowed as a separate payment; old row keeps hash and key.",
+      "input": {
+        "row": {
+          "id": "released-then-paid-as-new",
+          "requestKey": "key-released-then-paid-as-new",
+          "invoiceId": "inv-released-then-paid-as-new",
+          "resource": "https://shop.example/item",
+          "amount": "10000000",
+          "status": "sending",
+          "createdAt": "2026-12-27T12:00:00Z",
+          "sentAt": "2026-12-27T12:00:02Z",
+          "preRecordedAt": "2026-12-27T12:00:02Z",
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "minReleaseWaitSeconds": 1800,
+          "noHashAgeOutSeconds": 600
+        },
+        "events": [
+          {
+            "kind": "status",
+            "at": "2026-12-27T12:30:02Z",
+            "trigger": "status_ask",
+            "result": "not_found",
+            "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "kind": "pay_same_key",
+            "at": "2026-12-27T12:30:03Z"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "new_key_new_payment"
+        }
+      },
+      "expected": {
+        "spec": "CG-X402-BCN-SEND/1",
+        "verdict": "released_after_negative_answer_and_wait",
+        "reservationStatus": "released",
+        "reservationReleased": true,
+        "newPaymentAllowed": true,
+        "sameKeyResendAllowed": false,
+        "rowStatus": "failed",
+        "rowId": "released-then-paid-as-new",
+        "requestKey": "key-released-then-paid-as-new",
+        "invoiceId": "inv-released-then-paid-as-new",
+        "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "rowKeepsHashAfterRelease": true,
+        "rowKeepsKeyAfterRelease": true,
+        "sentAtClearedAfterRelease": true,
+        "sentAt": null,
+        "decidedAt": "2026-12-27T12:30:02Z",
+        "amountCountedInRollingLimit": false,
+        "holdCause": null,
+        "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+        "issues": [],
+        "waitBase": "sent_at",
+        "minReleaseWaitSeconds": 1800,
+        "noHashAgeOutSeconds": 600,
+        "noHashAgeSeconds": null,
+        "waitElapsedSeconds": 1800,
+        "earliestReleaseCheckAt": "2026-12-27T12:30:02Z",
+        "boundaryInclusive": true,
+        "phaseRule": "build_no_answer_fails; broadcast_no_answer_holds",
+        "preRecordRule": "hash_fee_sent_at_written_before_broadcast_request",
+        "textPolicy": {
+          "sendPathTextIgnored": true,
+          "releaseReadsErrorText": true,
+          "releaseRequiresErrorCode": -5,
+          "releaseRequiresTextIncludes": "does not exist"
+        },
+        "callerView": "same_failed_row_returned_no_send",
+        "check": {
+          "triggers": [
+            "status_ask",
+            "refetch",
+            "reconcile"
+          ],
+          "automatic": false,
+          "checkRunOnPayAgain": false,
+          "decidingTrigger": "status_ask",
+          "decidingCheckAt": "2026-12-27T12:30:02Z"
+        },
+        "trustScope": {
+          "releaseAuthority": "buyer_wallet",
+          "chainCheck": false,
+          "secondNodeCheck": false,
+          "restoredWalletCouldFalselyDenySentTransaction": true,
+          "coldCheck": "mirror_record_once_txid_exists",
+          "consensusSpentPermanently": true
+        },
+        "steps": [
+          {
+            "at": "2026-12-27T12:30:02Z",
+            "kind": "status",
+            "trigger": "status_ask",
+            "waitElapsedSeconds": 1800,
+            "verdict": "released_after_negative_answer_and_wait",
+            "reason": "code_minus_5_and_does_not_exist_text_after_wait_from_sent_at",
+            "errorCode": -5,
+            "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+          },
+          {
+            "at": "2026-12-27T12:30:03Z",
+            "kind": "pay_same_key",
+            "skipped": true,
+            "reason": "row_terminal_same_row_returned_no_send",
+            "rowStatus": "failed",
+            "callerView": "same_failed_row_returned_no_send"
+          }
+        ],
+        "proposedPayment": {
+          "kind": "new_key_new_payment",
+          "allowed": true,
+          "reason": "new_key_new_payment",
+          "sameRow": false
+        },
+        "boundary": "Caller-supplied or published captured row data only. No wallet, node, chain lookup, automatic check or payment. Release trusts the buyer's wallet and reads code -5 plus the wallet's 'does not exist' text; the send path ignores text. Wait is from sent_at and 1800 is inclusive. No-hash age-out is 600 seconds from approval (or creation). VERIFIED != SAFE; PASS != SAFE.",
+        "decidingEvent": {
+          "kind": "status",
+          "at": "2026-12-27T12:30:02Z",
+          "trigger": "status_ask",
+          "errorCode": -5,
+          "transactionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "text": "Transaction does not exist (in main chain or memory pool) or does not belong to this wallet."
+        }
+      }
+    }
+  ]
+}
