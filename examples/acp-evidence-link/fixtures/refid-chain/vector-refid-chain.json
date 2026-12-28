@@ -1,0 +1,31 @@
+{
+  "format": "acp-evidence-links/v1",
+  "vector": "refid-chain",
+  "note": "SYNTHETIC unsigned refId-chain vector. checkout_session.evidence.record_digest is SHA-256 over the exact carried bytes of chain-export.json (exact-wire-bytes). The execution record refId resolves to the decision record for VAR/1 section 8. No signatures are claimed.",
+  "record_file": "chain-export.json",
+  "receipt_id": "e8234c14008d3ef3df0775b1888daf0c3543594e43bc7e530d4b2d70ff63d433",
+  "decision_id": "dec-acp340-chain-0001",
+  "execution_id": "exec-acp340-chain-0001",
+  "checkout_session": {
+    "id": "cs_acp340_chain_0001",
+    "status": "completed",
+    "evidence": {
+      "deal_id": "deal_acp340_chain_0001",
+      "record_digest": "sha256:6f7ec786ad5998abd9c58d975ad23f1342c4830df95fcd00e217ad7a675b0af5"
+    }
+  },
+  "order_event": {
+    "type": "order.created",
+    "id": "ord_acp340_chain_0001",
+    "evidence": {
+      "deal_id": "deal_acp340_chain_0001",
+      "record_digest": "sha256:6f7ec786ad5998abd9c58d975ad23f1342c4830df95fcd00e217ad7a675b0af5"
+    }
+  },
+  "expected": {
+    "outcome": "in_scope_resolved",
+    "resolver_ok": true,
+    "decision_id": "dec-acp340-chain-0001",
+    "execution_id": "exec-acp340-chain-0001"
+  }
+}

@@ -96,7 +96,11 @@ export function classifyRecord({ bytes, linkDigest = null }) {
   } catch {
     return { ...out, verdict: "record_unreadable", is_failure: true, next_check: "fix_the_carried_bytes" };
   }
-  const record = isObj(doc) && Array.isArray(doc.records) ? doc.records[0] : null;
+  // An export that carries an execution record is a chain export: classify the
+  // execution record, not whichever record happens to sit first. A decision-only
+  // export still classifies its single decision record.
+  const records = isObj(doc) && Array.isArray(doc.records) ? doc.records.filter(isObj) : [];
+  const record = records.find((r) => r.kind === "execution") ?? records[0] ?? null;
   if (!isObj(record)) {
     return { ...out, verdict: "record_missing", is_failure: true, next_check: "carry_one_record" };
   }

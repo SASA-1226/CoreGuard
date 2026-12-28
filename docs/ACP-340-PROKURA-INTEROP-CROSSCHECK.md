@@ -66,5 +66,16 @@ export proof all verify. `evidence.record_digest` does not depend on that
 resolver; the cross-check verifies the decision record directly and reports
 the resolver code beside the result instead of hiding it.
 
+## Named digest representations and refId-chain rows
+
+A follow-up adds `CG-ACP-340-DIGEST-BASIS/1`: every digest row names the
+representation it hashed (`exact-wire-bytes`, `jcs-canonical-json`,
+`complete-body-after-content-decoding`), prints the byte count beside the hash,
+and returns `representation_missing` instead of guessing when the name is
+absent. It also carries a synthetic unsigned `refId`-chain fixture that the
+VAR/1 §8 resolver and the link-scope classifier both resolve in scope. See
+`docs/ACP-340-DIGEST-BASIS-ROWS.md` and
+`examples/acp-evidence-link/run-digest-basis.mjs`.
+
 Boundary: offline consistency only. No network, no clock, no gate decision,
 no delivery, no settlement. `VERIFIED != SAFE`; `PASS != SAFE`.

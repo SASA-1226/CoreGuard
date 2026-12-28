@@ -1,0 +1,203 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
+
+import {
+  CHAIN_FIXTURE_DIR,
+  DIGEST_BASIS_SPEC,
+  REPRESENTATIONS,
+  digestRow,
+  internalRecordHashRow,
+  representationBytes,
+  sha256Digest,
+  verifyDigestBasis,
+} from "../../examples/acp-evidence-link/digest-basis.mjs";
+import { PROKURA_FIXTURE_DIR } from "../../examples/acp-evidence-link/prokura-interop.mjs";
+import { classifyRecord } from "../../examples/acp-evidence-link/link-scope.mjs";
+import { resolveNachweisExport } from "../../packages/agent-commerce/profiles/nachweis-v1.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.join(HERE, "..", "..");
+const PACK_DIR = path.join(REPO, PROKURA_FIXTURE_DIR);
+const CHAIN_DIR = path.join(REPO, CHAIN_FIXTURE_DIR);
+
+const chainBytes = fs.readFileSync(path.join(CHAIN_DIR, "chain-export.json"));
+const chainVector = JSON.parse(fs.readFileSync(path.join(CHAIN_DIR, "vector-refid-chain.json"), "utf8"));
+const chainDoc = JSON.parse(chainBytes.toString("utf8"));
+
+test("ACP #340 digest basis: refId-chain fixture resolves through VAR/1 §8 and classifies in scope", () => {
+  const cited = chainVector.checkout_session.evidence.record_digest;
+  assert.equal(cited, sha256Digest(chainBytes));
+  assert.equal(chainVector.order_event.evidence.record_digest, cited);
+  assert.equal(chainVector.record_file, "chain-export.json");
+  assert.equal(chainVector.expected.outcome, "in_scope_resolved");
+  assert.equal(chainDoc.records.length, 2);
+  assert.equal(chainDoc.records[0].kind, "pay");
+  assert.equal(chainDoc.records[1].kind, "execution");
+  assert.equal(chainDoc.records[1].refId, chainDoc.records[0].id);
+
+  const resolver = resolveNachweisExport(chainDoc, chainVector.receipt_id);
+  assert.equal(resolver.ok, true, JSON.stringify(resolver.codes));
+  assert.deepEqual(resolver.codes, []);
+  assert.equal(resolver.decision.id, "dec-acp340-chain-0001");
+  assert.equal(resolver.decision.kind, "pay");
+  assert.equal(resolver.decision.hash, "MATCH");
+  assert.equal(resolver.intent, "MATCH");
+  assert.deepEqual(resolver.drift, []);
+
+  const classification = classifyRecord({ bytes: chainBytes, linkDigest: cited });
+  assert.equal(classification.outcome, "in_scope_resolved");
+  assert.equal(classification.is_failure, false);
+  assert.equal(classification.resolver_applicable, true);
+  assert.deepEqual(classification.resolver_codes, []);
+  assert.equal(classification.carried_bytes, chainBytes.length);
+  assert.equal(classification.carried_digest, cited);
+});
+
+test("ACP #340 digest basis: a missing representation returns representation_missing and hashes nothing", () => {
+  const pretty = fs.readFileSync(path.join(PACK_DIR, "receipt-allow.json"));
+  const cited = sha256Digest(pretty);
+  const result = digestRow({ scope: "link:receipt-allow:record_digest", digest: cited }, pretty);
+  assert.equal(result.verdict, "representation_missing");
+  assert.equal(result.representation, null);
+  assert.equal(result.computed_digest, null);
+  assert.equal(result.bytes_hashed, null);
+  assert.equal(result.ok, false);
+  assert.equal(result.received_bytes, pretty.length);
+
+  const unknown = digestRow({ scope: "link:receipt-allow:record_digest", representation: "sha256-of-guess", digest: cited }, pretty);
+  assert.equal(unknown.verdict, "representation_unsupported");
+  assert.equal(unknown.computed_digest, null);
+  assert.equal(unknown.bytes_hashed, null);
+  assert.equal(unknown.ok, false);
+});
+
+test("ACP #340 digest basis: each row names its representation and prints the byte count beside the hash", () => {
+  const pretty = fs.readFileSync(path.join(PACK_DIR, "receipt-allow.json"));
+  const cited = sha256Digest(pretty);
+  const row = digestRow({
+    scope: "link:receipt-allow:record_digest",
+    representation: "exact-wire-bytes",
+    digest: cited,
+  }, pretty);
+  assert.equal(row.verdict, "match");
+  assert.equal(row.ok, true);
+  assert.equal(row.scope, "link:receipt-allow:record_digest");
+  assert.equal(row.representation, "exact-wire-bytes");
+  assert.equal(row.bytes_hashed, 4394);
+  assert.equal(row.received_bytes, 4394);
+  assert.equal(row.computed_digest, cited);
+
+  const wrong = digestRow({
+    scope: "link:receipt-allow:record_digest_as_jcs_body",
+    representation: "jcs-canonical-json",
+    digest: cited,
+  }, pretty);
+  assert.equal(wrong.verdict, "digest_mismatch");
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.scope, "link:receipt-allow:record_digest_as_jcs_body");
+  assert.equal(wrong.representation, "jcs-canonical-json");
+  assert.equal(wrong.reason, "digest_differs_under_the_named_representation");
+  assert.ok(wrong.bytes_hashed > 0);
+  assert.notEqual(wrong.computed_digest, cited);
+  assert.deepEqual(REPRESENTATIONS, [
+    "exact-wire-bytes",
+    "jcs-canonical-json",
+    "complete-body-after-content-decoding",
+  ]);
+});
+
+test("ACP #340 digest basis: body-after-content-decoding and exact-wire-bytes differ for compressed bytes", () => {
+  const pretty = fs.readFileSync(path.join(PACK_DIR, "receipt-allow.json"));
+  const cited = sha256Digest(pretty);
+  const compressed = gzipSync(pretty);
+  const decoded = digestRow({
+    scope: "transport:receipt-allow:after_content_decoding",
+    representation: "complete-body-after-content-decoding",
+    contentEncoding: "gzip",
+    digest: cited,
+  }, compressed);
+  assert.equal(decoded.verdict, "match");
+  assert.equal(decoded.bytes_hashed, pretty.length);
+  assert.equal(decoded.content_encoding_applied, "gzip");
+  assert.equal(decoded.received_bytes, compressed.length);
+  assert.notEqual(decoded.bytes_hashed, decoded.received_bytes);
+
+  const wire = digestRow({
+    scope: "transport:receipt-allow:exact_wire_bytes_compressed",
+    representation: "exact-wire-bytes",
+    digest: cited,
+  }, compressed);
+  assert.equal(wire.verdict, "digest_mismatch");
+  assert.equal(wire.bytes_hashed, compressed.length);
+
+  assert.equal(representationBytes({ representation: "complete-body-after-content-decoding", bytes: compressed, contentEncoding: "br" }).reason, "content_encoding_unsupported");
+  assert.equal(representationBytes({ representation: "jcs-canonical-json", bytes: Buffer.from("not json") }).reason, "json_unreadable_for_jcs");
+});
+
+test("ACP #340 digest basis: the refId chain reports carried digest and internal record hashes separately", () => {
+  const cited = chainVector.checkout_session.evidence.record_digest;
+  const execution = chainDoc.records.find((r) => r.kind === "execution");
+  const decision = chainDoc.records.find((r) => r.kind === "pay");
+  const executionRow = internalRecordHashRow(execution, "refid-chain:execution:internal_record_hash");
+  const decisionRow = internalRecordHashRow(decision, "refid-chain:decision:internal_record_hash");
+  assert.equal(executionRow.verdict, "match");
+  assert.equal(executionRow.representation, "jcs-canonical-json");
+  assert.equal(executionRow.input, "profile_field_array");
+  assert.ok(executionRow.bytes_hashed > 0);
+  assert.equal(executionRow.computed_digest, "sha256:" + execution.hash);
+  assert.equal(decisionRow.verdict, "match");
+  assert.equal(decisionRow.computed_digest, "sha256:" + decision.hash);
+  assert.notEqual(executionRow.computed_digest, cited);
+
+  const wrong = digestRow({
+    scope: "link:refid-chain:internal_record_hash_as_record_digest",
+    representation: "exact-wire-bytes",
+    digest: "sha256:" + execution.hash,
+  }, chainBytes);
+  assert.equal(wrong.verdict, "digest_mismatch");
+  assert.equal(wrong.scope, "link:refid-chain:internal_record_hash_as_record_digest");
+  assert.equal(wrong.representation, "exact-wire-bytes");
+  assert.equal(wrong.bytes_hashed, chainBytes.length);
+});
+
+test("ACP #340 digest basis: full run matches every expectation and surfaces nothing unexpected", () => {
+  const result = verifyDigestBasis({ packDir: PACK_DIR, chainDir: CHAIN_DIR });
+  assert.equal(result.spec, DIGEST_BASIS_SPEC);
+  assert.equal(result.all_outcomes_as_expected, true, JSON.stringify(result.unexpected));
+  assert.deepEqual(result.unexpected, []);
+  assert.equal(result.pack.rows.length, 9);
+  assert.equal(result.chain.rows.length, 4);
+  assert.equal(result.chain.internal_rows.length, 2);
+  for (const row of [...result.pack.rows, ...result.chain.rows]) {
+    assert.equal(row.matches_expectation, true, `${row.scope}: ${row.verdict}`);
+    if (["match", "digest_mismatch"].includes(row.verdict)) {
+      assert.equal(typeof row.bytes_hashed, "number");
+      assert.ok(row.bytes_hashed > 0);
+      assert.match(row.computed_digest, /^sha256:[0-9a-f]{64}$/);
+    }
+    if (row.verdict === "representation_missing") {
+      assert.equal(row.computed_digest, null);
+    }
+  }
+  assert.equal(result.chain.expectations.outcome, "in_scope_resolved");
+  assert.equal(result.chain.expectations.observed_outcome, "in_scope_resolved");
+  assert.equal(result.chain.expectations.resolver_ok, true);
+  assert.deepEqual(result.chain.expectations.resolver_codes, []);
+  assert.equal(result.chain.expectations.decision_id, "dec-acp340-chain-0001");
+  assert.equal(result.chain.expectations.intent, "MATCH");
+  assert.equal(result.chain.expectations.bytes, chainBytes.length);
+  assert.equal(result.chain.classification.outcome, "in_scope_resolved");
+  const prettyJcs = result.pack.rows.find((r) => r.scope === "export_proof:receipt-allow:jcs_body");
+  const compactJcs = result.pack.rows.find((r) => r.scope === "export_proof:receipt-allow-compact:jcs_body");
+  assert.equal(prettyJcs.computed_digest, compactJcs.computed_digest);
+  assert.equal(prettyJcs.bytes_hashed, compactJcs.bytes_hashed);
+  assert.equal(prettyJcs.verdict, "match");
+  assert.equal(compactJcs.verdict, "match");
+  assert.equal(sha256Digest(chainBytes), chainVector.checkout_session.evidence.record_digest);
+  assert.equal(crypto.createHash("sha256").update(chainBytes).digest("hex"), chainVector.checkout_session.evidence.record_digest.slice("sha256:".length));
+});

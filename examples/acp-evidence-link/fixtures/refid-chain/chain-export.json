@@ -1,0 +1,61 @@
+{
+  "format": "nachweis/v1",
+  "note": "SYNTHETIC unsigned refId-chain test fixture for CoreGuard acp-340-digest-basis. Not issued by Prokura. Decision record dec-acp340-chain-0001 (kind pay, allow, 24.00 USD) and execution record exec-acp340-chain-0001 whose refId resolves to it. Hashes recompute with CG-PROFILE-NACHWEIS/2 recordHash; no signatures are claimed.",
+  "exportedAt": "2026-12-28T12:00:01.000Z",
+  "subject": "dec-acp340-chain-0001",
+  "records": [
+    {
+      "id": "dec-acp340-chain-0001",
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "kind": "pay",
+      "refId": null,
+      "intent": {
+        "amount": "24.00",
+        "currency": "USD",
+        "payee": {
+          "type": "domain",
+          "value": "shop.example"
+        },
+        "purpose": "goods",
+        "rail": "mollie",
+        "nonce": "acp340-chain-nonce-0001",
+        "createdAt": "2026-12-28T12:00:00.000Z"
+      },
+      "intentHash": "sha256:4bfeb821748458f8d69c9a4d360ba91f4a3d53308542d8d524563f0f1fbea4f7",
+      "decision": "allow",
+      "reasons": [
+        "OK"
+      ],
+      "rail": "mollie",
+      "railRef": null,
+      "amount": "24.00",
+      "currency": "USD",
+      "payee": {
+        "type": "domain",
+        "value": "shop.example"
+      },
+      "createdAt": "2026-12-28T12:00:00.200Z",
+      "hash": "b438f90fa02ee4a92d492926f37040b7059e8c86cf621f18b4e8fe72ab17c5c1"
+    },
+    {
+      "id": "exec-acp340-chain-0001",
+      "prevHash": "b438f90fa02ee4a92d492926f37040b7059e8c86cf621f18b4e8fe72ab17c5c1",
+      "kind": "execution",
+      "refId": "dec-acp340-chain-0001",
+      "intent": null,
+      "intentHash": "sha256:4bfeb821748458f8d69c9a4d360ba91f4a3d53308542d8d524563f0f1fbea4f7",
+      "decision": null,
+      "reasons": [],
+      "rail": "mollie",
+      "railRef": "tx-acp340-chain-0001",
+      "amount": "24.00",
+      "currency": "USD",
+      "payee": {
+        "type": "domain",
+        "value": "shop.example"
+      },
+      "createdAt": "2026-12-28T12:00:01.000Z",
+      "hash": "e8234c14008d3ef3df0775b1888daf0c3543594e43bc7e530d4b2d70ff63d433"
+    }
+  ]
+}
