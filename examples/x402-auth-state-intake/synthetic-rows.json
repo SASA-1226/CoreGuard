@@ -1,0 +1,206 @@
+{
+  "rowsSchema": "CG-X402-AUTH-STATE-ROW-INTAKE/1",
+  "packetId": "x402-auth-state-v0.2",
+  "source": {
+    "capturedFrom": "SYNTHETIC — shape proof only, not a production capture. Replace with the January rows from the live seller record.",
+    "capturedAt": "2026-12-28T00:00:00Z",
+    "edited": false
+  },
+  "rows": [
+    {
+      "rowId": "bare-absence-hedera-fresh-30s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1001",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4471@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "decisionChainTime": "2026-01-15T12:00:30Z",
+        "evidenceSinceChainTime": "2026-01-15T12:00:00Z"
+      },
+      "production": { "httpStatus": 409, "retryAfter": "2", "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "bare-absence-hedera-at-60s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1002",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4472@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "decisionChainTime": "2026-01-15T12:01:00Z",
+        "evidenceSinceChainTime": "2026-01-15T12:00:00Z"
+      },
+      "production": { "httpStatus": 503, "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "bare-absence-hedera-at-120s-counterexample",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1003",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4473@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "decisionChainTime": "2026-01-15T12:02:00Z",
+        "evidenceSinceChainTime": "2026-01-15T12:00:00Z",
+        "debugNote": "SENTINEL_ROW_INTAKE_DO_NOT_ECHO_7f3a"
+      },
+      "production": { "httpStatus": 402, "freshAttemptAllowed": true }
+    },
+    {
+      "rowId": "covered-absence-at-60s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1004",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4474@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-01-15T12:00:00Z",
+          "readPosition": { "node": "hedera-mirror-cold-a", "at": "2026-01-15T12:01:00Z" }
+        },
+        "decisionChainTime": "2026-01-15T12:01:00Z"
+      },
+      "production": { "httpStatus": 402, "freshAttemptAllowed": true }
+    },
+    {
+      "rowId": "covered-absence-at-59s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1005",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4475@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-01-15T12:00:01Z",
+          "readPosition": { "node": "hedera-mirror-cold-a", "at": "2026-01-15T12:01:00Z" }
+        },
+        "decisionChainTime": "2026-01-15T12:01:00Z"
+      },
+      "production": { "httpStatus": 409, "retryAfter": "2", "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "canceled-event-at-60s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1006",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4476@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [{ "type": "AuthorizationCanceled", "chainTime": "2026-01-15T12:00:00Z" }],
+        "decisionChainTime": "2026-01-15T12:01:00Z"
+      },
+      "production": { "httpStatus": 402, "freshAttemptAllowed": true }
+    },
+    {
+      "rowId": "canceled-event-at-59s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1007",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4477@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [{ "type": "AuthorizationCanceled", "chainTime": "2026-01-15T12:00:01Z" }],
+        "decisionChainTime": "2026-01-15T12:01:00Z"
+      },
+      "production": { "httpStatus": 409, "retryAfter": "2", "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "malformed-coverage-read-position-after-decision",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1008",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4478@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "coverage": {
+          "sinceChainTime": "2026-01-15T11:59:00Z",
+          "readPosition": { "node": "hedera-mirror-cold-b", "at": "2026-01-15T12:01:30Z" }
+        },
+        "decisionChainTime": "2026-01-15T12:01:00Z"
+      },
+      "production": { "httpStatus": 500, "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "already-paid-before-signing",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1009",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4479@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "alreadyPaid": true,
+        "decisionChainTime": "2026-01-15T12:01:00Z",
+        "evidenceSinceChainTime": "2026-01-15T12:00:00Z"
+      },
+      "production": { "httpStatus": 200, "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "unreadable-event-fresh-30s",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1010",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4480@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "unreadable",
+        "decisionChainTime": "2026-01-15T12:01:00Z",
+        "evidenceSinceChainTime": "2026-01-15T12:00:30Z"
+      },
+      "production": { "httpStatus": 409, "retryAfter": "2", "freshAttemptAllowed": false }
+    },
+    {
+      "rowId": "read-position-without-window-holds",
+      "payload": {
+        "attempt": {
+          "purchaseId": "INV-4293-JAN-1011",
+          "network": "hedera:testnet",
+          "rail": "hedera",
+          "transactionId": "0.0.4481@1768478400.000000000"
+        },
+        "authorizationState": true,
+        "eventRead": "readable",
+        "events": [],
+        "readPosition": { "node": "hedera-mirror-cold-c", "at": "2026-01-15T12:01:00Z" },
+        "decisionChainTime": "2026-01-15T12:01:00Z"
+      },
+      "production": { "httpStatus": 409, "retryAfter": "2", "freshAttemptAllowed": false }
+    }
+  ]
+}
