@@ -12,6 +12,17 @@
  *     unknown (not malformed). Previously rule 7 named only unrecognized
  *     bindings while rule 6 assumed every recognized binding had a form.
  *
+ * Post-freeze tightenings from minia2auk's review (rows in
+ * spec/x402-settlement-reference-v0.3-hardening.json; the frozen 62-row v0.3
+ * packet still passes with an identical report):
+ *   - A CAIP-2 network in a family this grader knows (eip155, solana, hedera)
+ *     must carry a non-empty reference: no bare prefix, no whitespace and no
+ *     second colon. "solana:" used to reach the family branch and grade
+ *     typed; it holds malformed now, for every reference type.
+ *   - §9 envelope MUSTs are in scope: a settlement_pending SettleResponse
+ *     must carry a non-empty transaction. Pending beside an empty
+ *     transaction holds malformed instead of grading pending.
+ *
  * Reference checker for the x402 issue #4891 settlement-reference rules
  * (PR #4913, §5.3.3) plus the observation record that reads a reference.
  *
@@ -44,7 +55,7 @@ import { fileURLToPath } from "node:url";
 export const SPEC = "CG-X402-SETTLEMENT-REFERENCE/1";
 export const PACKET_ID = "x402-settlement-reference-v0.3";
 export const CLAIM_BOUNDARY =
-  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
+  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A CAIP-2 network in a known family whose reference is empty, contains whitespace or contains a second colon holds malformed, never typed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty transaction holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
 
 export const REFERENCE_TYPES = Object.freeze([
   "tx_hash",
@@ -70,6 +81,11 @@ const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]+$/;
 const HEDERA_TX_ID_RE = /^[0-9]+\.[0-9]+\.[0-9]+-[0-9]{1,19}-[0-9]{1,9}$/;
 const SHA256_DIGEST_RE = /^0x[0-9a-f]{64}$/;
 const NO_WHITESPACE_RE = /^\S+$/;
+// CAIP-2 in a family this grader knows: "<family>:<reference>", reference
+// non-empty, no whitespace, no second colon. A bare "solana:" is not a
+// network, and it used to reach the family branch and grade typed.
+const CAIP2_FAMILY_RE = /^(eip155|solana|hedera):/;
+const CAIP2_RE = /^(eip155|solana|hedera):[^\s:]+$/;
 
 function isObject(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -178,6 +194,27 @@ export function gradeSettleResponse(input) {
       ...base,
       referenceGrade: "malformed",
       gradeReason: "network_missing",
+      hold: true,
+    });
+  }
+  // A known family with an empty, padded or over-segmented CAIP-2 reference is
+  // not a network: it must not reach a canonical-form branch and type.
+  if (CAIP2_FAMILY_RE.test(response.network) && !CAIP2_RE.test(response.network)) {
+    return emptySummary({
+      ...base,
+      referenceGrade: "malformed",
+      gradeReason: "network_reference_invalid",
+      hold: true,
+    });
+  }
+  // Section 9 envelope MUST: settlement_pending carries a non-empty
+  // transaction. Held as malformed rather than graded pending, so an envelope
+  // that breaks the spec never looks like a well-formed wait.
+  if (outcome === "pending" && response.transaction === "") {
+    return emptySummary({
+      ...base,
+      referenceGrade: "malformed",
+      gradeReason: "settlement_pending_without_transaction",
       hold: true,
     });
   }
