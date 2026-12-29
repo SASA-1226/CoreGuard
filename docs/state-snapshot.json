@@ -1,8 +1,8 @@
 {
-  "measuredAtUtc": "2026-12-29T02:59:40Z",
-  "gitCommit": "e0e1c64d14216189ee8e98564dacc710483dba2b",
-  "commitsAheadOfV060": 995,
-  "testsTotal": 3161,
+  "measuredAtUtc": "2026-12-29T15:59:45Z",
+  "gitCommit": "da0e0a68db93a7bcc7fc068505f26651894ea0b0",
+  "commitsAheadOfV060": 1004,
+  "testsTotal": 3199,
   "boundaryAudit": {
     "filesScanned": 2662,
     "violations": 0,
@@ -20,6 +20,5 @@
     "harness": "npm run peoples-court:harness",
     "docsNode": "node --test --test-concurrency=1 test/ci/docs-node-contract.test.js",
     "snapshot": "node scripts/current-state.mjs --write --tests <full-suite pass count>"
-  },
-  "filesScanned": 2662
+  }
 }
