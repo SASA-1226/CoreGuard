@@ -35,7 +35,7 @@ No live financial system or production environment is involved.
 
 Provisional schema identifier: `CG-VF-MA-EVIDENCE/0.1`
 
-The encoding is UTF-8 JSON canonicalized per RFC 8785 (JCS) with one explicit precision guard (`UNSAFE_INTEGER` for integer tokens outside IEEE 754 safe-integer range) (see Â§11/Â§14). Verified against bundled conformance vectors in JS and Python (implementation evidence, not third-party certification).
+The encoding is UTF-8 JSON canonicalized per RFC 8785 (JCS) with one explicit precision guard (`UNSAFE_INTEGER` for integer tokens outside IEEE 754 safe-integer range) (see §11/§14). Verified against bundled conformance vectors in JS and Python (implementation evidence, not third-party certification).
 
 - Values: null, booleans, strings, finite IEEE 754 numbers (decimals/exponents accepted; `-0` normalized to `0`), arrays, objects.
 
