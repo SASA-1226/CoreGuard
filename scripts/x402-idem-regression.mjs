@@ -60,7 +60,7 @@ function git(args, fallback) {
 }
 
 const commit = git(["rev-parse", "HEAD"], "unknown");
-const dirty = git(["status", "--porcelain"], "") !== "";
+const dirty = git(["status", "--porcelain", "--untracked-files=no"], "") !== "";
 
 const checks = [];
 const record = (id, ok, detail) => checks.push({ id, ok, detail });

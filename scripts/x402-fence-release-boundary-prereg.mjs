@@ -271,7 +271,7 @@ function run() {
 
   const failed = checks.filter((c) => !c.ok);
   const commit = git(["rev-parse", "HEAD"], "unknown");
-  const dirty = git(["status", "--porcelain"], "") !== "";
+  const dirty = git(["status", "--porcelain", "--untracked-files=no"], "") !== "";
   const report = {
     packet: PACKET_ID,
     spec: SPEC,

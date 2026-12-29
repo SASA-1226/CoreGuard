@@ -124,7 +124,7 @@ function git(args, fallback) {
 }
 
 const commit = git(["rev-parse", "HEAD"], "unknown");
-const dirty = git(["status", "--porcelain"], "") !== "";
+const dirty = git(["status", "--porcelain", "--untracked-files=no"], "") !== "";
 
 const cases = [];
 for (const def of OFFER_RACE_CASES) {
