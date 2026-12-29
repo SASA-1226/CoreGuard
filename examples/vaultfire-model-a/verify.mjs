@@ -57,6 +57,7 @@ function strictParseText(text) {
       ws();
       if (text[i] !== '"') fail("MALFORMED_JSON");
       const key = parseString();
+      if (key === "__proto__" || key === "constructor" || key === "prototype") fail("FORBIDDEN_KEY");
       if (seen.has(key)) fail("DUPLICATE_KEY");
       seen.add(key);
       ws();
@@ -196,7 +197,7 @@ function digestObject(obj) { return sha256Hex(Buffer.from(canonicalize(obj), "ut
 function verifyManifest(expectedPin, requirePin) {
   const raw = fs.readFileSync(path.join(dir, "manifest.json"));
   const actual = sha256Hex(raw);
-  if (requirePin && !expectedPin) return { ok: false, reason: "MANIFEST_PIN_REQUIRED", actual };
+  if (requirePin && !expectedPin) return { ok: false, reason: "MANIFEST_PIN_REQUIRED", actual, detail: "supply --expected-manifest-sha256 <sha256:...>" };
   if (expectedPin && expectedPin !== actual) return { ok: false, reason: "MANIFEST_PIN_MISMATCH", actual };
   let manifest;
   try { manifest = strictParseBuffer(raw); } catch (e) { return { ok: false, reason: "MANIFEST_PARSE_" + (e.code || "MALFORMED_JSON"), actual }; }
@@ -249,17 +250,25 @@ function authorityFailure(auth, kind, receiver, evaluationTime, maxAge) {
   if ((evaluationTime - auth.observed_at) > maxAge) return `${prefix}_AUTHORITY_STALE`;
   if (auth.scope !== expectedAuth.scope) return `${prefix}_AUTHORITY_OUT_OF_SCOPE`;
   if (auth.mandate_id !== expectedAuth.mandate_id) return `${prefix}_MANDATE_MISMATCH`;
+  if (kind === "preparation" && auth.preparer_id !== expectedAuth.preparer_id) return "PREPARER_MISMATCH";
   return null;
 }
 
 function evaluateCase(c, bundle, receiver) {
   const ctx = bundle.publicContext;
-  const evaluationTime = ctx.evaluationTime;
-  const maxAge = ctx.maxEvidenceAgeSeconds;
   const exp = receiver.expected;
   const ev = c.evidence || {};
   const hold = (reason) => ({ decision: "HOLD", reason });
 
+  if (receiver.schema !== "coreguard.vf-model-a.receiver-expectations/3") return hold("RECEIVER_EXPECTATIONS_INVALID");
+  // Evaluation time and maximum evidence age are receiver-held. They are never read
+  // from the submitted bundle (bundle.json may carry any value without effect).
+  const clock = receiver.receiverClock;
+  if (clock === null || clock === undefined || typeof clock !== "object" || Array.isArray(clock)) return hold("RECEIVER_CLOCK_INVALID");
+  if (!isInt(clock.evaluationTime) || !isInt(clock.maxEvidenceAgeSeconds) || clock.maxEvidenceAgeSeconds <= 0) return hold("RECEIVER_CLOCK_INVALID");
+  const evaluationTime = clock.evaluationTime;
+  const maxAge = clock.maxEvidenceAgeSeconds;
+  if (!isNonEmptyStr(exp.preparer_id) || !isNonEmptyStr(exp.artifact_digest)) return hold("RECEIVER_EXPECTATIONS_INVALID");
   if (ev.schema_id !== "CG-VF-MA-EVIDENCE" || ev.schema_version !== "0.1") return hold("SCHEMA_INVALID");
   if (!isNonEmptyStr(ev.handoff_id)) return hold("MISSING_HANDOFF_ID");
   if (!isInt(ev.amount_minor) || !isInt(ev.currency_exponent) || !isInt(ev.revision)) return hold("SCHEMA_INVALID");
@@ -279,12 +288,14 @@ function evaluateCase(c, bundle, receiver) {
   if (ev.review_recipient_id !== exp.review_recipient_id) return hold("RECIPIENT_MISMATCH");
   if (ev.preparation_mandate_id !== exp.preparation_mandate_id) return hold("PREPARATION_MANDATE_MISMATCH");
   if (ev.handoff_mandate_id !== exp.handoff_mandate_id) return hold("HANDOFF_MANDATE_MISMATCH");
+  if (ev.preparer_id !== exp.preparer_id) return hold("PREPARER_MISMATCH");
 
   if (!ev.artifact || typeof ev.artifact !== "object" || Array.isArray(ev.artifact)) return hold("ARTIFACT_DIGEST_MISMATCH");
   if (ev.digest_algorithm !== "SHA-256") return hold("SCHEMA_INVALID");
   let actualDigest;
   try { actualDigest = digestObject(ev.artifact); } catch { return hold("ARTIFACT_DIGEST_MISMATCH"); }
   if (actualDigest !== ev.artifact_digest) return hold("ARTIFACT_DIGEST_MISMATCH");
+  if (actualDigest !== exp.artifact_digest) return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH");
 
   const prepFail = authorityFailure(ev.preparation_authority, "preparation", receiver, evaluationTime, maxAge);
   if (prepFail) return hold(prepFail);
@@ -318,14 +329,16 @@ function evaluateCase(c, bundle, receiver) {
 }
 
 function parseArgs(argv) {
-  const out = { requirePin: false, expectedPin: null, evaluationMode: false, reportPath: null };
+  // The external manifest pin is required by default. --unpinned-synthetic is the
+  // only way to run without it, and is a local demo opt-in, never verification.
+  const out = { requirePin: true, expectedPin: null, evaluationMode: false, unpinnedSynthetic: false, reportPath: null };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--require-manifest-pin") out.requirePin = true;
-    else if (argv[i] === "--evaluation-mode") out.evaluationMode = true;
+    if (argv[i] === "--require-manifest-pin") { out.requirePin = true; out.unpinnedSynthetic = false; }
+    else if (argv[i] === "--evaluation-mode") { out.evaluationMode = true; out.requirePin = true; out.unpinnedSynthetic = false; }
+    else if (argv[i] === "--unpinned-synthetic") { out.unpinnedSynthetic = true; out.requirePin = false; }
     else if (argv[i] === "--expected-manifest-sha256") out.expectedPin = argv[++i] ?? null;
     else if (argv[i] === "--report") out.reportPath = argv[++i] ?? null;
   }
-  if (out.evaluationMode) out.requirePin = true;
   return out;
 }
 
@@ -390,7 +403,7 @@ function main() {
       status: "PROPOSED_NOT_JOINTLY_APPROVED",
       manifestSha256: pinCheck.actual,
       conformance: { profile: "CG-VF-MA-JCS-PROFILE/1", vectors: vectorResults },
-      parser: { strict: true, rejectsDuplicateKeys: true, integersOnly: true },
+      parser: { strict: true, rejectsDuplicateKeys: true, rejectsPrototypeKeys: true, integersOnly: true },
       cases: caseResults,
       limitations: LIMITATIONS,
     };
@@ -404,7 +417,7 @@ function main() {
   }
   console.log(`VAULTFIRE-MODEL-A: OK (${caseResults.length} cases, ${vectorResults.length} conformance vectors, decision computed independently)`);
   console.log(`Manifest SHA-256: ${pinCheck.actual}`);
-  if (!args.expectedPin) console.log("NOTE: no external manifest pin supplied (use --require-manifest-pin --expected-manifest-sha256 <sha256:...>; --evaluation-mode requires it).");
+  if (args.unpinnedSynthetic && !args.expectedPin) console.log("NOTE: --unpinned-synthetic: external manifest pin NOT enforced (local demo only, not verification).");
 }
 
 main();

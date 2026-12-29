@@ -27,10 +27,15 @@ const artifact = {
   beneficiary_id: "beneficiary-alpha",
 };
 const artifactDigest = digestObject(artifact);
+// Self-consistent altered artifact: its declared artifact_digest matches its own
+// canonical bytes, but differs from the receiver-held expected artifact digest.
+const alteredArtifact = { ...artifact, amount_minor: 999999 };
+const alteredArtifactDigest = digestObject(alteredArtifact);
 
 function prepAuthority(overrides = {}) {
   return {
     mandate_id: "prep-mandate-1",
+    preparer_id: "preparer-03",
     status: "ACTIVE",
     scope: "PREPARE_INVOICE",
     source: PREP_SOURCE,
@@ -115,6 +120,7 @@ const cases = [
   { id: "A03b", title: "Review recipient differs", evidence: baseEvidence({ review_recipient_id: "reviewer-99" }), expected: hold("RECIPIENT_MISMATCH") },
   { id: "A04", title: "Revision differs", evidence: baseEvidence({ revision: 2 }), expected: hold("REVISION_MISMATCH") },
   { id: "A05", title: "Artifact digest mismatch", evidence: baseEvidence({ artifact_digest: "sha256:" + "0".repeat(64) }), expected: hold("ARTIFACT_DIGEST_MISMATCH") },
+  { id: "A05b", title: "Artifact differs from receiver-held expected digest (self-consistent declared digest)", evidence: baseEvidence({ artifact: alteredArtifact, artifact_digest: alteredArtifactDigest }), expected: hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH") },
   { id: "A06a", title: "Preparation authority missing", evidence: baseEvidence({ preparation_authority: null }), expected: hold("PREPARATION_AUTHORITY_MISSING") },
   { id: "A06b", title: "Preparation authority expired", evidence: baseEvidence({ preparation_authority: prepAuthority({ expires_at: EVALUATION_TIME - 1 }) }), expected: hold("PREPARATION_AUTHORITY_EXPIRED") },
   { id: "A06c", title: "Preparation authority revoked", evidence: baseEvidence({ preparation_authority: prepAuthority({ status: "REVOKED" }) }), expected: hold("PREPARATION_AUTHORITY_REVOKED") },
@@ -161,10 +167,13 @@ const cases = [
     evidence: baseEvidence({ handoff_id: "" }),
     expected: hold("MISSING_HANDOFF_ID"),
   },
+  { id: "A11", title: "Preparer identity differs from receiver-held expected preparer", evidence: baseEvidence({ preparer_id: "preparer-99" }), expected: hold("PREPARER_MISMATCH") },
+  { id: "A11b", title: "Preparation authority record names a different preparer", evidence: baseEvidence({ preparation_authority: prepAuthority({ preparer_id: "preparer-99" }) }), expected: hold("PREPARER_MISMATCH") },
+  { id: "A12", title: "Evidence older than the receiver-held maximum evidence age", evidence: baseEvidence({ issued_at: EVALUATION_TIME - 100000 }), expected: hold("EVIDENCE_STALE") },
 ];
 
 const bundle = {
-  schema: "coreguard.vf-model-a.bundle/2",
+  schema: "coreguard.vf-model-a.bundle/4",
   suiteId: "CG-VF-MODEL-A",
   title: "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
   synthetic: true,
@@ -174,11 +183,10 @@ const bundle = {
     hashing: "SHA-256 over canonical UTF-8 bytes",
   },
   publicContext: {
-    evaluationTime: EVALUATION_TIME,
-    maxEvidenceAgeSeconds: 120,
+    evaluationClock: "RECEIVER_SUPPLIED",
     currencyMetadataVersion: "1",
     currencies: { USD: { exponent: 2 } },
-    note: "Evaluation time fixed for this synthetic fixture. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
+    note: "Evaluation time and maximum evidence age are NOT in this bundle. The verifier reads them from receiverClock in receiver-expectations.json, which is the receiver-held side. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
   },
   cases,
   boundary: {
@@ -194,8 +202,13 @@ const bundle = {
 // Simulation boundary: both files ship in one synthetic package; separation proves the verifier
 // binds to receiver-held values, not that a real external party held them (NOT_PROVEN).
 const receiverExpectations = {
-  schema: "coreguard.vf-model-a.receiver-expectations/1",
+  schema: "coreguard.vf-model-a.receiver-expectations/3",
   fixtureRole: "receiver-held independent expectations (simulated separation within one synthetic package)",
+  receiverClock: {
+    source: "receiver:configured-clock:synthetic-fixed",
+    evaluationTime: EVALUATION_TIME,
+    maxEvidenceAgeSeconds: 120,
+  },
   expected: {
     request_id: "REQ-MA-001",
     revision: 3,
@@ -204,6 +217,8 @@ const receiverExpectations = {
     currency_exponent: 2,
     beneficiary_id: "beneficiary-alpha",
     review_recipient_id: "reviewer-07",
+    preparer_id: "preparer-03",
+    artifact_digest: artifactDigest,
     preparation_mandate_id: "prep-mandate-1",
     handoff_mandate_id: "handoff-mandate-1",
     preparation_scope: "PREPARE_INVOICE",
@@ -214,7 +229,7 @@ const receiverExpectations = {
     handoff: HANDOFF_SOURCE,
   },
   expectedAuthorities: {
-    preparation: { mandate_id: "prep-mandate-1", status_sequence: 7, scope: "PREPARE_INVOICE" },
+    preparation: { mandate_id: "prep-mandate-1", preparer_id: "preparer-03", status_sequence: 7, scope: "PREPARE_INVOICE" },
     handoff: { mandate_id: "handoff-mandate-1", status_sequence: 11, scope: "HANDOFF_FOR_REVIEW" },
   },
   consumed_replay_digests: consumedReplayDigests,
