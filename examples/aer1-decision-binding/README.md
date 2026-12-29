@@ -9,6 +9,7 @@ Status: synthetic/local reference path. **NOT a production authorization service
 - `manifest.json` — lists every file in this directory with its raw-byte SHA-256 and byte length; it does not list itself. Its SHA-256 is the external pin.
 - `verify_pair.py` — Brennan Zambo's poc-v2 pair verifier (nine checks) plus the four Milestone 1 changes. Python standard library only.
 - `prove.mjs` — runs the emitter, checks it against the committed `decision.json` and manifest entry, builds a pair pack in a temp directory, runs `verify_pair.py`, and prints its output.
+- `fixtures.mjs` — shared synthetic fixture builder used by both `prove.mjs` and the integration test: labelled synthetic execution receipt (fresh Ed25519 key, five-member attribution commitment), zambo_execution wrapper, and pair record. Never a real execution or real receipt.
 
 ## Decision record
 
