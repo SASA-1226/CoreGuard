@@ -6,12 +6,14 @@ on:
     paths:
       - 'packages/verifier-go/**'
       - 'examples/vaultfire-vf-cg-03/**'
+      - 'examples/vaultfire-model-a/**'
       - '.github/workflows/go-verifier.yml'
   push:
     branches: [main]
     paths:
       - 'packages/verifier-go/**'
       - 'examples/vaultfire-vf-cg-03/**'
+      - 'examples/vaultfire-model-a/**'
       - '.github/workflows/go-verifier.yml'
   workflow_dispatch:
 
@@ -44,3 +46,6 @@ jobs:
             --dir ../../examples/vaultfire-vf-cg-03 \
             --require-manifest-pin \
             --expected-manifest-sha256 sha256:b8ce64f130779550dca5e863e5efdc300464e494ca47ec6e8ce995cee3afcd0c
+      - name: Model A Go verifier fixture parity (synthetic, not independent verification)
+        working-directory: examples/vaultfire-model-a
+        run: go run verify.go --dir . --unpinned-synthetic

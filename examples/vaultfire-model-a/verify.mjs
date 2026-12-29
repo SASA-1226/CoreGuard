@@ -12,6 +12,7 @@ const EXPECTED_FILES = [
   "downstream_consumer.py",
   "jcs-vectors.json",
   "receiver-expectations.json",
+  "verify.go",
   "verify.mjs",
   "verify.py",
 ];
@@ -432,11 +433,11 @@ function parseArgs(argv) {
 }
 
 const LIMITATIONS = [
-  "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
+  "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python+Go verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
   "Independence: receiver expectations are a separate fixture file and can be held/loaded separately; both fixtures ship in one synthetic package, so genuine third-party external custody is NOT_PROVEN.",
   "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
   "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is BUILT (synthetic/local, receiver-held trustedIssuers); HSM/KMS, production key custody and external PKI are NOT_BUILT.",
-  "Go verifier for Model A: NOT_BUILT.",
+  "Go verifier for Model A: BUILT (synthetic/local, standalone verify.go); decisions match JS/Python on all 34 cases and 12 conformance vectors. Production/distributed guarantees remain NOT_BUILT.",
   "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ];
 

@@ -12,6 +12,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
 const DIR = path.join(ROOT, "examples", "vaultfire-model-a");
 const PY = process.platform === "win32" ? "python" : "python3";
+const HAS_GO = spawnSync("go", ["version"], { encoding: "utf8" }).status === 0;
 
 function manifestPin(dir) {
   const raw = fs.readFileSync(path.join(dir, "manifest.json"));
@@ -22,6 +23,9 @@ function runJs(dir, args = []) {
 }
 function runPy(dir, args = []) {
   return spawnSync(PY, [path.join(dir, "verify.py"), ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
+}
+function runGo(dir, args = []) {
+  return spawnSync("go", ["run", path.join(dir, "verify.go"), "--dir", dir, ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
 }
 function copyPackage() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cg-modela-"));
@@ -112,6 +116,51 @@ test("Model A (synthetic): JS and Python reports are byte-identical", () => {
     assert.equal(report.cases.length, 34);
     assert.equal(report.conformance.vectors.length, 12);
     assert.ok(report.cases.every((c) => c.ok === true));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): Go verifier parity on same pinned manifest (34 cases, 12 vectors)", { skip: !HAS_GO }, () => {
+  const pin = manifestPin(DIR);
+  const r = runGo(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+  assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(34 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, new RegExp(`Manifest SHA-256: ${pin}`));
+  for (const id of ["A01", "A02", "A03a", "A03b", "A05b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A09c", "A10", "A11", "A11b", "A12", "A13", "A13b", "A13c", "A13d", "A14"]) {
+    assert.match(r.stdout, new RegExp(`OK ${id} ->`));
+  }
+  assert.match(r.stdout, /A01 -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
+  assert.match(r.stdout, /A07b -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
+  assert.match(r.stdout, /A09c -> computed=HOLD\/RECEIPT_INVALID/);
+  assert.match(r.stdout, /A14 -> computed=HOLD\/CURRENCY_METADATA_MISMATCH/);
+  const noPin = runGo(DIR, []);
+  assert.notEqual(noPin.status, 0);
+  assert.match(noPin.stdout, /MANIFEST_PIN_REQUIRED/);
+});
+
+test("Model A (synthetic): Go report is byte-identical to JS/Python report", { skip: !HAS_GO }, () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const pin = manifestPin(dest);
+    const pinArgs = ["--expected-manifest-sha256", pin];
+    const rj = path.join(tmp, "report-js.json");
+    const rp = path.join(tmp, "report-py.json");
+    const rg = path.join(tmp, "report-go.json");
+    assert.equal(runJs(dest, [...pinArgs, "--report", rj]).status, 0);
+    const pr = runPy(dest, [...pinArgs, "--report", rp]);
+    assert.equal(pr.status, 0, (pr.stderr || "") + (pr.stdout || ""));
+    const gr = runGo(dest, [...pinArgs, "--report", rg]);
+    assert.equal(gr.status, 0, (gr.stderr || "") + (gr.stdout || ""));
+    const a = fs.readFileSync(rj);
+    const b = fs.readFileSync(rp);
+    const c = fs.readFileSync(rg);
+    assert.ok(a.equals(b), "JS/Python reports must be byte-identical");
+    assert.ok(a.equals(c), "JS/Go reports must be byte-identical");
+    const report = JSON.parse(c.toString("utf8"));
+    assert.equal(report.cases.length, 34);
+    assert.equal(report.conformance.vectors.length, 12);
+    assert.ok(report.cases.every((x) => x.ok === true));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

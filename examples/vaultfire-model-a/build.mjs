@@ -361,6 +361,7 @@ const manifestFiles = [
   "downstream_consumer.py",
   "jcs-vectors.json",
   "receiver-expectations.json",
+  "verify.go",
   "verify.mjs",
   "verify.py",
 ];
