@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import {
   createPolicySnapshot, signHoldDecision, verifyHoldDecision, evaluateHoldDecisions, actionHash, verifyPolicySnapshot,
-  signPolicySnapshotIssuer, verifyPolicySnapshotIssuer
+  signPolicySnapshotIssuer, verifyPolicySnapshotIssuer, digestObject
 } from "../../packages/hold-lifecycle/policy-authority.mjs";
 
 function kp() {
@@ -380,6 +380,81 @@ test("escalation quorum: votes cast before expiry but evaluated after expiry mus
   assert.ok(!out.events.some((e) => e.type === "RELEASE_OVER_OBJECTION"));
 });
 
+
+test("escalation quorum: approval signed before expiry but recorded after expiry holds (recording time decides)", () => {
+  const f = escalationFixture();
+  const owner = ownerRelease(f);
+  const backup = backupBlock(f);
+  // Both escalation approvals are signed before the 03:00:00Z window deadline.
+  const escRelease1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T02:59:00.000Z", expiresAt:"2026-12-26T04:00:00.000Z" });
+  const escRelease2 = f.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:"2026-12-26T02:59:30.000Z", expiresAt:"2026-12-26T04:00:00.000Z" });
+  // The system first records/evaluates them after expiry. Even two valid
+  // pre-expiry signatures cannot unlock the expired window.
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [owner, backup, escRelease1, escRelease2],
+    keyRegistry: f.keyRegistry,
+    now: "2026-12-26T03:00:01.000Z",
+  });
+  assert.equal(out.state, "EXPIRED");
+  assert.equal(out.decision, "HOLD");
+  assert.equal(out.code, "ESCALATION_WINDOW_EXPIRED");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.neverAllowed, true);
+  assert.equal(out.evidence.escalation.qualifiedReleaseActorIds.length, 2);
+  assert.ok(out.events.some((e) => e.type === "ESCALATION_EXPIRED"));
+  assert.ok(!out.events.some((e) => e.type === "RELEASE_OVER_OBJECTION"));
+});
+
+test("escalation quorum: modified action is a new hold/snapshot; original approvals cannot amend it", () => {
+  const original = escalationFixture({ holdId:"hold-esc-modified" });
+  const modifiedAction = { ...ESC_ACTION, amount:"2500.00" };
+  const modified = escalationFixture({ holdId:"hold-esc-modified", action: modifiedAction });
+  assert.notEqual(original.snap.actionHash, modified.snap.actionHash);
+  assert.notEqual(original.snap.snapshotDigest, modified.snap.snapshotDigest);
+
+  const oldRelease = ownerRelease(original);
+  const oldBlock = backupBlock(original);
+  const oldEsc1 = original.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:10:00.000Z", expiresAt:ESC_DECISION_EXPIRES });
+  const oldEsc2 = original.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:"2026-12-26T00:15:00.000Z", expiresAt:ESC_DECISION_EXPIRES });
+  // Also sign escalation approvals against the new snapshot digest but the
+  // old actionHash, to prove the actionHash binding is enforced directly.
+  const newSnapshotOldAction1 = modified.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:16:00.000Z", expiresAt:ESC_DECISION_EXPIRES, targetActionHash:original.snap.actionHash });
+  const newSnapshotOldAction2 = modified.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:"2026-12-26T00:17:00.000Z", expiresAt:ESC_DECISION_EXPIRES, targetActionHash:original.snap.actionHash });
+
+  const out = evaluateHoldDecisions({
+    policySnapshot: modified.snap,
+    decisions: [ownerRelease(modified), backupBlock(modified), oldRelease, oldBlock, oldEsc1, oldEsc2, newSnapshotOldAction1, newSnapshotOldAction2],
+    keyRegistry: modified.keyRegistry,
+    now: "2026-12-26T00:20:00.000Z",
+  });
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.code, "ESCALATION_PENDING");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.evidence.escalation.releases.length, 0);
+  assert.equal(out.rejected.filter((r) => r.code === "POLICY_SNAPSHOT_MISMATCH").length, 4);
+  assert.equal(out.rejected.filter((r) => r.code === "ACTION_HASH_MISMATCH").length, 2);
+});
+
+test("escalation snapshot: duplicate escalation signing keys rejected even when snapshot digest is recomputed", () => {
+  const f = escalationFixture();
+  const crafted = JSON.parse(JSON.stringify(f.snap));
+  crafted.policy.escalationQuorum.members[1].keyId = crafted.policy.escalationQuorum.members[0].keyId;
+  const { snapshotDigest: _digest, issuer: _issuer, ...body } = crafted;
+  crafted.snapshotDigest = digestObject(body);
+  const check = verifyPolicySnapshot(crafted);
+  assert.equal(check.ok, false);
+  assert.equal(check.code, "ESCALATION_NOT_INDEPENDENT");
+  const out = evaluateHoldDecisions({
+    policySnapshot: crafted,
+    decisions: [ownerRelease(f), backupBlock(f)],
+    keyRegistry: f.keyRegistry,
+    now: "2026-12-26T00:20:00.000Z",
+  });
+  assert.equal(out.ok, false);
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.releaseAuthorized, false);
+});
 
 test("policy snapshot issuer signature: signed snapshot verifies; tamper/missing/wrong-key fails", () => {
   const issuer = kp();

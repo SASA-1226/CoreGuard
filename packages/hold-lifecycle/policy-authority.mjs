@@ -256,6 +256,7 @@ export function verifyPolicySnapshot(policySnapshot) {
       return { ok: false, code: "INVALID_ESCALATION_POLICY" };
     }
     const actors = new Set();
+    const keys = new Set();
     for (const member of eq.members) {
       if (!isObj(member) || !isStr(member.actorId) || (member.keyId !== null && member.keyId !== undefined && !isStr(member.keyId))) {
         return { ok: false, code: "INVALID_ESCALATION_POLICY" };
@@ -264,8 +265,12 @@ export function verifyPolicySnapshot(policySnapshot) {
       if (member.actorId === original.ownerId || member.actorId === original.backupOwnerId) {
         return { ok: false, code: "ESCALATION_NOT_INDEPENDENT" };
       }
-      if (member.keyId && (member.keyId === original.ownerKeyId || member.keyId === original.backupKeyId)) {
-        return { ok: false, code: "ESCALATION_NOT_INDEPENDENT" };
+      if (member.keyId) {
+        if (keys.has(member.keyId)) return { ok: false, code: "ESCALATION_NOT_INDEPENDENT" };
+        if (member.keyId === original.ownerKeyId || member.keyId === original.backupKeyId) {
+          return { ok: false, code: "ESCALATION_NOT_INDEPENDENT" };
+        }
+        keys.add(member.keyId);
       }
       actors.add(member.actorId);
     }
@@ -386,6 +391,8 @@ function evaluateConflictEscalation({
     escalation: escalationEvidence,
   };
 
+  // Fail closed on the first trusted recording/evaluation time. A signature
+  // issued before the deadline cannot be recorded or counted after it.
   if (nowMs >= deadlineMs) {
     events.push(event("ESCALATION_EXPIRED", {
       at: now,
