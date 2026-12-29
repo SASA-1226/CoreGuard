@@ -9,8 +9,8 @@
   "trustAnchor": "External manifest SHA-256 pin supplied out-of-package (e.g. the commit reference or the reviewer message). A pin computed from this same directory is self-referential and is NOT independent verification.",
   "files": {
     "README.md": {
-      "sha256": "sha256:284341069dde922be814232296e4b3adb4928883c8a40dcef00978a6d9ec0a99",
-      "bytes": 6295
+      "sha256": "sha256:2e18f952af4c14fa448e315029ac6a91a1fc726b01b8f5feff0636e2f788993d",
+      "bytes": 6563
     },
     "decision.json": {
       "sha256": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
@@ -21,8 +21,8 @@
       "bytes": 5251
     },
     "verify_pair.py": {
-      "sha256": "sha256:b68668ea520cbf436d01b0d9988f2be2d920818325ccd8c6d7b0874eeb5cd3e8",
-      "bytes": 16575
+      "sha256": "sha256:106497d39a259d5f74871c508693208f8f12cfc3cb0be710438d8d12e0710bc9",
+      "bytes": 17346
     }
   }
 }

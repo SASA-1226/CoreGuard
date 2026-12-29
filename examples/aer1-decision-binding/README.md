@@ -50,7 +50,7 @@ Usage (run the pair pack with the decision record):
 python3 examples/aer1-decision-binding/verify_pair.py <pack_dir> --expected-manifest-sha256 <sha256:...>
 ```
 
-`<pack_dir>` contains `decision.json`, `manifest.json`, `zambo_execution.json` and `pair.json`. The pin is required: without it the verifier prints `FAIL manifest -> MANIFEST_PIN_REQUIRED` and exits 1. A wrong pin exits 1 with `MANIFEST_PIN_MISMATCH`.
+`<pack_dir>` contains `decision.json`, `manifest.json`, `zambo_execution.json` and `pair.json`. The pin is required: without it the verifier prints `FAIL manifest -> MANIFEST_PIN_REQUIRED` and exits 1. A wrong pin exits 1 with `MANIFEST_PIN_MISMATCH`. `--unpinned-synthetic` is a labelled local demo only: it skips the pin comparison, keeps every other check, prints `[DEMO] UNPINNED SYNTHETIC`, and its final line says `UNPINNED SYNTHETIC DEMO — manifest pin not checked; not verification`. Do not use it for review.
 
 Four changes on top of the nine original checks:
 

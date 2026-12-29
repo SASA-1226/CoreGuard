@@ -249,6 +249,14 @@ test("verify_pair.py fails closed without the external pin and on a wrong pin, m
   assert.notEqual(wrongPin.status, 0);
   assert.match(wrongPin.stdout, /FAIL manifest -> MANIFEST_PIN_MISMATCH/);
 
+  // --unpinned-synthetic is a labelled local demo only; it never prints plain PAIR VERIFIED.
+  const demo = runVerify(dir, ["--unpinned-synthetic"]);
+  assert.equal(demo.status, 0, demo.stdout + "\n" + demo.stderr);
+  assert.match(demo.stdout, /\[DEMO\] UNPINNED SYNTHETIC: --expected-manifest-sha256 omitted; the manifest pin is NOT checked/);
+  assert.match(demo.stdout, /\[PASS\] decision\.json matches its manifest entry/);
+  assert.match(demo.stdout, /OVERALL: PAIR VERIFIED \(UNPINNED SYNTHETIC DEMO — manifest pin not checked; not verification\)/);
+  assert.equal(/OVERALL: PAIR VERIFIED \(decision and execution receipt/.test(demo.stdout), false);
+
   const selfDir = tmpDir("cg-aer1-self-");
   fs.copyFileSync(path.join(DIR, "decision.json"), path.join(selfDir, "decision.json"));
   const selfManifest = packManifest(fs.readFileSync(path.join(DIR, "decision.json")), {

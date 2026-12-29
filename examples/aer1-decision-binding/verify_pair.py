@@ -16,6 +16,9 @@ Based on Brennan Zambo's verify_pair.py (poc pack v2, nine checks). Milestone 1 
      sections 4 and 5.1. Reported beside the pair verdict; it does not change the verdict.
 
 Run:  python3 verify_pair.py <pack_dir> --expected-manifest-sha256 <sha256:...> [--manifest <path>]
+The pin is required and the verifier fails closed without it. --unpinned-synthetic is a
+labelled local demo only: it skips the pin comparison, keeps every other check, and
+never prints a plain PAIR VERIFIED.
 Stdlib only. No account, no network, no key.
 """
 import base64
@@ -168,7 +171,7 @@ def check_maker_attribution(zreceipt):
 
 
 def parse_args(argv):
-    out = {"pack": None, "pin": None, "manifest": None}
+    out = {"pack": None, "pin": None, "manifest": None, "demo": False}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -181,6 +184,9 @@ def parse_args(argv):
         elif a == "--manifest":
             out["manifest"] = argv[i + 1] if i + 1 < len(argv) else None
             i += 2
+        elif a == "--unpinned-synthetic":
+            out["demo"] = True
+            i += 1
         elif not a.startswith("--") and out["pack"] is None:
             out["pack"] = a
             i += 1
@@ -201,10 +207,15 @@ def main():
         print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}")
 
     # --- External manifest pin and decision entry (Milestone 1 additions) ----------
+    pinned = True
     if not args["pin"] or not args["pin"].startswith("sha256:") or len(args["pin"]) != 7 + 64:
-        print("FAIL manifest -> MANIFEST_PIN_REQUIRED supply --expected-manifest-sha256 <sha256:...>")
-        print("OVERALL: PAIR FAILED")
-        return 1
+        if args["pin"] is None and args["demo"]:
+            pinned = False
+            print("[DEMO] UNPINNED SYNTHETIC: --expected-manifest-sha256 omitted; the manifest pin is NOT checked. Local demo only, not verification.")
+        else:
+            print("FAIL manifest -> MANIFEST_PIN_REQUIRED supply --expected-manifest-sha256 <sha256:...>")
+            print("OVERALL: PAIR FAILED")
+            return 1
     manifest_path = pathlib.Path(args["manifest"]) if args["manifest"] else pack / "manifest.json"
     try:
         manifest_bytes = manifest_path.read_bytes()
@@ -213,11 +224,12 @@ def main():
         print("OVERALL: PAIR FAILED")
         return 1
     actual_pin = digest(manifest_bytes)
-    if actual_pin != args["pin"]:
+    if pinned and actual_pin != args["pin"]:
         print(f"FAIL manifest -> MANIFEST_PIN_MISMATCH expected {args['pin']} actual {actual_pin}")
         print("OVERALL: PAIR FAILED")
         return 1
-    print(f"[PASS] manifest pin matches manifest.json bytes: {actual_pin}")
+    if pinned:
+        print(f"[PASS] manifest pin matches manifest.json bytes: {actual_pin}")
     try:
         manifest = json.loads(manifest_bytes)
         files = manifest["files"]
@@ -359,7 +371,10 @@ def main():
     print("- created_at values are checked for form only, not for truth.")
     print()
     if all(results):
-        print("OVERALL: PAIR VERIFIED (decision and execution receipt check together as one chain)")
+        if pinned:
+            print("OVERALL: PAIR VERIFIED (decision and execution receipt check together as one chain)")
+        else:
+            print("OVERALL: PAIR VERIFIED (UNPINNED SYNTHETIC DEMO — manifest pin not checked; not verification)")
         return 0
     print("OVERALL: PAIR FAILED")
     return 1
