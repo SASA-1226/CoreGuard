@@ -68,4 +68,6 @@ node --test test/integrations/aer1-decision-binding.test.mjs
 
 ## Boundary
 
+Synthetic fixture IDs are reserved and clearly synthetic: receipt `5a17e71c-0000-4000-8000-000000000001`, pair `5a17e71c-0000-4000-8000-000000000002` (exported as `SYNTHETIC_RECEIPT_ID` and `SYNTHETIC_PAIR_ID` from `fixtures.mjs`). They never reuse a real Zambo receipt or pair ID.
+
 Model A v0.7 (`examples/vaultfire-model-a`) is an evidence bundle, not a decision/execution pair pack: it has no `decision.json`, `zambo_execution.json` or `pair.json`. `verify_pair.py` fails closed on the Model A folder (`DECISION_NOT_IN_MANIFEST`); it never fakes a pass there. Not claimed: production authorization service, trusted time, expiry, replay consumption, issuer signature, production key custody, independent audit, payment authority.

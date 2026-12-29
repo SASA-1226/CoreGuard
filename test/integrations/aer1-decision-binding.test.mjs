@@ -11,6 +11,8 @@ import { spawnSync } from "node:child_process";
 import { canonicalJson, sha256 } from "../../examples/aer1-decision-binding/emit.mjs";
 import {
   RESULT_TEXT,
+  SYNTHETIC_PAIR_ID,
+  SYNTHETIC_RECEIPT_ID,
   pairRecord,
   syntheticReceipt,
   syntheticZamboExecution,
@@ -188,6 +190,13 @@ test("verify_pair.py verifies a synthetic pair pack pinned to the committed deci
   assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 12);
   assert.equal(/^\[FAIL\]/m.test(run.stdout), false);
   assert.match(run.stdout, /OVERALL: PAIR VERIFIED/);
+  // Synthetic fixtures use reserved, clearly synthetic UUIDs, never a real receipt/pair ID.
+  const zexec = JSON.parse(fs.readFileSync(path.join(dir, "zambo_execution.json"), "utf8"));
+  const pair = JSON.parse(fs.readFileSync(path.join(dir, "pair.json"), "utf8"));
+  assert.equal(zexec.receipt.id, SYNTHETIC_RECEIPT_ID);
+  assert.equal(pair.id, SYNTHETIC_PAIR_ID);
+  assert.equal(SYNTHETIC_RECEIPT_ID, "5a17e71c-0000-4000-8000-000000000001");
+  assert.equal(SYNTHETIC_PAIR_ID, "5a17e71c-0000-4000-8000-000000000002");
 });
 
 test("tampering decision.json breaks the manifest entry before any business check", () => {

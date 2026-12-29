@@ -5,6 +5,9 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { canonicalJson, sha256 } from "./emit.mjs";
 
 export const RESULT_TEXT = "BTC-USD spot price 91234.50 (synthetic fixture)";
+// Reserved IDs for synthetic fixtures only; never a real Zambo receipt or pair ID.
+export const SYNTHETIC_RECEIPT_ID = "5a17e71c-0000-4000-8000-000000000001";
+export const SYNTHETIC_PAIR_ID = "5a17e71c-0000-4000-8000-000000000002";
 export const SYNTHETIC_PROVENANCE_CLASS = "SYNTHETIC_TEST_FIXTURE";
 export const DEMO_PROVENANCE_CLASS = "DEMO_PAIR_OVER_PROVIDED_RECEIPT";
 const TOOL_VERSION = "0.0.0-synthetic";
@@ -36,7 +39,7 @@ export function syntheticReceipt(
   const canonicalBytes = Buffer.from(canonicalJson(execPayload), "utf8");
   const outputHash = sha256(canonicalBytes);
   const receipt = {
-    id: "a2537218-781c-4422-900e-daf772c7a21a",
+    id: SYNTHETIC_RECEIPT_ID,
     canonical_bytes: canonicalBytes.toString("base64"),
     canonical_byte_length: canonicalBytes.length,
     output_hash: outputHash,
@@ -109,7 +112,7 @@ export function pairRecord({
   const payloadBytes = Buffer.from(canonicalJson(payload), "utf8");
   const meta = {
     created_at: "2026-12-29T00:00:01Z",
-    id: "3c0c1b6a-5e2d-4f0a-9d10-aa11bb22cc33",
+    id: SYNTHETIC_PAIR_ID,
     provenance_class: provenanceClass,
     tool: PAIR_TOOL,
   };
