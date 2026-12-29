@@ -166,6 +166,12 @@ test("Model A (synthetic): Go report is byte-identical to JS/Python report", { s
   }
 });
 
+test("Model A (synthetic): focused Go tests pass (pins, strict parser, tampered expectations, replay store)", { skip: !HAS_GO }, () => {
+  const r = spawnSync("go", ["test", "./internal/modelatest"], { cwd: path.join(ROOT, "packages", "verifier-go"), encoding: "utf8", timeout: 120000 });
+  assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
+  assert.match(r.stdout || "", /ok\s+github\.com\/coreguard-global\/coreguard\/packages\/verifier-go\/internal\/modelatest/);
+});
+
 test("Model A (synthetic): duplicate JSON keys rejected by strict parser (JS and Python)", () => {
   const { tmp, dest } = copyPackage();
   try {
