@@ -87,6 +87,8 @@ Four changes on top of the nine original checks:
 
 ## Try on Model A v0.7 (boundary)
 
+Synthetic fixture IDs are reserved and clearly synthetic: receipt `5a17e71c-0000-4000-8000-000000000001`, pair `5a17e71c-0000-4000-8000-000000000002`. They never reuse a real Zambo receipt or pair ID.
+
 Model A v0.7 (`examples/vaultfire-model-a`, pin `sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff`) is an evidence bundle (`bundle.json`, `receiver-expectations.json`, manifest, verifiers), not a decision/execution pair pack: it has no `decision.json`, `zambo_execution.json` or `pair.json`. So `verify_pair.py` does not verify Model A v0.7, and it says so instead of passing:
 
 ```text

@@ -51,7 +51,7 @@ function syntheticReceipt(decision, resultText) {
   const canonicalBytes = Buffer.from(canonicalJson(execPayload), "utf8");
   const outputHash = sha256(canonicalBytes);
   const receipt = {
-    id: "a2537218-781c-4422-900e-daf772c7a21a",
+    id: "5a17e71c-0000-4000-8000-000000000001",
     canonical_bytes: canonicalBytes.toString("base64"),
     canonical_byte_length: canonicalBytes.length,
     output_hash: outputHash,
@@ -97,7 +97,7 @@ function pairRecord({ decision, decisionHash, receipt, resultText, provenanceCla
   const payloadBytes = Buffer.from(canonicalJson(payload), "utf8");
   const meta = {
     created_at: "2026-12-29T00:00:01Z",
-    id: "3c0c1b6a-5e2d-4f0a-9d10-aa11bb22cc33",
+    id: "5a17e71c-0000-4000-8000-000000000002",
     provenance_class: provenanceClass,
     tool: "bind_authorization_decision_to_execution_receipt",
   };

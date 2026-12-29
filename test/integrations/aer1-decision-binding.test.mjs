@@ -78,7 +78,7 @@ function makeReceipt({ decision, execArgs, resultText, tamperSignature = false, 
   const canonicalBytes = Buffer.from(canonicalJson(execPayload), "utf8");
   const outputHash = sha256(canonicalBytes);
   const receipt = {
-    id: "a2537218-781c-4422-900e-daf772c7a21a",
+    id: "5a17e71c-0000-4000-8000-000000000001",
     canonical_bytes: canonicalBytes.toString("base64"),
     canonical_byte_length: canonicalBytes.length,
     output_hash: outputHash,
@@ -126,7 +126,7 @@ function makePair({ decisionBytes, decision, receipt }) {
   const pb = Buffer.from(canonicalJson(payload), "utf8");
   const meta = {
     created_at: "2026-12-29T00:00:01Z",
-    id: "3c0c1b6a-5e2d-4f0a-9d10-aa11bb22cc33",
+    id: "5a17e71c-0000-4000-8000-000000000002",
     provenance_class: "SYNTHETIC_TEST_FIXTURE",
     tool: "bind_authorization_decision_to_execution_receipt",
   };
@@ -298,6 +298,11 @@ test("verify_pair.py verifies a synthetic pair pack pinned to the committed deci
   assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 12);
   assert.equal(/^\[FAIL\]/m.test(run.stdout), false);
   assert.match(run.stdout, /OVERALL: PAIR VERIFIED/);
+  // Synthetic fixtures use reserved, clearly synthetic UUIDs, never a real receipt/pair ID.
+  const zexec = JSON.parse(fs.readFileSync(path.join(dir, "zambo_execution.json"), "utf8"));
+  const pair = JSON.parse(fs.readFileSync(path.join(dir, "pair.json"), "utf8"));
+  assert.equal(zexec.receipt.id, "5a17e71c-0000-4000-8000-000000000001");
+  assert.equal(pair.id, "5a17e71c-0000-4000-8000-000000000002");
 });
 
 test("tampering decision.json breaks the manifest entry before any business check", () => {
