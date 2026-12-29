@@ -85,6 +85,19 @@ Four changes on top of the nine original checks:
 3. **Full coverage.** The pair's committed `inputs.tool_call` must equal the decision `tool_call` (name and all arguments). The execution tool name must match. Every argument the decision names must equal the value in the execution receipt request (`provenance.request`). Extra execution routing fields (for example a hosted receipt's `upstream_url`) are listed in the check detail as not authorized by the decision; they do not broaden it.
 4. **Maker attribution (separate result).** Ed25519 signature over the 32-octet digest of the five-member commitment in `draft-zambo-aer1-attribution-profile-01` §4–§5.1 (`profile`, `receipt_id`, `output_hash`, `caller_scope`, `key_thumbprint`), with the RFC 7638 key thumbprint recomputed from the carried JWK. Printed as `[PASS]`, `[FAIL]` or `[NOT CHECKED]` beside the pair verdict; it does not repair or stain the pair verdict. Ed25519 verification is implemented in pure Python (RFC 8032), no dependency.
 
+## Try on Model A v0.7 (boundary)
+
+Model A v0.7 (`examples/vaultfire-model-a`, pin `sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff`) is an evidence bundle (`bundle.json`, `receiver-expectations.json`, manifest, verifiers), not a decision/execution pair pack: it has no `decision.json`, `zambo_execution.json` or `pair.json`. So `verify_pair.py` does not verify Model A v0.7, and it says so instead of passing:
+
+```text
+python3 examples/aer1-decision-binding/verify_pair.py examples/vaultfire-model-a --expected-manifest-sha256 sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff
+[PASS] manifest pin matches manifest.json bytes: sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff
+FAIL manifest -> DECISION_NOT_IN_MANIFEST decision.json has no manifest entry
+OVERALL: PAIR FAILED
+```
+
+Without the pin it stops earlier with `MANIFEST_PIN_REQUIRED`. Model A itself still verifies with its own verifier and the same pin: `node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff` prints `VAULTFIRE-MODEL-A: OK (34 cases, 12 conformance vectors, decision computed independently)`. The test `test/integrations/aer1-decision-binding.test.mjs` pins both outcomes; `verify_pair.py` never fakes a pass on the Model A folder.
+
 ## Rebuild and test
 
 ```text

@@ -414,6 +414,31 @@ test("prove.mjs emits the decision, pins it, and verify_pair.py verifies the syn
   assert.match(run.stdout, /PROVE: OK — emitter output is pinned and verify_pair\.py exited 0/);
 });
 
+test("Model A v0.7 package: its own verifier passes 34 cases with the pin, and verify_pair.py fails closed because Model A is not a pair pack", () => {
+  const pin = "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff";
+  const modelADir = path.join(ROOT, "examples", "vaultfire-model-a");
+  assert.equal(sha256(fs.readFileSync(path.join(modelADir, "manifest.json"))), pin);
+
+  const modelA = spawnSync(process.execPath, [path.join(modelADir, "verify.mjs"), "--expected-manifest-sha256", pin], {
+    cwd: ROOT, encoding: "utf8",
+  });
+  assert.equal(modelA.status, 0, modelA.stdout + "\n" + modelA.stderr);
+  assert.match(modelA.stdout, /VAULTFIRE-MODEL-A: OK \(34 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.ok(modelA.stdout.includes(`Manifest SHA-256: ${pin}`));
+
+  // Model A ships bundle.json + verifiers, not decision.json/zambo_execution.json/pair.json.
+  const noPin = runVerify(modelADir, []);
+  assert.notEqual(noPin.status, 0);
+  assert.match(noPin.stdout, /FAIL manifest -> MANIFEST_PIN_REQUIRED/);
+
+  const withPin = runVerify(modelADir, ["--expected-manifest-sha256", pin]);
+  assert.notEqual(withPin.status, 0);
+  assert.ok(withPin.stdout.includes(`[PASS] manifest pin matches manifest.json bytes: ${pin}`));
+  assert.match(withPin.stdout, /FAIL manifest -> DECISION_NOT_IN_MANIFEST decision\.json has no manifest entry/);
+  assert.match(withPin.stdout, /OVERALL: PAIR FAILED/);
+  assert.equal(/OVERALL: PAIR VERIFIED/.test(withPin.stdout), false);
+});
+
 test("maker attribution is a separate result: bad or missing attribution does not change the pair verdict", () => {
   const badSig = buildPack({ usePackageManifest: true, receiptOptions: { tamperSignature: true } });
   const badRun = runVerify(badSig.dir, ["--expected-manifest-sha256", badSig.pin]);
