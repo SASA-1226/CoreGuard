@@ -6,7 +6,9 @@ This package implements the Milestone 1 interface agreed with Brennan Zambo (AER
 
 - `decision.json` — the CoreGuard authorization decision record, emitted as canonical bytes.
 - `manifest.json` — lists every file in this package with its raw-byte SHA-256 and byte length; it does not list itself. Its SHA-256 is the external pin.
-- `emit.mjs` — the emitter. Reads the fixed synthetic request, writes `decision.json`, then writes `manifest.json`, and prints the decision `output_hash` and the manifest pin.
+- `emit.mjs` — the emitter. Reads the fixed synthetic request (or overrides from `cases.json`), writes `decision.json`, then writes `manifest.json`, and prints the decision `output_hash` and the manifest pin.
+- `cases.json` + `cases.mjs` — 34-case emitter conformance fixture and runner (26 valid emissions, 8 rejections).
+- `prove.mjs` — end-to-end proof: runs the emitter, builds a pinned pair pack in a temp directory, runs `verify_pair.py`, and shows its output.
 - `verify_pair.py` — pinned pair verifier, based on Brennan Zambo's `verify_pair.py` (poc pack v2, nine checks) plus the four Milestone 1 changes below. Standard library only.
 
 ## Decision record
@@ -29,11 +31,12 @@ This package implements the Milestone 1 interface agreed with Brennan Zambo (AER
 - The file on disk is the canonical JSON bytes, no trailing newline. `output_hash` is not stored inside the record; it is `sha256:` + SHA-256 of the file bytes. The pair record and the manifest carry it.
 - `created_at` is a fixed synthetic clock (`2026-12-29T00:00:00Z`) for deterministic output; `--created-at <rfc3339>` overrides it. It is not a trusted time.
 - `tool_call.arguments` is bound for the full call. Coverage compares the whole canonical `tool_call`, not one symbol.
+- `emit.mjs` exports `DEFAULT_REQUEST`, `buildDecision(request)`, `decide(request)`, `canonicalJson`, `sha256`, `DecisionError`. A request may override `id` (lowercase UUID), `issuer`, `created_at` (real RFC 3339 UTC timestamp ending in `Z`), `subject` (`agent:<id>`), `policy`, `scope`, `tool_call` (`{name, arguments}` with no other keys), and `verdict` (`allow` or `hold`). Rejections use named codes: `INVALID_ID`, `INVALID_ISSUER`, `INVALID_CREATED_AT`, `INVALID_SUBJECT`, `INVALID_POLICY`, `INVALID_SCOPE`, `INVALID_TOOL_CALL`, `INVALID_VERDICT`, `UNSAFE_INTEGER`, `NON_INTEGER_NUMBER`, `UNPAIRED_SURROGATE`, `UNSUPPORTED_TYPE`.
 
 ## Canonical bytes
 
 - RFC 8785 (JCS) for the subset this record uses: strings, booleans, null, arrays, objects, safe integers. Object keys sorted by UTF-16 code units, compact separators, UTF-8, no BOM, no trailing newline, no Unicode normalization; escaping per AER-1 §7.1.
-- Integers outside ±9007199254740991 and non-integer numbers are rejected (`emit.mjs` throws).
+- Integers outside ±9007199254740991, non-integer numbers, and unpaired surrogates are rejected (`emit.mjs` throws a `DecisionError`).
 - Because the file bytes are the canonical bytes, nobody re-serializes the record to check it: hash the bytes on disk.
 
 ## Manifest pin
@@ -41,6 +44,29 @@ This package implements the Milestone 1 interface agreed with Brennan Zambo (AER
 - `manifest.json` (`coreguard.aer1-decision-binding.manifest/1`) has a `files` map: file name → `{"sha256": "sha256:…", "bytes": N}` for every file in this directory except `manifest.json`.
 - The pin is `sha256:` + SHA-256 of `manifest.json` raw bytes, delivered out of band (the commit reference or the reviewer message). It is never computed by the verifier and trusted from the same folder.
 - One changed byte in `decision.json` breaks its manifest entry before any business check. Re-sealing the manifest changes the pin, so the old pin fails.
+
+## 34-case emitter conformance fixture
+
+`cases.json` (`coreguard.aer1-decision-binding.cases/1`) pins 34 cases in the Model A acceptance style:
+
+- **26 valid cases (C01–C26):** the default request plus string escaping (quotes, backslash, newline, tab, CR, U+0001, non-ASCII), UTF-16 key order for ASCII and non-ASCII keys, nested objects/arrays/null/booleans, max/min safe integers, `-0` → `0`, multiple and empty arguments, `hold` verdict, leap-day / fractional / epoch timestamps, alternate UUID and Unicode subject, long policy. Each valid case pins canonical byte length and `output_hash`.
+- **8 rejection cases (C27–C34):** unsafe integers (direct and nested), non-integer number, numeric-offset timestamp, impossible calendar date, unknown verdict, missing tool name. Each pins the `DecisionError` code.
+
+`cases.mjs` runs them all and prints `AER1-DECISION-EMITTER: OK (34 cases: 26 emitted, 8 rejected)`.
+
+## End-to-end proof
+
+```text
+node examples/aer1-decision-binding/prove.mjs
+node examples/aer1-decision-binding/prove.mjs --zambo-execution <path/to/zambo_execution.json>
+```
+
+`prove.mjs` runs the emitter, checks its bytes equal the committed `decision.json` and the committed manifest entry, copies `decision.json` + `manifest.json` into a temp pack directory, adds an execution receipt and a pair record, then runs `verify_pair.py` with the manifest pin and prints its full output and exit code.
+
+- Default: the receipt is a synthetic fixture generated in the temp directory with a fresh Ed25519 key (clearly labelled synthetic; not committed).
+- `--zambo-execution <path>`: pairs the emitted decision with a real receipt file read in place (for example Brennan's `zambo_execution.json`). The receipt is never copied into the repository; the pair record generated in the temp directory is synthetic and labelled `DEMO_PAIR_OVER_PROVIDED_RECEIPT`.
+
+A pass shows all nine pair checks, the manifest-entry check, maker attribution, and `OVERALL: PAIR VERIFIED` followed by `PROVE: OK — emitter output is pinned and verify_pair.py exited 0`.
 
 ## verify_pair.py — Milestone 1 changes
 
@@ -63,6 +89,8 @@ Four changes on top of the nine original checks:
 
 ```text
 node examples/aer1-decision-binding/emit.mjs
+node examples/aer1-decision-binding/cases.mjs
+node examples/aer1-decision-binding/prove.mjs
 node --test test/integrations/aer1-decision-binding.test.mjs
 ```
 
@@ -70,5 +98,5 @@ node --test test/integrations/aer1-decision-binding.test.mjs
 
 ## What this proves and what it does not
 
-- **Proved (synthetic/local):** a decision record emitted by the pipeline can be pinned by an external manifest hash, its bytes are its canonical bytes, and a pair record can bind it by `{id, output_hash}` to an execution receipt; edits to the decision, the pair, or the receipt are caught; the maker attestation is checked separately.
+- **Proved (synthetic/local):** a decision record emitted by the pipeline can be pinned by an external manifest hash, its bytes are its canonical bytes, 34 emitter conformance cases hold, and a pair record can bind the emitted decision by `{id, output_hash}` to an execution receipt; edits to the decision, the pair, or the receipt are caught; the maker attestation is checked separately.
 - **Not built / not claimed:** production authorization service, trusted time, expiry, replay consumption, issuer signature over the decision (`issuer_attestation` is reserved for step two), production key custody, independent security audit, any payment or financial authority. `verdict: allow` here is a review-eligibility decision for one read-only call, never payment authority.

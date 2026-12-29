@@ -14,6 +14,8 @@ const ROOT = process.cwd();
 const DIR = path.join(ROOT, "examples", "aer1-decision-binding");
 const EMIT = path.join(DIR, "emit.mjs");
 const VERIFY_PAIR = path.join(DIR, "verify_pair.py");
+const CASES_RUNNER = path.join(DIR, "cases.mjs");
+const PROVE = path.join(DIR, "prove.mjs");
 const PYTHON = process.env.PYTHON || "python3";
 const DECISION_ID = "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40";
 const RESULT_TEXT = "BTC-USD spot price 91234.50 (synthetic fixture)";
@@ -380,6 +382,36 @@ test("coverage compares the full canonical tool_call and every decision argument
   assert.equal(extraRun.status, 0, extraRun.stdout + "\n" + extraRun.stderr);
   assert.match(extraRun.stdout, /\[PASS\] decision covers this exact execution/);
   assert.match(extraRun.stdout, /extra execution fields not authorized by the decision: \['upstream_url'\]/);
+});
+
+test("34-case emitter conformance fixture passes and pins the committed default decision", () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(DIR, "cases.json"), "utf8"));
+  assert.equal(fixture.schema, "coreguard.aer1-decision-binding.cases/1");
+  assert.equal(fixture.cases.length, 34);
+  assert.equal(fixture.cases.filter((c) => c.expect.ok).length, 26);
+  assert.equal(fixture.cases.filter((c) => !c.expect.ok).length, 8);
+  const committed = committedDecision();
+  assert.deepEqual(fixture.cases[0].request, {});
+  assert.equal(fixture.cases[0].expect.bytes, committed.bytes.length);
+  assert.equal(fixture.cases[0].expect.output_hash, sha256(committed.bytes));
+
+  const run = spawnSync(process.execPath, [CASES_RUNNER], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + "\n" + run.stderr);
+  assert.equal((run.stdout.match(/^OK C\d\d /gm) || []).length, 34);
+  assert.match(run.stdout, /AER1-DECISION-EMITTER: OK \(34 cases: 26 emitted, 8 rejected\)/);
+});
+
+test("prove.mjs emits the decision, pins it, and verify_pair.py verifies the synthetic pair pack", () => {
+  const run = spawnSync(process.execPath, [PROVE], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + "\n" + run.stderr);
+  assert.match(run.stdout, /emitter decision\.json: 420 bytes, output_hash sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec/);
+  assert.match(run.stdout, /\[PASS\] manifest pin matches manifest\.json bytes/);
+  assert.match(run.stdout, /\[PASS\] decision\.json matches its manifest entry/);
+  assert.match(run.stdout, /\[PASS\] decision covers this exact execution \(full tool_call\)/);
+  assert.match(run.stdout, /\[PASS\] maker attribution/);
+  assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 12);
+  assert.match(run.stdout, /OVERALL: PAIR VERIFIED \(decision and execution receipt check together as one chain\)/);
+  assert.match(run.stdout, /PROVE: OK — emitter output is pinned and verify_pair\.py exited 0/);
 });
 
 test("maker attribution is a separate result: bad or missing attribution does not change the pair verdict", () => {
