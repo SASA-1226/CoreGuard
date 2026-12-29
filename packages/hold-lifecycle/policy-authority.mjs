@@ -180,6 +180,13 @@ export function createPolicySnapshot({
     policy.escalationQuorum ?? policy.escalation ?? null,
     { policy: { ...policy, quorum }, createdAt, originalAuthority }
   );
+  const policyExpiresAt = policy.expiresAt ?? null;
+  if (policyExpiresAt !== null && !iso(policyExpiresAt)) {
+    throw new TypeError("policy.expiresAt must be an ISO instant or null");
+  }
+  if (policyExpiresAt !== null && Date.parse(policyExpiresAt) <= Date.parse(createdAt)) {
+    throw new TypeError("policy.expiresAt must be after snapshot createdAt");
+  }
   const normalized = {
     version: HOLD_POLICY_VERSION,
     holdId,
@@ -192,7 +199,7 @@ export function createPolicySnapshot({
       disagreementRule: policy.disagreementRule || "HOLD_ON_CONFLICT",
       allowRoles: Array.isArray(policy.allowRoles) && policy.allowRoles.length ? policy.allowRoles : ["OWNER", "BACKUP"],
       escalationRoles: Array.isArray(policy.escalationRoles) ? policy.escalationRoles : ["ESCALATION"],
-      expiresAt: policy.expiresAt ?? null,
+      expiresAt: policyExpiresAt,
       originalAuthority,
       escalationQuorum,
     },
@@ -238,6 +245,11 @@ export function verifyPolicySnapshot(policySnapshot) {
     !Array.isArray(policy.escalationRoles)
   ) {
     return { ok: false, code: "INVALID_POLICY_SNAPSHOT" };
+  }
+  if (policy.expiresAt !== null && policy.expiresAt !== undefined) {
+    if (!iso(policy.expiresAt) || Date.parse(policy.expiresAt) <= Date.parse(policySnapshot.createdAt)) {
+      return { ok: false, code: "INVALID_POLICY_SNAPSHOT" };
+    }
   }
   if (policy.escalationQuorum !== null && policy.escalationQuorum !== undefined) {
     const eq = policy.escalationQuorum;
@@ -501,6 +513,23 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
     }
   }
 
+  const policyExpiresMs = policySnapshot.policy.expiresAt ? Date.parse(policySnapshot.policy.expiresAt) : null;
+  const nowMs = Date.parse(now);
+  if (policyExpiresMs !== null && nowMs >= policyExpiresMs) {
+    return {
+      ok: true,
+      state: "EXPIRED",
+      decision: "HOLD",
+      code: "POLICY_EXPIRED",
+      releaseAuthorized: false,
+      neverAllowed: true,
+      acceptedCount: 0,
+      rejected: [],
+      events: [],
+      evidence: { releases: [], blocks: [], escalations: [] },
+    };
+  }
+
   const events = [];
   const accepted = [];
   const rejected = [];
@@ -535,7 +564,10 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
         rejected.push({ code:"ORIGINAL_AUTHORITY_ACTOR_MISMATCH", actorId:d.actorId, role:d.role }); continue;
       }
     }
-    const regKey = keyRegistry[`${d.role}:${d.actorId}:${d.keyId}`] || keyRegistry[`${d.actorId}:${d.keyId}`];
+    if (policyExpiresMs !== null && Date.parse(d.issuedAt) >= policyExpiresMs) {
+      rejected.push({ code:"DECISION_AFTER_POLICY_EXPIRY", actorId:d.actorId, decisionDigest:d.decisionDigest }); continue;
+    }
+    const regKey = keyRegistry[`${d.role}:${d.actorId}:${d.keyId}`];
     if (!regKey || regKey.status !== "ACTIVE") { rejected.push({ code: regKey ? "HOLD_KEY_REVOKED" : "UNKNOWN_KEY", actorId:d.actorId, keyId:d.keyId }); continue; }
     const v = verifyHoldDecision(d, { publicKeyPem: regKey.publicKeyPem, now });
     if (!v.ok) { rejected.push({ code:v.code, actorId:d.actorId, keyId:d.keyId }); continue; }
@@ -593,8 +625,10 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
   const reqs = Array.isArray(quorum.required) ? quorum.required : [{role:"OWNER",count:1}];
   let quorumMet = true;
   for (const req of reqs) {
-    const count = releases.filter((d) => d.role === req.role).length;
-    if (count < (req.count || 1)) quorumMet = false;
+    // Count distinct voters per role so duplicate or replayed decisions from
+    // one actor cannot satisfy a multi-seat threshold.
+    const voters = new Set(releases.filter((d) => d.role === req.role).map((d) => d.actorId));
+    if (voters.size < (req.count || 1)) quorumMet = false;
   }
 
   if (releases.length > 0 && quorumMet && blocks.length === 0) {

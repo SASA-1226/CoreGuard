@@ -510,3 +510,46 @@ test("evaluateHoldDecisions: requirePolicyIssuerSignature enforces independent i
   assert.equal(bad.code, "INVALID_POLICY_ISSUER_SIGNATURE");
   assert.equal(bad.releaseAuthorized, false);
 });
+
+test("quorum counts distinct actors: duplicate/replayed owner releases cannot fill two seats", () => {
+  const owner = kp();
+  const snap = createPolicySnapshot({ holdId:"hold-dup-quorum", action:{x:3}, createdAt:now, policy:{ quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:2}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER"] } });
+  const releaseA = signHoldDecision({ holdId:"hold-dup-quorum", actionHash:snap.actionHash, policySnapshotDigest:snap.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem:owner.privateKeyPem, decision:"RELEASE", reason:"first", issuedAt:now, expiresAt:later });
+  const releaseB = signHoldDecision({ holdId:"hold-dup-quorum", actionHash:snap.actionHash, policySnapshotDigest:snap.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem:owner.privateKeyPem, decision:"RELEASE", reason:"second", issuedAt:now, expiresAt:later });
+  const keyRegistry = { "OWNER:owner-1:k-owner":{publicKeyPem:owner.publicKeyPem,status:"ACTIVE"} };
+  const out = evaluateHoldDecisions({ policySnapshot:snap, decisions:[releaseA, releaseA, releaseB], now, keyRegistry });
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.code, "QUORUM_NOT_MET");
+  assert.equal(out.releaseAuthorized, false);
+});
+
+test("policy snapshot expiry is enforced and decisions issued after expiry are rejected", () => {
+  const owner = kp();
+  const policyExpires = "2026-12-26T00:05:00.000Z";
+  const policy = { quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:1}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER"], expiresAt:policyExpires };
+  assert.throws(() => createPolicySnapshot({ holdId:"hold-bad-exp", action:{x:4}, createdAt:now, policy:{ ...policy, expiresAt:now } }), /after snapshot createdAt/);
+  const snap = createPolicySnapshot({ holdId:"hold-policy-exp", action:{x:4}, createdAt:now, policy });
+  const keyRegistry = { "OWNER:owner-1:k-owner":{publicKeyPem:owner.publicKeyPem,status:"ACTIVE"} };
+  const release = signHoldDecision({ holdId:"hold-policy-exp", actionHash:snap.actionHash, policySnapshotDigest:snap.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem:owner.privateKeyPem, decision:"RELEASE", reason:"ok", issuedAt:now, expiresAt:later });
+  const afterExpiry = evaluateHoldDecisions({ policySnapshot:snap, decisions:[release], now:policyExpires, keyRegistry });
+  assert.equal(afterExpiry.state, "EXPIRED");
+  assert.equal(afterExpiry.decision, "HOLD");
+  assert.equal(afterExpiry.code, "POLICY_EXPIRED");
+  assert.equal(afterExpiry.releaseAuthorized, false);
+  assert.equal(afterExpiry.neverAllowed, true);
+  const late = signHoldDecision({ holdId:"hold-policy-exp", actionHash:snap.actionHash, policySnapshotDigest:snap.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem:owner.privateKeyPem, decision:"RELEASE", reason:"late", issuedAt:policyExpires, expiresAt:later });
+  const beforeExpiry = evaluateHoldDecisions({ policySnapshot:snap, decisions:[late], now:"2026-12-26T00:04:30.000Z", keyRegistry });
+  assert.equal(beforeExpiry.state, "HOLD");
+  assert.equal(beforeExpiry.releaseAuthorized, false);
+  assert.equal(beforeExpiry.rejected[0].code, "DECISION_AFTER_POLICY_EXPIRY");
+});
+
+test("policy decisions require role-bound key registry entries (no actor-only fallback)", () => {
+  const owner = kp();
+  const snap = createPolicySnapshot({ holdId:"hold-role-key", action:{x:5}, createdAt:now, policy:{ quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:1}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER","BACKUP"] } });
+  const release = signHoldDecision({ holdId:"hold-role-key", actionHash:snap.actionHash, policySnapshotDigest:snap.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem:owner.privateKeyPem, decision:"RELEASE", reason:"ok", issuedAt:now, expiresAt:later });
+  const out = evaluateHoldDecisions({ policySnapshot:snap, decisions:[release], now, keyRegistry:{ "owner-1:k-owner":{publicKeyPem:owner.publicKeyPem,status:"ACTIVE"} } });
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.rejected[0].code, "UNKNOWN_KEY");
+});

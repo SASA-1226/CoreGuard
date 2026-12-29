@@ -143,6 +143,24 @@ test("hold lifecycle: timer escalates expired holds", async () => {
   lc.stopTimer();
   const s = lc.status(created.holdId, new Date().toISOString());
   assert.equal(s.state, "ESCALATED");
+  assert.equal(lc.getTimerError(), null);
+});
+
+test("hold lifecycle: timer records errors fail-closed instead of swallowing them", async () => {
+  const lc = createHoldLifecycle({
+    now: () => new Date().toISOString(),
+    escalationSink: () => { throw new Error("sink unavailable"); },
+  });
+  lc.createHold({
+    jobId: "job-timer-error",
+    amountCents: 100,
+    ownerId: "owner-1",
+    expiresAt: new Date(Date.now() - 1000).toISOString(),
+  });
+  lc.startTimer(20);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  lc.stopTimer();
+  assert.match(lc.getTimerError(), /sink unavailable/);
 });
 
 test("agent-gate: creates a hold when the gate holds", () => {

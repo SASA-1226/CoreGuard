@@ -520,6 +520,7 @@ export function createHoldLifecycle({
   let holds = new Map();
   let escalations = [];
   let timer = null;
+  let lastTimerError = null;
 
   function load() {
     if (!storePath || !existsSync(storePath)) return;
@@ -1331,11 +1332,17 @@ export function createHoldLifecycle({
     timer = setInterval(() => {
       try {
         escalateExpired(now());
-      } catch {
-        // Fail closed: a timer error does not create an ALLOW.
+      } catch (error) {
+        // Fail closed: a timer error does not create an ALLOW. Record it so the
+        // failure is observable instead of swallowed.
+        lastTimerError = error instanceof Error ? error.message : String(error);
       }
     }, intervalMs);
     return timer;
+  }
+
+  function getTimerError() {
+    return lastTimerError;
   }
 
   function stopTimer() {
@@ -1605,6 +1612,7 @@ export function createHoldLifecycle({
     listHolds,
     startTimer,
     stopTimer,
+    getTimerError,
     selfCheck,
   });
 }
