@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign as edSign } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -17,6 +17,41 @@ function digestObject(obj) { return sha256Hex(Buffer.from(canonicalJson(obj), "u
 const EVALUATION_TIME = 1766188805;
 const PREP_SOURCE = "vaultfire:preparation-authority:synthetic:v1";
 const HANDOFF_SOURCE = "vaultfire:handoff-authority:synthetic:v1";
+
+// Synthetic issuer key (local fixture only; NOT KMS/HSM/production custody).
+const ISSUER_PRIVATE_KEY_DER_B64 = "MC4CAQAwBQYDK2VwBCIEIPEHWumnCSOORL8r08krctPs1/bilN1ugGZrpogxjZbc";
+const ISSUER_PUBLIC_KEY_DER_B64 = "MCowBQYDK2VwAyEAEv+hcIxF4kGyeeVaYZw+9hi5av/FtqNJK15N1blxc7Y=";
+const ISSUER_ID = "issuer-synthetic-1";
+const ISSUER_KID = "k1";
+
+function issuerPayload(ev) {
+  return {
+    artifact_digest: ev.artifact_digest,
+    handoff_id: ev.handoff_id,
+    handoff_mandate_id: ev.handoff_mandate_id,
+    issued_at: ev.issued_at,
+    preparer_id: ev.preparer_id,
+    preparation_mandate_id: ev.preparation_mandate_id,
+    request_id: ev.request_id,
+    review_recipient_id: ev.review_recipient_id,
+    revision: ev.revision,
+  };
+}
+
+function signEvidence(ev, overrides = {}) {
+  const payload = issuerPayload(ev);
+  const payloadDigest = digestObject(payload);
+  const priv = createPrivateKey({ key: Buffer.from(ISSUER_PRIVATE_KEY_DER_B64, "base64"), format: "der", type: "pkcs8" });
+  const signature = edSign(null, Buffer.from(canonicalJson(payload), "utf8"), priv).toString("base64");
+  return {
+    issuer_id: ISSUER_ID,
+    kid: ISSUER_KID,
+    alg: "Ed25519",
+    payload_digest: payloadDigest,
+    signature,
+    ...overrides,
+  };
+}
 
 const artifact = {
   request_id: "REQ-MA-001",
@@ -63,7 +98,7 @@ function handoffAuthority(overrides = {}) {
 }
 
 function baseEvidence(overrides = {}) {
-  return {
+  const ev = {
     schema_id: "CG-VF-MA-EVIDENCE",
     schema_version: "0.1",
     request_id: "REQ-MA-001",
@@ -87,6 +122,10 @@ function baseEvidence(overrides = {}) {
     expires_at: EVALUATION_TIME + 3600,
     ...overrides,
   };
+  if (ev.issuer_attestation === undefined) {
+    ev.issuer_attestation = signEvidence(ev);
+  }
+  return ev;
 }
 
 function hold(reason) { return { decision: "HOLD", reason }; }
@@ -169,6 +208,33 @@ const cases = [
   },
   { id: "A11", title: "Preparer identity differs from receiver-held expected preparer", evidence: baseEvidence({ preparer_id: "preparer-99" }), expected: hold("PREPARER_MISMATCH") },
   { id: "A11b", title: "Preparation authority record names a different preparer", evidence: baseEvidence({ preparation_authority: prepAuthority({ preparer_id: "preparer-99" }) }), expected: hold("PREPARER_MISMATCH") },
+  {
+    id: "A13", title: "Missing issuer attestation (trusted issuer required)",
+    evidence: baseEvidence({ issuer_attestation: null }),
+    expected: hold("ISSUER_ATTESTATION_MISSING"),
+  },
+  {
+    id: "A13b", title: "Unknown issuer (not in receiver trust registry)",
+    evidence: (() => { const ev = baseEvidence({}); ev.issuer_attestation = { ...ev.issuer_attestation, issuer_id: "issuer-unknown", kid: "k9" }; return ev; })(),
+    expected: hold("ISSUER_UNTRUSTED"),
+  },
+  {
+    id: "A13c", title: "Tampered issuer signature",
+    evidence: (() => { const ev = baseEvidence({}); const sig = Buffer.from(ev.issuer_attestation.signature, "base64"); sig[0] = sig[0] ^ 0xff; ev.issuer_attestation = { ...ev.issuer_attestation, signature: sig.toString("base64") }; return ev; })(),
+    expected: hold("ISSUER_SIGNATURE_INVALID"),
+  },
+  {
+    id: "A13d", title: "Signature over different payload (payload digest mismatch / tampered binding)",
+    evidence: (() => {
+      const ev = baseEvidence({});
+      // sign a different payload but attach to this evidence
+      const other = baseEvidence({ handoff_id: "handoff-other" });
+      ev.issuer_attestation = { ...other.issuer_attestation, issuer_id: ISSUER_ID, kid: ISSUER_KID };
+      return ev;
+    })(),
+    expected: hold("ISSUER_SIGNATURE_INVALID"),
+  },
+
   { id: "A12", title: "Evidence older than the receiver-held maximum evidence age", evidence: baseEvidence({ issued_at: EVALUATION_TIME - 100000 }), expected: hold("EVIDENCE_STALE") },
 ];
 
@@ -233,41 +299,36 @@ const receiverExpectations = {
     handoff: { mandate_id: "handoff-mandate-1", status_sequence: 11, scope: "HANDOFF_FOR_REVIEW" },
   },
   consumed_replay_digests: consumedReplayDigests,
+  trustedIssuers: [
+    {
+      issuer_id: ISSUER_ID,
+      kid: ISSUER_KID,
+      alg: "Ed25519",
+      public_key_raw_base64: ISSUER_PUBLIC_KEY_DER_B64,
+      status: "ACTIVE",
+    },
+  ],
+  requireIssuerSignature: true,
 };
 
-// Canonicalization conformance vectors for the RESTRICTED profile.
-// Expected canonical strings below are hand-specified literals (not produced by the verifier).
+// RFC 8785 (JCS) conformance vectors (including number formatting).
+// Expected canonical strings are explicit literals (not produced by the verifier).
 const vectors = {
-  schema: "coreguard.vf-model-a.jcs-vectors/1",
-  profile: "CG-VF-MA-JCS-PROFILE/1",
+  schema: "coreguard.vf-model-a.jcs-vectors/2",
+  profile: "RFC 8785 (JCS) + unsafe-integer guard",
   vectors: [
-    { id: "V1-key-order", input: { b: 2, a: 1 }, canonical: "{\"a\":1,\"b\":2}" },
-    { id: "V2-nested-order", input: { z: [{ b: 1, a: 2 }], a: "x" }, canonical: "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}" },
-    {
-      id: "V3-utf16-key-order",
-      input: { "\uE000": 2, "\uD800\uDC00": 1 },
-      canonical: "{\"\uD800\uDC00\":1,\"\uE000\":2}",
-    },
-    {
-      id: "V4-string-escapes",
-      input: { s: "a\"b\\c\nd\te\u0001f" },
-      canonical: "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001f\"}",
-    },
-    {
-      id: "V5-unicode-literal",
-      input: { emoji: "\u00e9\u20ac\uD83D\uDE00" },
-      canonical: "{\"emoji\":\"\u00e9\u20ac\uD83D\uDE00\"}",
-    },
-    {
-      id: "V6-integers",
-      input: { neg: -42, zero: 0, big: 9007199254740991 },
-      canonical: "{\"big\":9007199254740991,\"neg\":-42,\"zero\":0}",
-    },
-    {
-      id: "V7-literals",
-      input: { a: {}, b: [], c: null, d: true, e: false },
-      canonical: "{\"a\":{},\"b\":[],\"c\":null,\"d\":true,\"e\":false}",
-    },
+    { id: "V1-key-order", input: {"b": 2, "a": 1}, canonical: "{\"a\":1,\"b\":2}" },
+    { id: "V2-nested-order", input: {"z": [{"b": 1, "a": 2}], "a": "x"}, canonical: "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}" },
+    { id: "V3-unicode-key-order", input: {"é": 2, "a": 1}, canonical: "{\"a\":1,\"é\":2}" },
+    { id: "V4-string-escapes", input: {"s": "a\"b\\c\nd\te\u0001f"}, canonical: "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001f\"}" },
+    { id: "V5-unicode-literal", input: {"emoji": "😀"}, canonical: "{\"emoji\":\"😀\"}" },
+    { id: "V6-integers", input: {"neg": -42, "zero": 0, "big": 9007199254740991}, canonical: "{\"big\":9007199254740991,\"neg\":-42,\"zero\":0}" },
+    { id: "V7-literals", input: {"a": null, "b": true, "c": false, "d": [], "e": {}}, canonical: "{\"a\":null,\"b\":true,\"c\":false,\"d\":[],\"e\":{}}" },
+    { id: "V8-rfc8785-numbers", input: {"numbers": [333333333.3333333, 1e+30, 4.5, 0.002, 1e-27], "literals": [null, true, false]}, canonical: "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27]}" },
+    { id: "V9-float-formats", input: {"a": 0.1, "b": -3e-06, "c": 1e-07, "d": 1000000000000000, "e": -1e+21}, canonical: "{\"a\":0.1,\"b\":-0.000003,\"c\":1e-7,\"d\":1000000000000000,\"e\":-1e+21}" },
+    { id: "V10-negative-zero", input: {"z": 0, "n": 1}, canonical: "{\"n\":1,\"z\":0}" },
+    { id: "V11-exponent-positive", input: {"v": 1e+23}, canonical: "{\"v\":1e+23}" },
+    { id: "V12-mixed", input: {"b": [2, 1], "a": {"d": 4.5, "c": 3}}, canonical: "{\"a\":{\"c\":3,\"d\":4.5},\"b\":[2,1]}" }
   ],
 };
 

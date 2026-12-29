@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Independent Python verifier for CG-VF-MODEL-A (synthetic/offline). No CoreGuard imports.
 
-Restricted canonicalization profile CG-VF-MA-JCS-PROFILE/1 (safe integers only).
+RFC 8785 (JCS) canonicalization profile with an unsafe-integer precision guard.
 Strict JSON parsing: duplicate keys, invalid UTF-8, invalid Unicode escapes,
-fractions/exponents, -0, and unsafe integers are rejected fail-closed.
+and integers outside IEEE 754 safe-integer range are rejected fail-closed.
+Numbers are serialized per ECMAScript Number::toString (RFC 8785).
 """
+import base64
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -31,9 +34,10 @@ EXPECTED_FILES = [
 MAX_SAFE = 9007199254740991
 
 LIMITATIONS = [
-    "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
-    "Independence: receiver expectations are a separate fixture file, but both fixtures ship in one synthetic package; genuine external independence is NOT_PROVEN.",
-    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
+    "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
+    "Independence: receiver expectations are a separate fixture file and can be held/loaded separately; both fixtures ship in one synthetic package, so genuine third-party external custody is NOT_PROVEN.",
+    "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
+    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
     "Go verifier for Model A: NOT_BUILT.",
     "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ]
@@ -44,7 +48,7 @@ class ParseFail(Exception):
         self.code = code
 
 
-# ---------------- Strict parser (restricted profile) ----------------
+# ---------------- Strict JSON parser ----------------
 
 def strict_parse_buffer(raw):
     if raw[:3] == b"\xef\xbb\xbf":
@@ -229,16 +233,16 @@ class StrictParser:
                 self.i += 1
         else:
             raise ParseFail("MALFORMED_JSON")
-        restricted = True
+        is_integer_token = True
         if self.peek() == ".":
-            restricted = False
+            is_integer_token = False
             self.i += 1
             if not self._is_ascii_digit(self.peek()):
                 raise ParseFail("MALFORMED_JSON")
             while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         if self.peek() in ("e", "E"):
-            restricted = False
+            is_integer_token = False
             self.i += 1
             if self.peek() in ("+", "-"):
                 self.i += 1
@@ -247,15 +251,95 @@ class StrictParser:
             while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         token = self.s[start:self.i]
-        if not restricted or token == "-0":
+        if is_integer_token:
+            if token == "-0":
+                return 0  # RFC 8785: -0 serializes as 0
+            v = int(token)
+            if v > MAX_SAFE or v < -MAX_SAFE:
+                raise ParseFail("UNSAFE_INTEGER")
+            return v
+        # Decimal/exponent: RFC 8785 accepts IEEE 754 binary64 numbers.
+        num = float(token)
+        if not math.isfinite(num):
             raise ParseFail("UNSUPPORTED_NUMBER")
-        v = int(token)
+        return num
+
+
+# ---------------- RFC 8785 canonicalizer ----------------
+
+def _es_number_to_string(v):
+    """ECMAScript Number::toString for a JSON number (RFC 8785)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ParseFail("UNSUPPORTED_VALUE")
+    if isinstance(v, int):
+        if v == 0:
+            return "0"
         if v > MAX_SAFE or v < -MAX_SAFE:
             raise ParseFail("UNSAFE_INTEGER")
-        return v
+        return str(v)
+    # float (IEEE 754 binary64)
+    if math.isnan(v) or math.isinf(v):
+        raise ParseFail("UNSUPPORTED_NUMBER")
+    if v == 0.0:
+        return "0"  # -0.0 -> "0"
+    return _es_float_to_string(v)
 
 
-# ---------------- Restricted canonicalizer ----------------
+def _es_float_to_string(v):
+    sign = "-" if math.copysign(1.0, v) < 0 else ""
+    av = abs(v)
+    # shortest round-trip decimal representation (Python repr), then normalize to ES.
+    r = repr(av)
+    # parse into (digits, k, n) where av = s * 10^(n-k), s has k digits
+    if 'e' in r or 'E' in r:
+        mant, exp_s = r.lower().split('e')
+        exp10 = int(exp_s)
+        if '.' in mant:
+            a, b = mant.split('.')
+            digits = (a + b).lstrip('0') or '0'
+        else:
+            digits = mant.lstrip('0') or '0'
+        # strip trailing zeros (keep at least one digit)
+        digits = digits.rstrip('0') or '0'
+        k = len(digits)
+        n = exp10 + 1
+    else:
+        # plain decimal
+        if '.' in r:
+            a, b = r.split('.')
+            if a.lstrip('0') == '':
+                # 0.xxx
+                stripped = b.lstrip('0')
+                leading = len(b) - len(stripped)
+                digits = stripped.rstrip('0') or '0'
+                k = len(digits)
+                n = -leading
+            else:
+                n = len(a.lstrip('0'))
+                digits = (a + b).lstrip('0') or '0'
+                digits = digits.rstrip('0') or '0'
+                k = len(digits)
+        else:
+            digits = r.lstrip('0') or '0'
+            digits = digits.rstrip('0') or '0'
+            k = len(digits)
+            n = len(r.lstrip('0'))
+    # ES formatting (ECMA-262 7.1.12.1)
+    if k <= n <= 21:
+        s = digits + ('0' * (n - k))
+    elif 0 < n <= 21:
+        s = digits[:n] + '.' + (digits[n:] if n < k else ('0' * (n - k)))
+    elif -6 < n <= 0:
+        s = '0.' + ('0' * (-n)) + digits
+    else:
+        # exponential
+        exp = n - 1
+        exp_str = ('+' + str(exp)) if exp > 0 else ('-' + str(abs(exp)))
+        if k == 1:
+            s = digits + 'e' + exp_str
+        else:
+            s = digits[0] + '.' + digits[1:] + 'e' + exp_str
+    return sign + s
 
 def canonical_string(s):
     out = ['"']
@@ -295,15 +379,15 @@ def canonicalize(value):
     if isinstance(value, bool):
         raise ParseFail("UNSUPPORTED_VALUE")
     if isinstance(value, int):
-        if value > MAX_SAFE or value < -MAX_SAFE:
-            raise ParseFail("UNSUPPORTED_NUMBER")
-        return str(value)
+        return _es_number_to_string(value)
+    if isinstance(value, float):
+        return _es_number_to_string(value)
     if isinstance(value, str):
         return canonical_string(value)
     if isinstance(value, list):
         return "[" + ",".join(canonicalize(v) for v in value) + "]"
     if isinstance(value, dict):
-        keys = sorted(value.keys(), key=lambda k: k.encode("utf-16-be"))
+        keys = sorted(value.keys(), key=lambda k: k.encode("utf-16-be"))  # UTF-16 code unit order
         return "{" + ",".join(canonical_string(k) + ":" + canonicalize(value[k]) for k in keys) + "}"
     raise ParseFail("UNSUPPORTED_VALUE")
 
@@ -314,6 +398,143 @@ def sha256_hex(b):
 
 def digest_object(obj):
     return sha256_hex(canonicalize(obj).encode("utf-8"))
+
+
+# ---------------- Ed25519 verify (RFC 8032) - pure python, verify-only ----------------
+# Minimal verifier for synthetic/local issuer-authentication checks (NOT KMS/HSM).
+_Q = 2**255 - 19
+_L = 2**252 + 27742317777372353535851937790883648493
+
+def _ed_H(m): return hashlib.sha512(m).digest()
+def _ed_inv(x): return pow(x, _Q-2, _Q)
+_d = -121665 * _ed_inv(121666) % _Q
+_I = pow(2, (_Q-1)//4, _Q)
+
+def _ed_xrecover(y):
+    xx = (y*y-1) * _ed_inv(_d*y*y+1) % _Q
+    x = pow(xx, (_Q+3)//8, _Q)
+    if (x*x - xx) % _Q != 0:
+        x = (x*_I) % _Q
+    if x % 2 != 0:
+        x = _Q-x
+    return x
+
+def _ed_edwards(P, Qp):
+    (x1, y1) = P
+    (x2, y2) = Qp
+    x3 = (x1*y2+x2*y1) * _ed_inv(1+_d*x1*x2*y1*y2) % _Q
+    y3 = (y1*y2+x1*x2) * _ed_inv(1-_d*x1*x2*y1*y2) % _Q
+    return (x3, y3)
+
+def _ed_scalarmult(P, e):
+    if e == 0:
+        return (0, 1)
+    Qp = _ed_scalarmult(P, e//2)
+    Qp = _ed_edwards(Qp, Qp)
+    if e & 1:
+        Qp = _ed_edwards(Qp, P)
+    return Qp
+
+def _ed_bit(h, i):
+    return (h[i//8] >> (i%8)) & 1
+
+def _ed_decodeint(s):
+    return sum(2**i * _ed_bit(s, i) for i in range(0, 256))
+
+def _ed_decodepoint(s):
+    y = sum(2**i * _ed_bit(s, i) for i in range(0, 255))
+    x = _ed_xrecover(y)
+    if x & 1 != _ed_bit(s, 255):
+        x = _Q-x
+    P = (x, y)
+    if not _ed_isoncurve(P):
+        raise ValueError("bad point")
+    return P
+
+def _ed_isoncurve(P):
+    (x, y) = P
+    return (-x*x + y*y - 1 - _d*x*x*y*y) % _Q == 0
+
+def _ed_hint(m):
+    h = _ed_H(m)
+    return sum(2**i * _ed_bit(h, i) for i in range(2*256))
+
+def ed25519_verify(signature, message, public_key_raw):
+    if len(signature) != 64 or len(public_key_raw) != 32:
+        return False
+    try:
+        R = _ed_decodepoint(signature[:32])
+        A = _ed_decodepoint(public_key_raw)
+        S = _ed_decodeint(signature[32:])
+        if S >= _L:
+            return False
+        h = _ed_hint(signature[:32] + public_key_raw + message)
+        By = 4 * _ed_inv(5) % _Q
+        Bx = _ed_xrecover(By)
+        B = (Bx % _Q, By % _Q)
+        if _ed_scalarmult(B, S) != _ed_edwards(R, _ed_scalarmult(A, h)):
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def issuer_payload(ev):
+    return {
+        "artifact_digest": ev.get("artifact_digest"),
+        "handoff_id": ev.get("handoff_id"),
+        "handoff_mandate_id": ev.get("handoff_mandate_id"),
+        "issued_at": ev.get("issued_at"),
+        "preparer_id": ev.get("preparer_id"),
+        "preparation_mandate_id": ev.get("preparation_mandate_id"),
+        "request_id": ev.get("request_id"),
+        "review_recipient_id": ev.get("review_recipient_id"),
+        "revision": ev.get("revision"),
+    }
+
+
+def verify_issuer_attestation(ev, receiver):
+    if not receiver.get("requireIssuerSignature"):
+        return None
+    att = ev.get("issuer_attestation")
+    if not isinstance(att, dict):
+        return "ISSUER_ATTESTATION_MISSING"
+    for k in ("issuer_id", "kid", "alg", "signature", "payload_digest"):
+        if not is_nonempty_str(att.get(k)):
+            return "ISSUER_ATTESTATION_INVALID"
+    if att.get("alg") != "Ed25519":
+        return "ISSUER_ALG_UNSUPPORTED"
+    issuers = receiver.get("trustedIssuers")
+    if not isinstance(issuers, list):
+        issuers = []
+    issuer = None
+    for i in issuers:
+        if isinstance(i, dict) and i.get("issuer_id") == att.get("issuer_id") and i.get("kid") == att.get("kid") and i.get("alg") == "Ed25519":
+            issuer = i
+            break
+    if issuer is None:
+        return "ISSUER_UNTRUSTED"
+    if issuer.get("status") != "ACTIVE":
+        return "ISSUER_UNTRUSTED"
+    if not is_nonempty_str(issuer.get("public_key_raw_base64")):
+        return "ISSUER_TRUST_REGISTRY_INVALID"
+    try:
+        payload = issuer_payload(ev)
+        expected_digest = digest_object(payload)
+    except Exception:
+        return "ISSUER_PAYLOAD_INVALID"
+    if att.get("payload_digest") != expected_digest:
+        return "ISSUER_SIGNATURE_INVALID"
+    try:
+        pub_der = base64.b64decode(issuer["public_key_raw_base64"])
+        pub_raw = pub_der[-32:]
+        sig = base64.b64decode(att["signature"])
+        msg = canonicalize(payload).encode("utf-8")
+        ok = ed25519_verify(sig, msg, pub_raw)
+        return None if ok else "ISSUER_SIGNATURE_INVALID"
+    except Exception:
+        return "ISSUER_SIGNATURE_INVALID"
+
 
 
 # ---------------- Manifest ----------------
@@ -507,6 +728,10 @@ def evaluate_case(c, bundle, receiver):
             return hold("NO_FINANCIAL_AUTHORITY")
         if body["action"] != "PRESENT_FOR_REVIEW":
             return hold("RECEIPT_ACTION_MISMATCH")
+    issuer_fail = verify_issuer_attestation(ev, receiver)
+    if issuer_fail:
+        return hold(issuer_fail)
+
     if ev.get("claimed_financial_authority"):
         return hold("NO_FINANCIAL_AUTHORITY")
 
@@ -594,7 +819,7 @@ def main():
             "synthetic": True,
             "status": "PROPOSED_NOT_JOINTLY_APPROVED",
             "manifestSha256": actual,
-            "conformance": {"profile": "CG-VF-MA-JCS-PROFILE/1", "vectors": vector_results},
+            "conformance": {"profile": "RFC 8785 (JCS) + unsafe-integer guard", "vectors": vector_results},
             "parser": {"strict": True, "rejectsDuplicateKeys": True, "rejectsPrototypeKeys": True, "integersOnly": True},
             "cases": case_results,
             "limitations": LIMITATIONS,

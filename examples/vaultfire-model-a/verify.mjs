@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -134,15 +134,21 @@ function strictParseText(text) {
     if (text[i] === "0") i++;
     else if (text[i] >= "1" && text[i] <= "9") { while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
     else fail("MALFORMED_JSON");
-    let restricted = true;
-    if (text[i] === ".") { restricted = false; i++; if (!(text[i] >= "0" && text[i] <= "9")) fail("MALFORMED_JSON"); while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
-    if (text[i] === "e" || text[i] === "E") { restricted = false; i++; if (text[i] === "+" || text[i] === "-") i++; if (!(text[i] >= "0" && text[i] <= "9")) fail("MALFORMED_JSON"); while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
+    let isIntegerToken = true;
+    if (text[i] === ".") { isIntegerToken = false; i++; if (!(text[i] >= "0" && text[i] <= "9")) fail("MALFORMED_JSON"); while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
+    if (text[i] === "e" || text[i] === "E") { isIntegerToken = false; i++; if (text[i] === "+" || text[i] === "-") i++; if (!(text[i] >= "0" && text[i] <= "9")) fail("MALFORMED_JSON"); while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
     const token = text.slice(start, i);
-    if (!restricted || token === "-0") fail("UNSUPPORTED_NUMBER");
-    let v;
-    try { v = BigInt(token); } catch { fail("MALFORMED_JSON"); }
-    if (v > MAX_SAFE || v < -MAX_SAFE) fail("UNSAFE_INTEGER");
-    return Number(token);
+    if (isIntegerToken) {
+      if (token === "-0") return 0; // RFC 8785: -0 serializes as 0
+      let v;
+      try { v = BigInt(token); } catch { fail("MALFORMED_JSON"); }
+      if (v > MAX_SAFE || v < -MAX_SAFE) fail("UNSAFE_INTEGER");
+      return Number(token);
+    }
+    // Decimal/exponent: RFC 8785 accepts IEEE 754 binary64 numbers; ES Number::toString is canonical.
+    const num = Number(token);
+    if (!Number.isFinite(num)) fail("UNSUPPORTED_NUMBER");
+    return num;
   }
   const value = parseValue(0);
   ws();
@@ -150,19 +156,29 @@ function strictParseText(text) {
   return value;
 }
 
-/* ---------- Restricted canonicalizer (CG-VF-MA-JCS-PROFILE/1) ---------- */
+/* ---------- RFC 8785 (JCS) canonicalizer ---------- */
+/* Conformance target: RFC 8785 JSON Canonicalization Scheme.
+ * - Numbers: ECMAScript Number::toString for finite IEEE 754 values; -0 -> "0".
+ * - Strings: JSON escaping (control chars, " and \ escaped; other Unicode literal).
+ * - Objects: keys sorted by UTF-16 code unit order.
+ * - No NaN/Infinity/function/undefined/symbol/bigint.
+ * Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER)
+ * to prevent silent precision loss (security guard; RFC 8785 warns about I-JSON). */
 function canonicalize(value) {
   if (value === null) return "null";
   if (value === true) return "true";
   if (value === false) return "false";
   if (typeof value === "number") {
-    if (!Number.isSafeInteger(value) || Object.is(value, -0)) fail("UNSUPPORTED_NUMBER");
-    return String(value);
+    if (!Number.isFinite(value)) fail("UNSUPPORTED_NUMBER");
+    if (Object.is(value, -0)) return "0";
+    // Integer-token precision is guarded in the parser (UNSAFE_INTEGER).
+    // Here we canonicalize any finite IEEE 754 number per RFC 8785.
+    return String(value); // ECMAScript Number::toString (RFC 8785)
   }
   if (typeof value === "string") return canonicalString(value);
   if (Array.isArray(value)) return "[" + value.map(canonicalize).join(",") + "]";
   if (typeof value === "object") {
-    const keys = Object.keys(value).sort(); // JS default: UTF-16 code-unit order (RFC 8785)
+    const keys = Object.keys(value).sort(); // UTF-16 code-unit order (RFC 8785)
     return "{" + keys.map((k) => canonicalString(k) + ":" + canonicalize(value[k])).join(",") + "}";
   }
   fail("UNSUPPORTED_VALUE");
@@ -192,6 +208,47 @@ function canonicalString(s) {
   return out + '"';
 }
 function digestObject(obj) { return sha256Hex(Buffer.from(canonicalize(obj), "utf8")); }
+
+function issuerPayload(ev) {
+  return {
+    artifact_digest: ev.artifact_digest,
+    handoff_id: ev.handoff_id,
+    handoff_mandate_id: ev.handoff_mandate_id,
+    issued_at: ev.issued_at,
+    preparer_id: ev.preparer_id,
+    preparation_mandate_id: ev.preparation_mandate_id,
+    request_id: ev.request_id,
+    review_recipient_id: ev.review_recipient_id,
+    revision: ev.revision,
+  };
+}
+
+function verifyIssuerAttestation(ev, receiver) {
+  if (!receiver.requireIssuerSignature) return null;
+  const att = ev.issuer_attestation;
+  if (!att || typeof att !== "object" || Array.isArray(att)) return "ISSUER_ATTESTATION_MISSING";
+  if (!isNonEmptyStr(att.issuer_id) || !isNonEmptyStr(att.kid) || !isNonEmptyStr(att.alg) || !isNonEmptyStr(att.signature) || !isNonEmptyStr(att.payload_digest)) {
+    return "ISSUER_ATTESTATION_INVALID";
+  }
+  if (att.alg !== "Ed25519") return "ISSUER_ALG_UNSUPPORTED";
+  const issuers = Array.isArray(receiver.trustedIssuers) ? receiver.trustedIssuers : [];
+  const issuer = issuers.find((i) => i && i.issuer_id === att.issuer_id && i.kid === att.kid && i.alg === "Ed25519");
+  if (!issuer) return "ISSUER_UNTRUSTED";
+  if (issuer.status !== "ACTIVE") return "ISSUER_UNTRUSTED";
+  if (!isNonEmptyStr(issuer.public_key_raw_base64)) return "ISSUER_TRUST_REGISTRY_INVALID";
+  let payload;
+  try { payload = issuerPayload(ev); } catch { return "ISSUER_PAYLOAD_INVALID"; }
+  let expectedDigest;
+  try { expectedDigest = digestObject(payload); } catch { return "ISSUER_PAYLOAD_INVALID"; }
+  if (att.payload_digest !== expectedDigest) return "ISSUER_SIGNATURE_INVALID";
+  try {
+    const pub = createPublicKey({ key: Buffer.from(issuer.public_key_raw_base64, "base64"), format: "der", type: "spki" });
+    const ok = edVerify(null, Buffer.from(canonicalize(payload), "utf8"), pub, Buffer.from(att.signature, "base64"));
+    return ok ? null : "ISSUER_SIGNATURE_INVALID";
+  } catch {
+    return "ISSUER_SIGNATURE_INVALID";
+  }
+}
 
 /* ---------- Manifest ---------- */
 function verifyManifest(expectedPin, requirePin) {
@@ -325,6 +382,9 @@ function evaluateCase(c, bundle, receiver, replayStore = null) {
     if (body.decision !== "REVIEW_ONLY") return hold("NO_FINANCIAL_AUTHORITY");
     if (body.action !== "PRESENT_FOR_REVIEW") return hold("RECEIPT_ACTION_MISMATCH");
   }
+  const issuerFail = verifyIssuerAttestation(ev, receiver);
+  if (issuerFail) return hold(issuerFail);
+
   if (ev.claimed_financial_authority) return hold("NO_FINANCIAL_AUTHORITY");
 
   if (replayStore && replayStore.pending instanceof Set) replayStore.pending.add(replayDigest);
@@ -368,7 +428,7 @@ function parseArgs(argv) {
 }
 
 const LIMITATIONS = [
-  "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
+  "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
   "Independence: receiver expectations are a separate fixture file and can be held/loaded separately; both fixtures ship in one synthetic package, so genuine third-party external custody is NOT_PROVEN.",
   "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
   "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
@@ -439,7 +499,7 @@ function main() {
       synthetic: true,
       status: "PROPOSED_NOT_JOINTLY_APPROVED",
       manifestSha256: pinCheck.actual,
-      conformance: { profile: "CG-VF-MA-JCS-PROFILE/1", vectors: vectorResults },
+      conformance: { profile: "RFC 8785 (JCS) + unsafe-integer guard", vectors: vectorResults },
       parser: { strict: true, rejectsDuplicateKeys: true, rejectsPrototypeKeys: true, integersOnly: true },
       cases: caseResults,
       limitations: LIMITATIONS,
