@@ -1,4 +1,4 @@
-# Model A v0.6 — Executive Summary for Ghostkey
+# Model A v0.7 — Executive Summary for Ghostkey
 
 **Prepared by CoreGuard Global. Scope-review input only; it is not a Vaultfire statement, approval, integration, or commitment.**
 
@@ -8,26 +8,26 @@ Model A is a narrow verification boundary for **preparation-to-review handoff**.
 
 The fixture uses one fictional invoice. It involves no real funds, wallets, customer data, credentials, live authority sources, or production systems.
 
-## Scope of v0.6
+## Scope of v0.7
 
 - **34 synthetic cases:** 2 positive cases (`A01` and `A07b`) return `REVIEW_ONLY`; 32 negative/control cases return `HOLD`.
 - **Receiver-held expectations:** expected artifact digest, authorized preparer identity, receiver clock (`evaluationTime = 1766188805`, `maxEvidenceAgeSeconds = 120`), currency metadata, accepted authority sources, expected authority sequences, consumed replay digests, and trusted issuer registry.
 - **Schemas:** bundle `coreguard.vf-model-a.bundle/5`; expectations `coreguard.vf-model-a.receiver-expectations/4`.
-- **New v0.6 controls:** `A09c` rejects a receipt with an unexpected field as `HOLD / RECEIPT_INVALID` under the same rule set as the downstream consumer. `A14` rejects a currency exponent that disagrees with receiver-held metadata as `HOLD / CURRENCY_METADATA_MISMATCH`.
+- **v0.6 controls retained:** `A09c` rejects a receipt with an unexpected field as `HOLD / RECEIPT_INVALID` under the same rule set as the downstream consumer. `A14` rejects a currency exponent that disagrees with receiver-held metadata as `HOLD / CURRENCY_METADATA_MISMATCH`.
+- **New v0.7 Go verifier:** standalone Go program using only the standard library, with no CoreGuard imports. It requires the external manifest pin by default, verifies raw file hashes and the exact file set, computes all 34 outcomes independently, passes all 12 JCS vectors, verifies Ed25519 issuer attestations against receiver-held trusted issuers, and supports the local replay store.
 - **Separated authority:** preparation and handoff mandates are distinct. Handoff binds one request ID/revision, exact amount/currency/beneficiary, review recipient, result digest, and a recipient-scoped replay identifier.
 
 ## Verifiable evidence
 
-- **Pinned package commit:** `4d16aabbeb63a46955195a8fb37f0fd7432d80f2`
-- **Published main commit:** `ee6a7ad4168d52cd18e7f995a266ddb73fed0cbc` (adds the final reply and state snapshot; it does not change the v0.6 fixture files)
-- **Manifest SHA-256 (raw bytes):** `sha256:12136aa9ceb13db38ba01f38f9d23f2fac116aef7e2826caafcd18936641d4ed`
+- **Pinned package commit:** `6c06f94a624554734a940d329177882f4e532a92`
+- **Manifest SHA-256 (raw bytes):** `sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff`
 - **Repository paths:** `examples/vaultfire-model-a/` and `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md`
-- **Independent computation:** JavaScript and Python verifiers compute all outcomes from the pinned inputs and emit byte-identical reports. Both report 34 cases and 12 conformance vectors.
-- **Canonicalization:** RFC 8785 (JCS) with the unsafe-integer guard, checked against the 12 bundled vectors in both verifiers.
+- **Independent computation:** JavaScript, Python, and Go verifiers compute all outcomes from the pinned inputs and emit byte-identical reports. All three report 34 cases and 12 conformance vectors.
+- **Canonicalization:** RFC 8785 (JCS) with the unsafe-integer guard, checked against the 12 bundled vectors in all three verifiers.
 - **Issuer attestation:** Ed25519 evidence signatures are checked against the receiver-held `trustedIssuers` registry. Missing, unknown, or invalid signatures fail closed (`A13`–`A13d`).
 - **External pin:** the manifest pin is required by default. `--unpinned-synthetic` is an explicit local-demo opt-in and states that verification is not enforced.
-- **Local checks observed:** targeted Model A tests 19/19 passed; state/documentation tests 23/23 passed.
-- **GitHub main checks observed at `ee6a7ad4`:** all eight main workflows succeeded; 26 check runs, 0 failures, and 0 open `ci-red` issues.
+- **Local checks observed:** targeted Model A tests 21/21 passed, including Go parity and byte-identical reports; `state-repin --check` passed at 3203 tests and 2665 files.
+- **GitHub main checks:** all eight required main workflows plus the Go Verifier workflow are the authoritative check status for the package commit and its follow-up documentation commit.
 
 ## Declared limits
 
@@ -36,7 +36,7 @@ The fixture uses one fictional invoice. It involves no real funds, wallets, cust
 - Live authority sources and a distributed freshness guarantee are **not built**. The fixed clock is a synthetic test parameter.
 - Production key custody, HSM/KMS, external PKI, and key rotation/revocation infrastructure are **not built**.
 - Replay protection is a **local file-backed store**. It is not a distributed single-use guarantee.
-- A Go verifier for Model A, production deployment, and an independent security audit are **not built or performed**.
+- The Go verifier is **built at synthetic/local scope**. Production deployment, production/distributed guarantees, and an independent security audit are **not built or performed**.
 - Vaultfire approval, integration, joint execution, publication, and commercial commitment are **not present**.
 - `REVIEW_ONLY` never grants financial authority. The downstream consumer denies payment, escrow release, settlement, delivery, and invoice approval.
 
