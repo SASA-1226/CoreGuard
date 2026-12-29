@@ -206,13 +206,15 @@ function emit(argv) {
   fs.writeFileSync(path.join(outDir, "decision.json"), bytes);
 
   // Manifest lists every regular file in the package except manifest.json itself.
+  // dirent types come from readdir itself (no separate stat-then-read race).
   const files = {};
-  const names = fs.readdirSync(outDir).filter((n) => n !== "manifest.json").sort();
-  for (const name of names) {
-    const p = path.join(outDir, name);
-    if (!fs.statSync(p).isFile()) continue;
-    const buf = fs.readFileSync(p);
-    files[name] = { sha256: sha256(buf), bytes: buf.length };
+  const entries = fs
+    .readdirSync(outDir, { withFileTypes: true })
+    .filter((entry) => entry.name !== "manifest.json" && entry.isFile())
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const entry of entries) {
+    const buf = fs.readFileSync(path.join(outDir, entry.name));
+    files[entry.name] = { sha256: sha256(buf), bytes: buf.length };
   }
   const manifest = {
     suiteId: "CG-AER1-DECISION-BINDING",
