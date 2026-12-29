@@ -37,30 +37,32 @@ function retamperManifest(dir, filename) {
   return manifestPin(dir);
 }
 
-test("Model A (synthetic): JS verifier passes pinned 28-case matrix + conformance", () => {
+test("Model A (synthetic): JS verifier passes pinned 34-case matrix + conformance", () => {
   const pin = manifestPin(DIR);
   const r = runJs(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, r.stderr + "\n" + r.stdout);
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(32 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(34 cases, 12 conformance vectors, decision computed independently\)/);
   assert.match(r.stdout, /Manifest SHA-256: sha256:[0-9a-f]{64}/);
-  for (const id of ["A01", "A02", "A03a", "A03b", "A05b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A10", "A11", "A11b", "A12"]) {
+  for (const id of ["A01", "A02", "A03a", "A03b", "A05b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A09c", "A10", "A11", "A11b", "A12", "A14"]) {
     assert.match(r.stdout, new RegExp(`OK ${id} ->`));
   }
   assert.match(r.stdout, /A01 -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
   assert.match(r.stdout, /A07b -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
   assert.match(r.stdout, /A09 -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
   assert.match(r.stdout, /A09b -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /A09c -> computed=HOLD\/RECEIPT_INVALID/);
   assert.match(r.stdout, /A05b -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
   assert.match(r.stdout, /A11 -> computed=HOLD\/PREPARER_MISMATCH/);
   assert.match(r.stdout, /A11b -> computed=HOLD\/PREPARER_MISMATCH/);
   assert.match(r.stdout, /A12 -> computed=HOLD\/EVIDENCE_STALE/);
+  assert.match(r.stdout, /A14 -> computed=HOLD\/CURRENCY_METADATA_MISMATCH/);
 });
 
 test("Model A (synthetic): Python verifier parity on same pinned manifest", () => {
   const pin = manifestPin(DIR);
   const r = runPy(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(32 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(34 cases, 12 conformance vectors, decision computed independently\)/);
   assert.match(r.stdout, new RegExp(`Manifest SHA-256: ${pin}`));
 });
 
@@ -107,7 +109,7 @@ test("Model A (synthetic): JS and Python reports are byte-identical", () => {
     const b = fs.readFileSync(rp);
     assert.ok(a.equals(b), "JS/Python reports must be byte-identical");
     const report = JSON.parse(a.toString("utf8"));
-    assert.equal(report.cases.length, 32);
+    assert.equal(report.cases.length, 34);
     assert.equal(report.conformance.vectors.length, 12);
     assert.ok(report.cases.every((c) => c.ok === true));
   } finally {
@@ -120,9 +122,9 @@ test("Model A (synthetic): duplicate JSON keys rejected by strict parser (JS and
   try {
     const bp = path.join(dest, "bundle.json");
     let text = fs.readFileSync(bp, "utf8");
-    const needle = '"schema": "coreguard.vf-model-a.bundle/4",';
+    const needle = '"schema": "coreguard.vf-model-a.bundle/5",';
     assert.ok(text.includes(needle));
-    text = text.replace(needle, needle + '\n  "schema": "coreguard.vf-model-a.bundle/4",');
+    text = text.replace(needle, needle + '\n  "schema": "coreguard.vf-model-a.bundle/5",');
     fs.writeFileSync(bp, text);
     const pin = retamperManifest(dest, "bundle.json");
     const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
@@ -337,10 +339,10 @@ test("Model A (synthetic): evaluation time and max evidence age come from the re
     const pin = retamperManifest(bundleCase.dest, "bundle.json");
     const rj = runJs(bundleCase.dest, ["--expected-manifest-sha256", pin]);
     assert.equal(rj.status, 0, rj.stderr + "\n" + rj.stdout);
-    assert.match(rj.stdout, /OK \(32 cases/);
+    assert.match(rj.stdout, /OK \(34 cases/);
     const rpy = runPy(bundleCase.dest, ["--expected-manifest-sha256", pin]);
     assert.equal(rpy.status, 0, (rpy.stderr || "") + (rpy.stdout || ""));
-    assert.match(rpy.stdout || "", /OK \(32 cases/);
+    assert.match(rpy.stdout || "", /OK \(34 cases/);
   } finally {
     fs.rmSync(bundleCase.tmp, { recursive: true, force: true });
   }
@@ -404,6 +406,59 @@ test("Model A (synthetic): missing or invalid receiver clock fails closed", () =
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   }
+});
+
+test("Model A (synthetic): receiver-held currency metadata cannot be overridden by bundle; missing or wrong metadata fails closed", () => {
+  const bundleCase = copyPackage();
+  try {
+    const bp = path.join(bundleCase.dest, "bundle.json");
+    const b = JSON.parse(fs.readFileSync(bp, "utf8"));
+    b.publicContext.currencyMetadata = { version: "1", currencies: { USD: { exponent: 3 } } };
+    fs.writeFileSync(bp, JSON.stringify(b, null, 2) + "\n");
+    const pin = retamperManifest(bundleCase.dest, "bundle.json");
+    const rj = runJs(bundleCase.dest, ["--expected-manifest-sha256", pin]);
+    assert.equal(rj.status, 0, rj.stderr + "\n" + rj.stdout);
+    assert.match(rj.stdout, /OK \(34 cases/);
+    const rpy = runPy(bundleCase.dest, ["--expected-manifest-sha256", pin]);
+    assert.equal(rpy.status, 0, (rpy.stderr || "") + (rpy.stdout || ""));
+    assert.match(rpy.stdout || "", /OK \(34 cases/);
+  } finally {
+    fs.rmSync(bundleCase.tmp, { recursive: true, force: true });
+  }
+  for (const mutate of [
+    (doc) => { delete doc.currencyMetadata; },
+    (doc) => { doc.currencyMetadata.currencies = []; },
+    (doc) => { doc.currencyMetadata.currencies.USD.exponent = 3; },
+  ]) {
+    const { tmp, dest } = copyPackage();
+    try {
+      const rpth = path.join(dest, "receiver-expectations.json");
+      const doc = JSON.parse(fs.readFileSync(rpth, "utf8"));
+      mutate(doc);
+      fs.writeFileSync(rpth, JSON.stringify(doc, null, 2) + "\n");
+      const pin = retamperManifest(dest, "receiver-expectations.json");
+      const rj = runJs(dest, ["--expected-manifest-sha256", pin]);
+      assert.notEqual(rj.status, 0);
+      assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/CURRENCY_METADATA_(INVALID|MISMATCH)/);
+      const rpy = runPy(dest, ["--expected-manifest-sha256", pin]);
+      assert.notEqual(rpy.status, 0);
+      assert.match(rpy.stdout || "", /FAIL A01 -> computed=HOLD\/CURRENCY_METADATA_(INVALID|MISMATCH)/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+});
+
+test("Model A (synthetic): receipt validation rule parity between verifiers and downstream consumer", () => {
+  const receipt = makeReviewReceipt();
+  const extraBody = { decision: "REVIEW_ONLY", action: "PRESENT_FOR_REVIEW", case_id: "A09c", request_id: "REQ-MA-001", surprise_field: "x" };
+  const extraReceipt = { ...extraBody, digest: digestObject(extraBody) };
+  assert.deepEqual(consumeReviewReceipt(extraReceipt, "PRESENT_FOR_REVIEW"), { decision: "HOLD", reason: "RECEIPT_INVALID" });
+  assert.deepEqual(consumeReviewReceipt(receipt, "PRESENT_FOR_REVIEW"), { decision: "ALLOW_REVIEW_ONLY", reason: "REVIEW_EVIDENCE_ACCEPTED" });
+  const pin = manifestPin(DIR);
+  const r = runJs(DIR, ["--expected-manifest-sha256", pin]);
+  assert.equal(r.status, 0, r.stderr + "\n" + r.stdout);
+  assert.match(r.stdout, /A09c -> computed=HOLD\/RECEIPT_INVALID/);
 });
 
 test("Model A (synthetic): prototype-related keys (__proto__, constructor, prototype) rejected by both strict parsers", () => {

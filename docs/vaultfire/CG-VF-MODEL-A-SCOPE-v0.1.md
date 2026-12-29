@@ -116,7 +116,7 @@ A previously consumed handoff identifier within that scope must not be accepted 
 
 In the synthetic package, replay state is a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`); the verifier tests membership and never mutates that list. Durable cross-run replay-consumption recording is **BUILT (local file-backed)** via `--replay-store <path>` (JSON store; recorded REVIEW_ONLY digests are rejected as `REPLAY_CONSUMED` on subsequent runs). **NOT_BUILT:** distributed/HA/consensus replay.
 
-## 4. Synthetic acceptance matrix (32 evaluated cases)
+## 4. Synthetic acceptance matrix (34 evaluated cases)
 
 | ID | Test | Expected result |
 |---|---|---|
@@ -144,6 +144,7 @@ In the synthetic package, replay state is a static receiver-held list (`consumed
 | A08b | Authority freshness stale (observed_at too old) | `HOLD / PREPARATION_AUTHORITY_STALE` |
 | A09 | `REVIEW_ONLY` presented as payment/escrow authority (direct claim) | `HOLD / NO_FINANCIAL_AUTHORITY` |
 | A09b | Receipt relabeled to claim payment authority (self-consistent digest) | `HOLD / NO_FINANCIAL_AUTHORITY` |
+| A09c | Receipt with unexpected extra field (verifier/consumer rule parity) | `HOLD / RECEIPT_INVALID` |
 | A10 | Missing/empty handoff identifier | `HOLD / MISSING_HANDOFF_ID` |
 | A11 | Preparer identity differs from receiver-held expected preparer | `HOLD / PREPARER_MISMATCH` |
 | A11b | Preparation authority record names a different preparer | `HOLD / PREPARER_MISMATCH` |
@@ -152,6 +153,7 @@ In the synthetic package, replay state is a static receiver-held list (`consumed
 | A13c | Tampered issuer signature | `HOLD / ISSUER_SIGNATURE_INVALID` |
 | A13d | Signature over different payload (payload digest mismatch / tampered binding) | `HOLD / ISSUER_SIGNATURE_INVALID` |
 | A12 | Evidence older than receiver-held maximum evidence age | `HOLD / EVIDENCE_STALE` |
+| A14 | Currency exponent disagrees with receiver-held currency metadata | `HOLD / CURRENCY_METADATA_MISMATCH` |
 
 A09/A09b remain critical negative boundary tests: a review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial instruction. The downstream consumer (A09) is the enforcement point for this rule.
 
@@ -307,7 +309,7 @@ Not changed by v0.4 (status updated in §14): replay-consumption recording and i
 
 This addendum records the current Model A reference-package state (as of PR #326, merged to `main`). It does **not** change the evaluation boundary into a production claim.
 
-- **Matrix size:** 32 evaluated cases (A01-A13d, including A12). JS and Python verifiers agree and produce byte-identical reports.
+- **Matrix size at v0.5:** 32 evaluated cases (A01-A13d, including A12). JS and Python verifiers agree and produce byte-identical reports. (v0.6 adds A09c and A14 → 34 cases; §15.)
 - **Canonicalization (RFC 8785 JCS): VERIFIED (bundled vectors, JS+Python implementation evidence; not third-party certification).** Canonicalization follows RFC 8785 rules (UTF-16 key ordering, JSON string escaping, ECMAScript `Number::toString` for finite IEEE 754 numbers incl. decimals/exponents; `-0` normalized to `0`). 12 bundled conformance vectors pass in both verifiers. An explicit precision guard remains: integer tokens outside IEEE 754 safe-integer range are rejected (`UNSAFE_INTEGER`).
 - **Trusted issuer authentication: BUILT (synthetic/local, TEST_EXECUTED).** Receiver-held `trustedIssuers` registry + `requireIssuerSignature` live in `receiver-expectations.json` (trust boundary). Evidence carries `issuer_attestation` (Ed25519) over a canonical payload binding request/revision/handoff/artifact/preparer/authority ids/issued_at. JS+Python fail closed: missing/unknown/untrusted/invalid/tampered signature (`ISSUER_ATTESTATION_MISSING`, `ISSUER_UNTRUSTED`, `ISSUER_SIGNATURE_INVALID`; A13-A13d).
   - **NOT_BUILT / NOT_CLAIMED:** HSM/KMS, production key custody/rotation/revocation, external PKI/CA, real issuer operations.
@@ -317,3 +319,13 @@ This addendum records the current Model A reference-package state (as of PR #326
 - **Still NOT_BUILT / NOT_VERIFIED / NOT_PERFORMED:** live authority sources; Go verifier for Model A; receipt-rule parity closure beyond existing consumer; production deployment; independent security audit/certification; full regression beyond the listed Model A/integration tests; commercial/payment/customer proof.
 
 Status labels remain strict: VERIFIED/TEST_EXECUTED/BUILT(local) do not imply production readiness, distributed correctness, or external assurance.
+
+## 15. v0.6 status update: receiver-held currency metadata and receipt-rule parity
+
+This addendum closes the two technical gaps recorded in §14 while keeping the synthetic/offline boundary unchanged. Schemas are now `coreguard.vf-model-a.receiver-expectations/4` and `coreguard.vf-model-a.bundle/5`; the matrix is now 34 cases.
+
+- **Receiver-held currency metadata: BUILT (TEST_EXECUTED).** `currencyMetadata.version` and `currencyMetadata.currencies` now live in `receiver-expectations.json`, never in `bundle.json`. Missing or malformed receiver metadata fails closed with `CURRENCY_METADATA_INVALID`; an exponent mismatch fails closed with `CURRENCY_METADATA_MISMATCH` (A14). Bundle-supplied currency metadata has no effect.
+- **Receipt-rule parity: BUILT (TEST_EXECUTED).** Both verifiers and both downstream consumers now require the exact receipt field set (`decision`, `action`, `case_id`, `request_id`, `digest`), reject unexpected or missing fields as `RECEIPT_INVALID`, reject stale digests as `RECEIPT_TAMPERED`, reject non-review decisions as `NO_FINANCIAL_AUTHORITY`, and reject non-review actions as `RECEIPT_ACTION_MISMATCH` (A09c).
+- **Documentation and runtime disclosure corrected.** The canonicalization descriptor now states the actual RFC 8785 profile with the unsafe-integer guard. The runtime limitations printed by both verifiers now state that trusted issuer authentication is built at synthetic/local scope (receiver-held `trustedIssuers` registry), and that HSM/KMS, production key custody and external PKI remain NOT_BUILT.
+- **Verification strength.** Both JS and Python verifiers compute all 34 outcomes from the pinned inputs and produce byte-identical reports; `A01` and `A07b` are `REVIEW_ONLY`, the other 32 cases are `HOLD`.
+- **Boundary remains honest.** Real third-party custody of receiver expectations, live authority sources, a Go verifier for Model A, production key custody/HSM/KMS/PKI, distributed/HA replay ledgers, production deployment, and an independent security audit/certification remain outside this synthetic package. Those are boundary exclusions that require separate written scope, systems access, or an external reviewer — they are not claimed here.

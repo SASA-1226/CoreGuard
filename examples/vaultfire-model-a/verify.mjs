@@ -312,12 +312,11 @@ function authorityFailure(auth, kind, receiver, evaluationTime, maxAge) {
 }
 
 function evaluateCase(c, bundle, receiver, replayStore = null) {
-  const ctx = bundle.publicContext;
   const exp = receiver.expected;
   const ev = c.evidence || {};
   const hold = (reason) => ({ decision: "HOLD", reason });
 
-  if (receiver.schema !== "coreguard.vf-model-a.receiver-expectations/3") return hold("RECEIVER_EXPECTATIONS_INVALID");
+  if (receiver.schema !== "coreguard.vf-model-a.receiver-expectations/4") return hold("RECEIVER_EXPECTATIONS_INVALID");
   // Evaluation time and maximum evidence age are receiver-held. They are never read
   // from the submitted bundle (bundle.json may carry any value without effect).
   const clock = receiver.receiverClock;
@@ -326,12 +325,14 @@ function evaluateCase(c, bundle, receiver, replayStore = null) {
   const evaluationTime = clock.evaluationTime;
   const maxAge = clock.maxEvidenceAgeSeconds;
   if (!isNonEmptyStr(exp.preparer_id) || !isNonEmptyStr(exp.artifact_digest)) return hold("RECEIVER_EXPECTATIONS_INVALID");
+  const cm = receiver.currencyMetadata;
+  if (!cm || typeof cm !== "object" || Array.isArray(cm) || !isNonEmptyStr(cm.version) || !cm.currencies || typeof cm.currencies !== "object" || Array.isArray(cm.currencies)) return hold("CURRENCY_METADATA_INVALID");
   if (ev.schema_id !== "CG-VF-MA-EVIDENCE" || ev.schema_version !== "0.1") return hold("SCHEMA_INVALID");
   if (!isNonEmptyStr(ev.handoff_id)) return hold("MISSING_HANDOFF_ID");
   if (!isInt(ev.amount_minor) || !isInt(ev.currency_exponent) || !isInt(ev.revision)) return hold("SCHEMA_INVALID");
   if (!isNonEmptyStr(ev.request_id) || !isNonEmptyStr(ev.beneficiary_id) || !isNonEmptyStr(ev.review_recipient_id)) return hold("SCHEMA_INVALID");
   if (!isNonEmptyStr(ev.preparer_id) || !isNonEmptyStr(ev.preparation_mandate_id) || !isNonEmptyStr(ev.handoff_mandate_id)) return hold("SCHEMA_INVALID");
-  const cur = ctx.currencies[ev.currency_code];
+  const cur = Object.prototype.hasOwnProperty.call(cm.currencies, ev.currency_code) ? cm.currencies[ev.currency_code] : null;
   if (!cur || cur.exponent !== ev.currency_exponent) return hold("CURRENCY_METADATA_MISMATCH");
 
   if (!isInt(ev.issued_at) || !isInt(ev.not_before) || !isInt(ev.expires_at)) return hold("TEMPORAL_UNVERIFIABLE");
@@ -372,6 +373,9 @@ function evaluateCase(c, bundle, receiver, replayStore = null) {
   if (ev.receipt !== undefined) {
     const r = ev.receipt;
     if (!r || typeof r !== "object" || Array.isArray(r)) return hold("RECEIPT_INVALID");
+    const keys = Object.keys(r).sort();
+    const expectedKeys = ["action", "case_id", "decision", "digest", "request_id"];
+    if (keys.length !== expectedKeys.length || keys.some((k, idx) => k !== expectedKeys[idx])) return hold("RECEIPT_INVALID");
     const { digest, ...body } = r;
     for (const f of ["decision", "action", "case_id", "request_id"]) {
       if (!isNonEmptyStr(body[f])) return hold("RECEIPT_INVALID");
@@ -431,7 +435,7 @@ const LIMITATIONS = [
   "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
   "Independence: receiver expectations are a separate fixture file and can be held/loaded separately; both fixtures ship in one synthetic package, so genuine third-party external custody is NOT_PROVEN.",
   "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
-  "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
+  "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is BUILT (synthetic/local, receiver-held trustedIssuers); HSM/KMS, production key custody and external PKI are NOT_BUILT.",
   "Go verifier for Model A: NOT_BUILT.",
   "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ];

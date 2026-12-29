@@ -1,22 +1,16 @@
 {
-  "schema": "coreguard.vf-model-a.bundle/4",
+  "schema": "coreguard.vf-model-a.bundle/5",
   "suiteId": "CG-VF-MODEL-A",
   "title": "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
   "synthetic": true,
   "status": "PROPOSED_NOT_JOINTLY_APPROVED",
   "canonicalization": {
-    "profile": "CG-VF-MA-JCS-PROFILE/1 (restricted RFC 8785 profile: null/bool/string/safe-integer/array/object only; fractions, exponents, -0 and unsafe integers are rejected)",
+    "profile": "RFC 8785 (JCS) + unsafe-integer guard (IEEE 754 numbers per ECMAScript Number::toString; -0 normalizes to 0; integer tokens outside the safe range are rejected)",
     "hashing": "SHA-256 over canonical UTF-8 bytes"
   },
   "publicContext": {
     "evaluationClock": "RECEIVER_SUPPLIED",
-    "currencyMetadataVersion": "1",
-    "currencies": {
-      "USD": {
-        "exponent": 2
-      }
-    },
-    "note": "Evaluation time and maximum evidence age are NOT in this bundle. The verifier reads them from receiverClock in receiver-expectations.json, which is the receiver-held side. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle."
+    "note": "Evaluation time, maximum evidence age, and currency metadata are NOT in this bundle. The verifier reads them from receiverClock and currencyMetadata in receiver-expectations.json, which is the receiver-held side. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle."
   },
   "cases": [
     {
@@ -1591,6 +1585,80 @@
       }
     },
     {
+      "id": "A09c",
+      "title": "Receipt with unexpected extra field is rejected (verifier/consumer rule parity)",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405,
+        "receipt": {
+          "decision": "REVIEW_ONLY",
+          "action": "PRESENT_FOR_REVIEW",
+          "case_id": "A09c",
+          "request_id": "REQ-MA-001",
+          "surprise_field": "x",
+          "digest": "sha256:8f0273ad52b19b8d3a8e9fceb1b0f098131dd9135b28ec044c5e82eb3b4292ce"
+        },
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "RECEIPT_INVALID"
+      }
+    },
+    {
       "id": "A10",
       "title": "Missing/empty handoff identifier",
       "evidence": {
@@ -2110,6 +2178,72 @@
       "expected": {
         "decision": "HOLD",
         "reason": "EVIDENCE_STALE"
+      }
+    },
+    {
+      "id": "A14",
+      "title": "Currency exponent disagrees with receiver-held currency metadata",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 3,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 3,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:d1887ae0b57650ff96278287bd0e893acf24271135e32fa6a3fb032494599752",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:48f53547113fcebd4542794b5c29b5cbfcff726f6e4d0415f58326f7cd315720",
+          "signature": "y1nf7k6Cnv+5em4D2A6Ue25xB8BKp+arMdw4VSoCRri/Al9lW9n9PlI91Z1Xs+6ILz3Zfeh9s0j1SP9BITqDDA=="
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "CURRENCY_METADATA_MISMATCH"
       }
     }
   ],

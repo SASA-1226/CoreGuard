@@ -37,7 +37,7 @@ LIMITATIONS = [
     "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
     "Independence: receiver expectations are a separate fixture file and can be held/loaded separately; both fixtures ship in one synthetic package, so genuine third-party external custody is NOT_PROVEN.",
     "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
-    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
+    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is BUILT (synthetic/local, receiver-held trustedIssuers); HSM/KMS, production key custody and external PKI are NOT_BUILT.",
     "Go verifier for Model A: NOT_BUILT.",
     "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ]
@@ -623,14 +623,13 @@ def authority_failure(auth, kind, receiver, evaluation_time, max_age):
 
 
 def evaluate_case(c, bundle, receiver):
-    ctx = bundle["publicContext"]
     exp = receiver["expected"]
     ev = c.get("evidence") or {}
 
     def hold(reason):
         return {"decision": "HOLD", "reason": reason}
 
-    if receiver.get("schema") != "coreguard.vf-model-a.receiver-expectations/3":
+    if receiver.get("schema") != "coreguard.vf-model-a.receiver-expectations/4":
         return hold("RECEIVER_EXPECTATIONS_INVALID")
     # Evaluation time and maximum evidence age are receiver-held. They are never read
     # from the submitted bundle (bundle.json may carry any value without effect).
@@ -653,8 +652,11 @@ def evaluate_case(c, bundle, receiver):
         return hold("SCHEMA_INVALID")
     if not is_nonempty_str(ev.get("preparer_id")) or not is_nonempty_str(ev.get("preparation_mandate_id")) or not is_nonempty_str(ev.get("handoff_mandate_id")):
         return hold("SCHEMA_INVALID")
-    cur = ctx["currencies"].get(ev.get("currency_code"))
-    if not cur or cur.get("exponent") != ev.get("currency_exponent"):
+    cm = receiver.get("currencyMetadata")
+    if not isinstance(cm, dict) or not is_nonempty_str(cm.get("version")) or not isinstance(cm.get("currencies"), dict):
+        return hold("CURRENCY_METADATA_INVALID")
+    cur = cm["currencies"].get(ev.get("currency_code"))
+    if not isinstance(cur, dict) or cur.get("exponent") != ev.get("currency_exponent"):
         return hold("CURRENCY_METADATA_MISMATCH")
 
     if not is_int(ev.get("issued_at")) or not is_int(ev.get("not_before")) or not is_int(ev.get("expires_at")):
@@ -713,6 +715,8 @@ def evaluate_case(c, bundle, receiver):
     if "receipt" in ev and ev["receipt"] is not None:
         r = ev["receipt"]
         if not isinstance(r, dict):
+            return hold("RECEIPT_INVALID")
+        if sorted(r.keys()) != ["action", "case_id", "decision", "digest", "request_id"]:
             return hold("RECEIPT_INVALID")
         body = {k: v for k, v in r.items() if k != "digest"}
         for f in ("decision", "action", "case_id", "request_id"):

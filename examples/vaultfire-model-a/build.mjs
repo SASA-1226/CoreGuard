@@ -151,6 +151,8 @@ const relabeledReceiptBody = {
   request_id: "REQ-MA-001",
 };
 const relabeledReceipt = { ...relabeledReceiptBody, digest: digestObject(relabeledReceiptBody) };
+const extraFieldReceiptBody = { decision: "REVIEW_ONLY", action: "PRESENT_FOR_REVIEW", case_id: "A09c", request_id: "REQ-MA-001", surprise_field: "x" };
+const extraFieldReceipt = { ...extraFieldReceiptBody, digest: digestObject(extraFieldReceiptBody) };
 
 const cases = [
   { id: "A01", title: "All independent checks match", evidence: baseEvidence(), expected: { decision: "REVIEW_ONLY", reason: "ALL_CHECKS_MATCH" } },
@@ -202,6 +204,11 @@ const cases = [
     expected: hold("NO_FINANCIAL_AUTHORITY"),
   },
   {
+    id: "A09c", title: "Receipt with unexpected extra field is rejected (verifier/consumer rule parity)",
+    evidence: baseEvidence({ receipt: extraFieldReceipt }),
+    expected: hold("RECEIPT_INVALID"),
+  },
+  {
     id: "A10", title: "Missing/empty handoff identifier",
     evidence: baseEvidence({ handoff_id: "" }),
     expected: hold("MISSING_HANDOFF_ID"),
@@ -236,23 +243,29 @@ const cases = [
   },
 
   { id: "A12", title: "Evidence older than the receiver-held maximum evidence age", evidence: baseEvidence({ issued_at: EVALUATION_TIME - 100000 }), expected: hold("EVIDENCE_STALE") },
+  {
+    id: "A14", title: "Currency exponent disagrees with receiver-held currency metadata",
+    evidence: (() => {
+      const a = { ...artifact, currency_exponent: 3 };
+      return baseEvidence({ currency_exponent: 3, artifact: a, artifact_digest: digestObject(a) });
+    })(),
+    expected: hold("CURRENCY_METADATA_MISMATCH"),
+  },
 ];
 
 const bundle = {
-  schema: "coreguard.vf-model-a.bundle/4",
+  schema: "coreguard.vf-model-a.bundle/5",
   suiteId: "CG-VF-MODEL-A",
   title: "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
   synthetic: true,
   status: "PROPOSED_NOT_JOINTLY_APPROVED",
   canonicalization: {
-    profile: "CG-VF-MA-JCS-PROFILE/1 (restricted RFC 8785 profile: null/bool/string/safe-integer/array/object only; fractions, exponents, -0 and unsafe integers are rejected)",
+    profile: "RFC 8785 (JCS) + unsafe-integer guard (IEEE 754 numbers per ECMAScript Number::toString; -0 normalizes to 0; integer tokens outside the safe range are rejected)",
     hashing: "SHA-256 over canonical UTF-8 bytes",
   },
   publicContext: {
     evaluationClock: "RECEIVER_SUPPLIED",
-    currencyMetadataVersion: "1",
-    currencies: { USD: { exponent: 2 } },
-    note: "Evaluation time and maximum evidence age are NOT in this bundle. The verifier reads them from receiverClock in receiver-expectations.json, which is the receiver-held side. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
+    note: "Evaluation time, maximum evidence age, and currency metadata are NOT in this bundle. The verifier reads them from receiverClock and currencyMetadata in receiver-expectations.json, which is the receiver-held side. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
   },
   cases,
   boundary: {
@@ -268,12 +281,16 @@ const bundle = {
 // Simulation boundary: both files ship in one synthetic package; separation proves the verifier
 // binds to receiver-held values, not that a real external party held them (NOT_PROVEN).
 const receiverExpectations = {
-  schema: "coreguard.vf-model-a.receiver-expectations/3",
+  schema: "coreguard.vf-model-a.receiver-expectations/4",
   fixtureRole: "receiver-held independent expectations (simulated separation within one synthetic package)",
   receiverClock: {
     source: "receiver:configured-clock:synthetic-fixed",
     evaluationTime: EVALUATION_TIME,
     maxEvidenceAgeSeconds: 120,
+  },
+  currencyMetadata: {
+    version: "1",
+    currencies: { USD: { exponent: 2 } },
   },
   expected: {
     request_id: "REQ-MA-001",
