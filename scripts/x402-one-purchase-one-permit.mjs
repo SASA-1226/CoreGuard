@@ -727,7 +727,7 @@ async function main() {
     // ----- Pack -----------------------------------------------------------
     const pins = {
       coreguardCommit: git(["rev-parse", "HEAD"], "unknown"),
-      dirtyWorkingTree: git(["status", "--porcelain"], "") !== "",
+      dirtyWorkingTree: git(["status", "--porcelain", "--untracked-files=no"], "") !== "",
       modules: {
         "packages/x402/idempotency.mjs": sha256File("packages/x402/idempotency.mjs"),
         "packages/canonical/index.js": sha256File("packages/canonical/index.js"),
