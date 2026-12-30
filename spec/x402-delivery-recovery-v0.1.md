@@ -147,6 +147,18 @@ A marker beside a resolvable reference is evidence. A marker alone is the
 seller asserting it did not settle twice, and the seller is the party the check
 exists for.
 
+### 2.8 Receiver-bound expectation is a fifth property
+
+This profile checks the recovery record. It does not check whether the
+delivered bytes and the producer match expectations the buyer held before
+settlement. That fifth property, the split between pre-existing artifacts,
+dynamic output and recovery, and the offline fixtures live in
+[`x402-receiver-bound-expectation-v0.1.md`](x402-receiver-bound-expectation-v0.1.md).
+There, a self-consistent substitution, a missing expectation and a
+digest supplied only by a recovery response all fail closed. A seller
+signature or a `delivered` state never substitutes for a receiver-held
+expectation.
+
 ## 3. Record shape
 
 ```json

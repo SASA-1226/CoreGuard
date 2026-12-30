@@ -61,3 +61,7 @@ examples/var1-offline-assurance/** -text
 # evidence.record_digest and terms_digest hash the exact carried octets, so a
 # CRLF rewrite on a fresh clone would break every vector digest.
 examples/acp-evidence-link/fixtures/** -text
+
+# Byte-exact preservation for the x402 receiver-bound expectation fixtures:
+# MANIFEST.sha256 pins raw bytes and a fresh clone must reproduce every hash.
+examples/x402-receiver-bound-expectation/** -text

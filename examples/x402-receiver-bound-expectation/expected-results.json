@@ -1,0 +1,903 @@
+{
+  "spec": "CG-X402-RE/1",
+  "packetId": "x402-receiver-bound-expectation-v0.1",
+  "results": {
+    "pre-existing-positive-control": {
+      "spec": "CG-X402-RE/1",
+      "profile": "pre-existing-artifact",
+      "caseId": "pre-existing-positive-control",
+      "status": "MATCH",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": null,
+      "codes": [],
+      "evidenceBoundaries": [],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE4",
+          "name": "EXPECTED_ARTIFACT_DIGEST",
+          "result": "PASS",
+          "detail": "digest of exact delivered bytes equals the receiver-held expected digest"
+        },
+        {
+          "id": "RE5",
+          "name": "AUTHORIZED_PREPARER",
+          "result": "PASS",
+          "detail": "producer preparer:studio-a is in the receiver-held authorized set"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "NOT_RUN",
+          "detail": "no comparator id/version recorded; agreement compliance is not graded here"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "independentlyEstablished": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "notIndependentlyEstablished": [],
+        "unavailable": [],
+        "sourceTiming": {
+          "expectedArtifactDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "authorizedPreparerIds": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "PASS",
+        "outputDigestPreSettlementExpectation": "MATCH",
+        "outputDigestBoundInOriginalFulfillmentRecord": null,
+        "recoveryOriginalProof": "NOT_APPLICABLE",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-pre-positive-001",
+        "producerId": "preparer:studio-a",
+        "artifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "declaredArtifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "outputDigestSource": "merchant_delivery"
+      }
+    },
+    "pre-existing-self-consistent-substitution": {
+      "spec": "CG-X402-RE/1",
+      "profile": "pre-existing-artifact",
+      "caseId": "pre-existing-self-consistent-substitution",
+      "status": "REFUSED",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": {
+        "code": "EXPECTED_DIGEST_MISMATCH",
+        "scope": "expectation_pin",
+        "isDeliveryFailure": false
+      },
+      "codes": [
+        "EXPECTED_DIGEST_MISMATCH"
+      ],
+      "evidenceBoundaries": [],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE4",
+          "name": "EXPECTED_ARTIFACT_DIGEST",
+          "result": "FAIL",
+          "detail": "delivered bytes digest sha256:1ce7df1204564e70c91d59ae4183f4e8dbb739f7066fabcab435bda59a653a89 != receiver-held expected digest sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d"
+        },
+        {
+          "id": "RE5",
+          "name": "AUTHORIZED_PREPARER",
+          "result": "PASS",
+          "detail": "producer preparer:studio-a is in the receiver-held authorized set"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "NOT_RUN",
+          "detail": "no comparator id/version recorded; agreement compliance is not graded here"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "independentlyEstablished": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "notIndependentlyEstablished": [],
+        "unavailable": [],
+        "sourceTiming": {
+          "expectedArtifactDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "authorizedPreparerIds": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "FAIL",
+        "outputDigestPreSettlementExpectation": "MISMATCH",
+        "outputDigestBoundInOriginalFulfillmentRecord": null,
+        "recoveryOriginalProof": "NOT_APPLICABLE",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-pre-substitution-001",
+        "producerId": "preparer:studio-a",
+        "artifactSha256": "sha256:1ce7df1204564e70c91d59ae4183f4e8dbb739f7066fabcab435bda59a653a89",
+        "declaredArtifactSha256": "sha256:1ce7df1204564e70c91d59ae4183f4e8dbb739f7066fabcab435bda59a653a89",
+        "outputDigestSource": "merchant_delivery"
+      }
+    },
+    "pre-existing-missing-receiver-expectation": {
+      "spec": "CG-X402-RE/1",
+      "profile": "pre-existing-artifact",
+      "caseId": "pre-existing-missing-receiver-expectation",
+      "status": "REFUSED",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": {
+        "code": "EXPECTED_DIGEST_MISSING",
+        "scope": "expectation_pin",
+        "isDeliveryFailure": false
+      },
+      "codes": [
+        "EXPECTED_DIGEST_MISSING",
+        "PREPARER_ID_MISSING"
+      ],
+      "evidenceBoundaries": [],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "NOT_RUN",
+          "detail": "no comparator id/version recorded; agreement compliance is not graded here"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "independentlyEstablished": [
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "notIndependentlyEstablished": [],
+        "unavailable": [
+          {
+            "field": "expectedArtifactDigest",
+            "reason": "missing_receiver_expectation"
+          },
+          {
+            "field": "authorizedPreparerIds",
+            "reason": "missing_receiver_expectation"
+          }
+        ],
+        "sourceTiming": {
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "NOT_RUN",
+        "outputDigestPreSettlementExpectation": "NOT_RUN",
+        "outputDigestBoundInOriginalFulfillmentRecord": null,
+        "recoveryOriginalProof": "NOT_APPLICABLE",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-pre-missing-001",
+        "producerId": "preparer:studio-a",
+        "artifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "declaredArtifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "outputDigestSource": "merchant_delivery"
+      }
+    },
+    "pre-existing-unauthorized-preparer": {
+      "spec": "CG-X402-RE/1",
+      "profile": "pre-existing-artifact",
+      "caseId": "pre-existing-unauthorized-preparer",
+      "status": "REFUSED",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": {
+        "code": "PREPARER_ID_MISMATCH",
+        "scope": "expectation_pin",
+        "isDeliveryFailure": false
+      },
+      "codes": [
+        "PREPARER_ID_MISMATCH"
+      ],
+      "evidenceBoundaries": [],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE4",
+          "name": "EXPECTED_ARTIFACT_DIGEST",
+          "result": "PASS",
+          "detail": "digest of exact delivered bytes equals the receiver-held expected digest"
+        },
+        {
+          "id": "RE5",
+          "name": "AUTHORIZED_PREPARER",
+          "result": "FAIL",
+          "detail": "producer \"preparer:studio-b\" is not in the receiver-held authorized set"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "NOT_RUN",
+          "detail": "no comparator id/version recorded; agreement compliance is not graded here"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "independentlyEstablished": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "notIndependentlyEstablished": [],
+        "unavailable": [],
+        "sourceTiming": {
+          "expectedArtifactDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "authorizedPreparerIds": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "PASS",
+        "outputDigestPreSettlementExpectation": "MATCH",
+        "outputDigestBoundInOriginalFulfillmentRecord": null,
+        "recoveryOriginalProof": "NOT_APPLICABLE",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-pre-preparer-001",
+        "producerId": "preparer:studio-b",
+        "artifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "declaredArtifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "outputDigestSource": "merchant_delivery"
+      }
+    },
+    "pre-existing-fetched-at-check-time": {
+      "spec": "CG-X402-RE/1",
+      "profile": "pre-existing-artifact",
+      "caseId": "pre-existing-fetched-at-check-time",
+      "status": "REFUSED",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": {
+        "code": "EXPECTATION_NOT_RECEIVER_HELD",
+        "scope": "expectation_pin",
+        "isDeliveryFailure": false
+      },
+      "codes": [
+        "EXPECTATION_NOT_RECEIVER_HELD"
+      ],
+      "evidenceBoundaries": [],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE5",
+          "name": "AUTHORIZED_PREPARER",
+          "result": "PASS",
+          "detail": "producer preparer:studio-a is in the receiver-held authorized set"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "NOT_RUN",
+          "detail": "no comparator id/version recorded; agreement compliance is not graded here"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "independentlyEstablished": [
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "notIndependentlyEstablished": [
+          {
+            "field": "expectedArtifactDigest",
+            "source": "fetched_at_check_time",
+            "establishedAt": "check_time"
+          }
+        ],
+        "unavailable": [
+          {
+            "field": "expectedArtifactDigest",
+            "reason": "not_buyer_held_before_settlement",
+            "source": "fetched_at_check_time"
+          }
+        ],
+        "sourceTiming": {
+          "expectedArtifactDigest": {
+            "source": "fetched_at_check_time",
+            "establishedAt": "check_time"
+          },
+          "authorizedPreparerIds": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "NOT_RUN",
+        "outputDigestPreSettlementExpectation": "NOT_RUN",
+        "outputDigestBoundInOriginalFulfillmentRecord": null,
+        "recoveryOriginalProof": "NOT_APPLICABLE",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-pre-fetched-001",
+        "producerId": "preparer:studio-a",
+        "artifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "declaredArtifactSha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+        "outputDigestSource": "merchant_delivery"
+      }
+    },
+    "dynamic-output-bound-pre-settlement": {
+      "spec": "CG-X402-RE/1",
+      "profile": "dynamic-output",
+      "caseId": "dynamic-output-bound-pre-settlement",
+      "status": "BOUND",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": null,
+      "codes": [],
+      "evidenceBoundaries": [],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE5",
+          "name": "AUTHORIZED_PREPARER",
+          "result": "PASS",
+          "detail": "producer preparer:model-runner-a is in the receiver-held authorized set"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE9",
+          "name": "INPUT_BINDING",
+          "result": "PASS",
+          "detail": "receipt input digest matches the receiver-held input digest"
+        },
+        {
+          "id": "RE11",
+          "name": "SERVICE_OPERATION_VERSION_BINDING",
+          "result": "PASS",
+          "detail": "receipt service matches the receiver-held value"
+        },
+        {
+          "id": "RE12",
+          "name": "SERVICE_OPERATION_VERSION_BINDING",
+          "result": "PASS",
+          "detail": "receipt operation matches the receiver-held value"
+        },
+        {
+          "id": "RE13",
+          "name": "SERVICE_OPERATION_VERSION_BINDING",
+          "result": "PASS",
+          "detail": "receipt version matches the receiver-held value"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE8",
+          "name": "FULFILLMENT_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt fulfillment terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE10",
+          "name": "ACCEPTANCE_CRITERIA_BINDING",
+          "result": "PASS",
+          "detail": "acceptance criteria id, version and digest match the receiver-held commitment"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "PASS",
+          "detail": "comparator json-required-fields@1 is recorded; agreement compliance is a separate property"
+        },
+        {
+          "id": "RE15",
+          "name": "OUTPUT_DIGEST_BOUND_IN_ORIGINAL_FULFILLMENT_RECORD",
+          "result": "PASS",
+          "detail": "output digest is carried by the original fulfillment record; it is not claimed as a pre-settlement match"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "authorizedPreparerIds",
+          "requestDigest",
+          "inputDigest",
+          "service",
+          "operation",
+          "version",
+          "purchaseTermsDigest",
+          "fulfillmentTermsDigest",
+          "acceptanceCriteria"
+        ],
+        "independentlyEstablished": [
+          "authorizedPreparerIds",
+          "requestDigest",
+          "inputDigest",
+          "service",
+          "operation",
+          "version",
+          "purchaseTermsDigest",
+          "fulfillmentTermsDigest",
+          "acceptanceCriteria"
+        ],
+        "notIndependentlyEstablished": [],
+        "unavailable": [
+          {
+            "field": "expectedArtifactDigest",
+            "reason": "output bytes do not exist before settlement",
+            "status": "INHERENTLY_UNAVAILABLE_BEFORE_EXECUTION",
+            "source": "unavailable"
+          }
+        ],
+        "sourceTiming": {
+          "authorizedPreparerIds": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "inputDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "service": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "operation": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "version": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "fulfillmentTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "acceptanceCriteria": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "expectedArtifactDigest": {
+            "source": "unavailable",
+            "establishedAt": "not_applicable",
+            "status": "INHERENTLY_UNAVAILABLE_BEFORE_EXECUTION"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "NOT_RUN",
+        "outputDigestPreSettlementExpectation": "NOT_APPLICABLE_INHERENTLY_UNAVAILABLE",
+        "outputDigestBoundInOriginalFulfillmentRecord": true,
+        "recoveryOriginalProof": "NOT_APPLICABLE",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-dyn-001",
+        "producerId": "preparer:model-runner-a",
+        "artifactSha256": "sha256:525f821f6b488003b4bf49ab9e8f270ebc2c06f57d71ee373e15f2b01972c28e",
+        "declaredArtifactSha256": "sha256:525f821f6b488003b4bf49ab9e8f270ebc2c06f57d71ee373e15f2b01972c28e",
+        "outputDigestSource": "original_fulfillment_record"
+      }
+    },
+    "recovery-supplied-digest-only": {
+      "spec": "CG-X402-RE/1",
+      "profile": "recovery",
+      "caseId": "recovery-supplied-digest-only",
+      "status": "UNDETERMINED",
+      "boundary": "Offline receiver-bound expectation evaluation only: no network, no wallet, no chain read, no payment, no delivery. A match here is not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+      "failure": {
+        "code": "RECOVERY_SUPPLIED_DIGEST_NOT_ORIGINAL_PROOF",
+        "scope": "recovery_evidence_boundary",
+        "isDeliveryFailure": false
+      },
+      "codes": [],
+      "evidenceBoundaries": [
+        "RECOVERY_SUPPLIED_DIGEST_NOT_ORIGINAL_PROOF"
+      ],
+      "checks": [
+        {
+          "id": "RE1",
+          "name": "RECEIPT_STRUCTURE",
+          "result": "PASS",
+          "detail": "receipt identity and profile fields are present"
+        },
+        {
+          "id": "RE2",
+          "name": "RECEIPT_SIGNATURE",
+          "result": "PASS",
+          "detail": "Ed25519 receipt signature matches the signed body"
+        },
+        {
+          "id": "RE3",
+          "name": "DELIVERED_BYTES_INTEGRITY",
+          "result": "PASS",
+          "detail": "receipt-declared digest and byte length match the exact delivered bytes"
+        },
+        {
+          "id": "RE5",
+          "name": "AUTHORIZED_PREPARER",
+          "result": "PASS",
+          "detail": "producer preparer:recovery-runner-a is in the receiver-held authorized set"
+        },
+        {
+          "id": "RE6",
+          "name": "REQUEST_BINDING",
+          "result": "PASS",
+          "detail": "receipt request digest matches the receiver-held request digest"
+        },
+        {
+          "id": "RE7",
+          "name": "PURCHASE_TERMS_BINDING",
+          "result": "PASS",
+          "detail": "receipt purchase terms digest matches the receiver-held terms"
+        },
+        {
+          "id": "RE14",
+          "name": "COMPARATOR_RECORDED",
+          "result": "NOT_RUN",
+          "detail": "no comparator id/version recorded; agreement compliance is not graded here"
+        },
+        {
+          "id": "RE16",
+          "name": "RECOVERY_ORIGINAL_DIGEST_PROOF",
+          "result": "NOT_ESTABLISHED",
+          "detail": "digest supplied only by the recovery response cannot establish that recovered bytes are the original bytes"
+        }
+      ],
+      "expectationCoverage": {
+        "required": [
+          "expectedArtifactDigest",
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "independentlyEstablished": [
+          "authorizedPreparerIds",
+          "requestDigest",
+          "purchaseTermsDigest"
+        ],
+        "notIndependentlyEstablished": [],
+        "unavailable": [
+          {
+            "field": "expectedArtifactDigest",
+            "reason": "original_paid_response_lost_before_digest",
+            "source": "recovery_response_only"
+          }
+        ],
+        "sourceTiming": {
+          "expectedArtifactDigest": {
+            "source": "recovery_response_only",
+            "establishedAt": "original_fulfillment_unavailable"
+          },
+          "authorizedPreparerIds": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "properties": {
+        "receiptSignature": "PASS",
+        "deliveredBytesIntegrity": "PASS",
+        "expectedDigestComparedToDeliveredBytes": "NOT_RUN",
+        "outputDigestPreSettlementExpectation": "NOT_ESTABLISHED",
+        "outputDigestBoundInOriginalFulfillmentRecord": null,
+        "recoveryOriginalProof": "NOT_ESTABLISHED",
+        "paymentSettled": "NOT_CHECKED_OUT_OF_SCOPE",
+        "deliveryOccurred": "NOT_CHECKED_OUT_OF_SCOPE",
+        "agreementCompliance": "SEPARATE_PROPERTY_NOT_GRADED_HERE",
+        "semanticCorrectness": "SEPARATE_PROPERTY_NOT_GRADED_HERE"
+      },
+      "observed": {
+        "receiptId": "rcpt-rec-001",
+        "producerId": "preparer:recovery-runner-a",
+        "artifactSha256": "sha256:9a48f4678250ec45ea10c18eaecc59cef3b60ee99912b8e0e780715e1823c8b4",
+        "declaredArtifactSha256": "sha256:9a48f4678250ec45ea10c18eaecc59cef3b60ee99912b8e0e780715e1823c8b4",
+        "outputDigestSource": "recovery_response_only"
+      }
+    }
+  }
+}

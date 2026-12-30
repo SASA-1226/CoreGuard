@@ -1,0 +1,450 @@
+{
+  "packetId": "x402-receiver-bound-expectation-v0.1",
+  "cases": [
+    {
+      "caseId": "pre-existing-positive-control",
+      "description": "Buyer-held expected digest, authorized preparer and purchase terms match the original artifact and receipt.",
+      "profile": "pre-existing-artifact",
+      "receiverExpectation": {
+        "expectationId": "exp-pre-positive",
+        "entries": {
+          "expectedArtifactDigest": {
+            "value": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "authorizedPreparerIds": {
+            "value": [
+              "preparer:studio-a"
+            ],
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "value": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "pre-existing-artifact",
+        "receiptId": "rcpt-pre-positive-001",
+        "requestDigest": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+        "purchaseTermsDigest": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+        "producerId": "preparer:studio-a",
+        "artifact": {
+          "sha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+          "bytes": 183,
+          "mediaType": "application/json"
+        },
+        "acceptanceCriteria": null,
+        "comparator": null,
+        "outputDigestSource": "merchant_delivery",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "nrbPGFSWtQuakyFMZ0tUK20O3wgk0VHOiGZ/lZQ/4XHX6u4QQqsiiE5hM5FoC4v3EEzR9vM9+leMkrx/yk10DA=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtcHJlLTAwMSIsInJhdGUiOnsicGFpciI6IkVVUi9VU0QiLCJ2YWx1ZSI6IjEuMDg0MiIsInNvdXJjZSI6ImVjYiIsIm9ic2VydmVkQXQiOiIyMDI2LTEyLTI5VDEyOjAwOjAwWiJ9LCJub3RlIjoic3ludGhldGljIHByZS1leGlzdGluZyBhcnRpZmFjdCJ9"
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "caseId": "pre-existing-self-consistent-substitution",
+      "description": "Substituted bytes, recomputed declared digest and a correctly re-signed receipt pass every responder-side check; only the buyer-held expected digest refuses it.",
+      "profile": "pre-existing-artifact",
+      "receiverExpectation": {
+        "expectationId": "exp-pre-substitution",
+        "entries": {
+          "expectedArtifactDigest": {
+            "value": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "authorizedPreparerIds": {
+            "value": [
+              "preparer:studio-a"
+            ],
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "value": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "pre-existing-artifact",
+        "receiptId": "rcpt-pre-substitution-001",
+        "requestDigest": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+        "purchaseTermsDigest": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+        "producerId": "preparer:studio-a",
+        "artifact": {
+          "sha256": "sha256:1ce7df1204564e70c91d59ae4183f4e8dbb739f7066fabcab435bda59a653a89",
+          "bytes": 196,
+          "mediaType": "application/json"
+        },
+        "acceptanceCriteria": null,
+        "comparator": null,
+        "outputDigestSource": "merchant_delivery",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "76/e2nhqT228J7nRk/ZgQ/XpvRSnDXzRAQWVk0/FnvAVxe6jmkhRpCJpFuLp3jHHFtXD2owW8T7pTuduHeMMAQ=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtcHJlLTAwMSIsInJhdGUiOnsicGFpciI6IkVVUi9VU0QiLCJ2YWx1ZSI6IjEuOTk5OSIsInNvdXJjZSI6InJlc3BvbmRlciIsIm9ic2VydmVkQXQiOiIyMDI2LTEyLTI5VDEyOjAwOjAwWiJ9LCJub3RlIjoic3ludGhldGljIHNlbGYtY29uc2lzdGVudCBzdWJzdGl0dXRpb24ifQ=="
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "caseId": "pre-existing-missing-receiver-expectation",
+      "description": "Request and purchase terms were buyer-held, but no expected digest and no authorized preparer were pinned; the verifier must fail closed rather than accept the responder's declaration.",
+      "profile": "pre-existing-artifact",
+      "receiverExpectation": {
+        "expectationId": "exp-pre-missing",
+        "entries": {
+          "requestDigest": {
+            "value": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "pre-existing-artifact",
+        "receiptId": "rcpt-pre-missing-001",
+        "requestDigest": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+        "purchaseTermsDigest": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+        "producerId": "preparer:studio-a",
+        "artifact": {
+          "sha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+          "bytes": 183,
+          "mediaType": "application/json"
+        },
+        "acceptanceCriteria": null,
+        "comparator": null,
+        "outputDigestSource": "merchant_delivery",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "WQcSaJzxdaGjbtO5vPX7AWMBJAZr31tD39pi3WURHJNggZB1/3laPSN0T8UwZhQHQOLWFcm414/SaqqC12FnBA=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtcHJlLTAwMSIsInJhdGUiOnsicGFpciI6IkVVUi9VU0QiLCJ2YWx1ZSI6IjEuMDg0MiIsInNvdXJjZSI6ImVjYiIsIm9ic2VydmVkQXQiOiIyMDI2LTEyLTI5VDEyOjAwOjAwWiJ9LCJub3RlIjoic3ludGhldGljIHByZS1leGlzdGluZyBhcnRpZmFjdCJ9"
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "caseId": "pre-existing-unauthorized-preparer",
+      "description": "Bytes and digest match the receiver-held expectation, but the receipt names a producer outside the receiver-held authorized set.",
+      "profile": "pre-existing-artifact",
+      "receiverExpectation": {
+        "expectationId": "exp-pre-preparer",
+        "entries": {
+          "expectedArtifactDigest": {
+            "value": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "authorizedPreparerIds": {
+            "value": [
+              "preparer:studio-a"
+            ],
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "value": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "pre-existing-artifact",
+        "receiptId": "rcpt-pre-preparer-001",
+        "requestDigest": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+        "purchaseTermsDigest": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+        "producerId": "preparer:studio-b",
+        "artifact": {
+          "sha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+          "bytes": 183,
+          "mediaType": "application/json"
+        },
+        "acceptanceCriteria": null,
+        "comparator": null,
+        "outputDigestSource": "merchant_delivery",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "Byhdlh9O2D1mj8307rg9CUWQkKxrxgY5tSorpKPeJOd9Xfn57XP8oQfNAIZnyEgWWO3Wox9VFmQIb+oz7wbpAA=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtcHJlLTAwMSIsInJhdGUiOnsicGFpciI6IkVVUi9VU0QiLCJ2YWx1ZSI6IjEuMDg0MiIsInNvdXJjZSI6ImVjYiIsIm9ic2VydmVkQXQiOiIyMDI2LTEyLTI5VDEyOjAwOjAwWiJ9LCJub3RlIjoic3ludGhldGljIHByZS1leGlzdGluZyBhcnRpZmFjdCJ9"
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "caseId": "pre-existing-fetched-at-check-time",
+      "description": "Expected digest was fetched from the responder at check time instead of held before settlement; a value match is not a receiver-bound match.",
+      "profile": "pre-existing-artifact",
+      "receiverExpectation": {
+        "expectationId": "exp-pre-fetched",
+        "entries": {
+          "expectedArtifactDigest": {
+            "value": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+            "source": "fetched_at_check_time",
+            "establishedAt": "check_time"
+          },
+          "authorizedPreparerIds": {
+            "value": [
+              "preparer:studio-a"
+            ],
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "value": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "pre-existing-artifact",
+        "receiptId": "rcpt-pre-fetched-001",
+        "requestDigest": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+        "purchaseTermsDigest": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+        "producerId": "preparer:studio-a",
+        "artifact": {
+          "sha256": "sha256:47b4bd3397a4fe252b3c7bcd752922abc9eb9b34b0bcdc716b5326817aa1a64d",
+          "bytes": 183,
+          "mediaType": "application/json"
+        },
+        "acceptanceCriteria": null,
+        "comparator": null,
+        "outputDigestSource": "merchant_delivery",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "ZH+ClpfBvfoz+4EkwW7aFWHqurXTDUNRfbHPi4KlKHsMJh32zxAlrczmlRw0hGM2o7/GJRqaaTJoTpU1lX7rBQ=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtcHJlLTAwMSIsInJhdGUiOnsicGFpciI6IkVVUi9VU0QiLCJ2YWx1ZSI6IjEuMDg0MiIsInNvdXJjZSI6ImVjYiIsIm9ic2VydmVkQXQiOiIyMDI2LTEyLTI5VDEyOjAwOjAwWiJ9LCJub3RlIjoic3ludGhldGljIHByZS1leGlzdGluZyBhcnRpZmFjdCJ9"
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "caseId": "dynamic-output-bound-pre-settlement",
+      "description": "Dynamically generated output bytes did not exist before settlement; pre-settlement expectations are receiver-held and match, while the output digest joins the original fulfillment record as bound, not as a pre-settlement match.",
+      "profile": "dynamic-output",
+      "receiverExpectation": {
+        "expectationId": "exp-dynamic",
+        "entries": {
+          "authorizedPreparerIds": {
+            "value": [
+              "preparer:model-runner-a"
+            ],
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "value": "sha256:792874dfbf995161a3dc93c74d20411a168b7b841a0b5df9b735621aed79cb59",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "inputDigest": {
+            "value": "sha256:73683508edcaaea47eee40b429722563ef5e8ccae856c6561b1eaeed0999818c",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "service": {
+            "value": "inference",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "operation": {
+            "value": "generate-report",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "version": {
+            "value": "3.1.0",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:c2a77f92678409b37ff56930040a8d1d7cf81513b2bcb553e2d984a298d903e1",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "fulfillmentTermsDigest": {
+            "value": "sha256:7a5f17a901b18d52c0f34c9be9b67c1025fb366952f88165686fb3748a689840",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "acceptanceCriteria": {
+            "value": {
+              "id": "report-schema",
+              "version": "1.2.0",
+              "digest": "sha256:d83655d4c8c717a39ca0fc957ee1734ad43467cd99a687442f1dd942d0e34bcc"
+            },
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "expectedArtifactDigest": {
+            "required": false,
+            "value": null,
+            "source": "unavailable",
+            "establishedAt": "not_applicable",
+            "status": "INHERENTLY_UNAVAILABLE_BEFORE_EXECUTION",
+            "reason": "output bytes do not exist before settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "dynamic-output",
+        "receiptId": "rcpt-dyn-001",
+        "requestDigest": "sha256:792874dfbf995161a3dc93c74d20411a168b7b841a0b5df9b735621aed79cb59",
+        "inputDigest": "sha256:73683508edcaaea47eee40b429722563ef5e8ccae856c6561b1eaeed0999818c",
+        "service": "inference",
+        "operation": "generate-report",
+        "version": "3.1.0",
+        "producerId": "preparer:model-runner-a",
+        "purchaseTermsDigest": "sha256:c2a77f92678409b37ff56930040a8d1d7cf81513b2bcb553e2d984a298d903e1",
+        "fulfillmentTermsDigest": "sha256:7a5f17a901b18d52c0f34c9be9b67c1025fb366952f88165686fb3748a689840",
+        "acceptanceCriteria": {
+          "id": "report-schema",
+          "version": "1.2.0",
+          "digest": "sha256:d83655d4c8c717a39ca0fc957ee1734ad43467cd99a687442f1dd942d0e34bcc"
+        },
+        "comparator": {
+          "id": "json-required-fields",
+          "version": "1"
+        },
+        "artifact": {
+          "sha256": "sha256:525f821f6b488003b4bf49ab9e8f270ebc2c06f57d71ee373e15f2b01972c28e",
+          "bytes": 106,
+          "mediaType": "application/json"
+        },
+        "outputDigestSource": "original_fulfillment_record",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "ftnE3MuK4RX9yDoHx3waa/Cq1Amzk9iIEmY0+QoR3FOS4Al675hoyB6MCi2RCJLdGjLtZDhQA9mzM0Eke26BAA=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtZHluLTAwMSIsInN1bW1hcnkiOiJzeW50aGV0aWMgZ2VuZXJhdGVkIHJlcG9ydCIsIm1vZGVsIjoibW9kZWwtdjMifQ=="
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "caseId": "recovery-supplied-digest-only",
+      "description": "The original paid response was lost before the buyer received an artifact digest; a digest supplied only by the recovery response cannot independently prove the recovered bytes are the original bytes.",
+      "profile": "recovery",
+      "receiverExpectation": {
+        "expectationId": "exp-recovery",
+        "entries": {
+          "expectedArtifactDigest": {
+            "required": true,
+            "value": null,
+            "source": "recovery_response_only",
+            "establishedAt": "original_fulfillment_unavailable",
+            "reason": "original_paid_response_lost_before_digest"
+          },
+          "authorizedPreparerIds": {
+            "value": [
+              "preparer:recovery-runner-a"
+            ],
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "requestDigest": {
+            "value": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          },
+          "purchaseTermsDigest": {
+            "value": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+            "source": "buyer_held_before_settlement",
+            "establishedAt": "before_settlement"
+          }
+        }
+      },
+      "receipt": {
+        "spec": "CG-X402-RE/1",
+        "profile": "recovery",
+        "receiptId": "rcpt-rec-001",
+        "requestDigest": "sha256:b12b45de8b4ff06c7b7f5732e7b2328b66998c2c4c4bb37d0aefb4b11f2be761",
+        "purchaseTermsDigest": "sha256:6fce6a7f0a5beebb8a4b918a9dbd5848f34dfe8461cddf00e7ce40c38968c72a",
+        "producerId": "preparer:recovery-runner-a",
+        "artifact": {
+          "sha256": "sha256:9a48f4678250ec45ea10c18eaecc59cef3b60ee99912b8e0e780715e1823c8b4",
+          "bytes": 215,
+          "mediaType": "application/json"
+        },
+        "acceptanceCriteria": null,
+        "comparator": null,
+        "outputDigestSource": "recovery_response_only",
+        "signer": {
+          "algorithm": "Ed25519",
+          "keyId": "sha256:92c9a012196af4490560e3f02c1a1b4e35eacc26fd841d09e29a671f3cac9f7c"
+        },
+        "signature": "85zmvOtKk97zakCJ5DqNFOKGDo1yG8M6jeTGYrlLB8oYYECUdZAjMIWZFHICy/R3/KBWfDTcemJJLGtDJzpOCA=="
+      },
+      "deliveredBytes": {
+        "encoding": "base64",
+        "data": "eyJzdGF0dXMiOiJvayIsInJlcG9ydElkIjoicmVwb3J0LTQ3NzQtcmVjLTAwMSIsInJhdGUiOnsicGFpciI6IkVVUi9VU0QiLCJ2YWx1ZSI6IjEuMDg0MiIsInNvdXJjZSI6ImVjYiIsIm9ic2VydmVkQXQiOiIyMDI2LTEyLTI5VDEyOjAwOjAwWiJ9LCJub3RlIjoic3ludGhldGljIHJlY292ZXJ5IHJlc3BvbnNlOyBvcmlnaW5hbCBkaWdlc3Qgd2FzIG5ldmVyIHJlY2VpdmVkIn0="
+      },
+      "verificationPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUb83/zYDmpJoD5TWge/eTfymJ1z+bWqUfKgtd1ngXTM=\n-----END PUBLIC KEY-----\n"
+    }
+  ]
+}
