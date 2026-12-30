@@ -269,6 +269,8 @@ function buildSandbox(tmp) {
   mkdirSync(join(tmp, "examples"), { recursive: true });
   symlinkSync(join(REPO, "packages"), join(tmp, "packages"), "junction");
   symlinkSync(join(REPO, "scripts"), join(tmp, "scripts"), "junction");
+  // Example manifests pin files under spec/ (relative ../../spec/...); stage it read-only.
+  symlinkSync(join(REPO, "spec"), join(tmp, "spec"), "junction");
   symlinkSync(join(REPO, "node_modules"), join(tmp, "node_modules"), "junction");
   // README documents `node demo.mjs`; it imports ./packages (junctioned above)
   // and writes ./var (inside the sandbox), so only the root file must be staged.
@@ -283,6 +285,7 @@ function buildSandbox(tmp) {
 "examples/vaultfire-vf-cg-02-v3",
 "examples/vaultfire-vf-cg-03",
 "examples/x402-payment-assurance",
+"examples/x402-receiver-bound-expectation",
 "examples/x402-0xcon-compat-demo",
 "examples/x402-0xcon-contract-snapshot",
 "examples/vaultfire-model-a",
