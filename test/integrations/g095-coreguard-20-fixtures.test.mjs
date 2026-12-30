@@ -235,9 +235,9 @@ test("F20 valid authorization with no proof of completed execution", () => {
 });
 
 test("fixtures index written (20 cases)", () => {
-  fs.mkdirSync("G094_COREGUARD_TEST_FIXTURES", { recursive: true });
+  fs.mkdirSync("test/fixtures/g094-coreguard", { recursive: true });
   const out = JSON.stringify({ count: results.length, results }, null, 2) + "\n";
-  const target = "G094_COREGUARD_TEST_FIXTURES/fixtures-results.json";
+  const target = "test/fixtures/g094-coreguard/fixtures-results.json";
   const prev = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : "";
   if (prev !== out) fs.writeFileSync(target, out);
   assert.equal(results.length, 20);

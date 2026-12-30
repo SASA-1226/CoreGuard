@@ -165,7 +165,7 @@ test("sdk-ref: deep links — INTEGRATION.md's release-law arc resolves to wired
   // links. The page must consume that exact hash grammar, every linked name
   // must be a wired scenario, and this contract fails the push the day
   // either side renames.
-  const doc = readFileSync(join(REPO, "INTEGRATION.md"), "utf8");
+  const doc = readFileSync(join(REPO, "docs", "INTEGRATION.md"), "utf8");
   const readme = readFileSync(join(REPO, "README.md"), "utf8");
   const html = readFileSync(PAGE, "utf8");
   const links = [...doc.matchAll(/DDE-SDK-REFERENCE\.html#run=([a-z]+)/g)].map((m) => m[1])

@@ -1,6 +1,6 @@
 name: Docs Wire Contract
 
-# The INTEGRATION.md badge is this file's status, so a visitor landing on the
+# The docs/INTEGRATION.md badge is this file's status, so a visitor landing on the
 # one-page integration sees — before reading a single command — that every
 # bash fence on the page is executed against a live documented endpoint on
 # every push. This workflow runs the doc-curl contract EXCLUSIVELY (the same
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   docs-contract:
-    name: INTEGRATION.md fences vs live endpoint
+    name: docs/INTEGRATION.md fences vs live endpoint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

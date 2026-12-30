@@ -130,11 +130,11 @@ without evidence.
 | **CG-INT/1 job integration** | Wires budget + acceptance + gate into one job lifecycle: publish → accept → deliver → verify → release/refuse. | SHIPPED | [`packages/job-integration/index.mjs`](../packages/job-integration/index.mjs) |
 | **CG-RA/1 refusal audit** | Deterministic refusal log with digests and **no secrets**; the audit trail of why money did not move. | SHIPPED | [`packages/refusal-audit/index.mjs`](../packages/refusal-audit/index.mjs) |
 | **ESCROW/1 bounty escrow (mirror)** | JS mirror of the Soroban bounty-escrow lifecycle (CG-BTY-007 / #55): verify-before-release, digest-bound maintainer signature, single-spend release/refund, full refund to funder; DRY_RUN, no chain calls and no funds moved. Reward guarantee path — **NOT launched**. | SHIPPED (mirror, DRY_RUN) · on-chain deploy **NOT PERFORMED** | [`packages/bounty-escrow/index.mjs`](../packages/bounty-escrow/index.mjs) |
-| **Job-economy playground** | Live in-browser cycle: open a job, lock budget, carve shares, race the last dollar, pass the gate before any signature, watch `UNKNOWN` hold the money. No key, no network, no money. | LIVE | [PLAYGROUND.html](PLAYGROUND.html) · `node demo.mjs` |
-| **Terminal demo** | Same primitive arc in one command, zero dependencies. | SHIPPED | [`demo.mjs`](../demo.mjs) |
+| **Job-economy playground** | Live in-browser cycle: open a job, lock budget, carve shares, race the last dollar, pass the gate before any signature, watch `UNKNOWN` hold the money. No key, no network, no money. | LIVE | [PLAYGROUND.html](PLAYGROUND.html) · `node examples/job-economy-demo.mjs` |
+| **Terminal demo** | Same primitive arc in one command, zero dependencies. | SHIPPED | [`job-economy-demo.mjs`](../examples/job-economy-demo.mjs) |
 
 ```text
-node demo.mjs
+node examples/job-economy-demo.mjs
 ```
 
 ---
@@ -276,7 +276,7 @@ git clone https://github.com/coreguard-global/CoreGuard.git
 cd coreguard
 npm install
 npm test            # full suite, enforced against the measured snapshot
-node demo.mjs       # UNKNOWN -> HELD, no key, no network
+node examples/job-economy-demo.mjs       # UNKNOWN -> HELD, no key, no network
 npm run claims:audit
 npm run release:gate:independence
 ```

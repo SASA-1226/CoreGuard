@@ -24,7 +24,7 @@ npm run claims:audit        # سجل الادعاءات CG-CL/1 — كل ادع�
 npm run boundary:audit      # عدد الملفات الملتزمة · 0 انتهاكات
 npm run anchor:verify       # نزاهة المرساة الحية على chainId 1116
 node scripts/badge-wall.mjs --audit   # 7 بطاقات تُشتق من الشجرة (CG-WALL/1)
-node demo.mjs               # الدورة كاملة بلا مفاتيح بلا مال — UNKNOWN → HELD
+node examples/job-economy-demo.mjs               # الدورة كاملة بلا مفاتيح بلا مال — UNKNOWN → HELD
 ```
 
 كل أمر أعلاه **مُتَّهم في CI** ويعيد إنتاجه أي طرف من استنساخ بارد — لا «أخضر محفوظ».

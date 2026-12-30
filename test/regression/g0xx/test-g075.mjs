@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
-import { openSqliteStorage } from './packages/agent-commerce/prod/sqlite-storage.mjs';
-import { digestPayload, verifyEvidenceEnvelope } from './packages/agent-commerce/prod/v2-evidence.mjs';
-import { acceptVerifiedEvidenceAndConfirmLifecycle } from './packages/agent-commerce/prod/v2-atomic-acceptance.mjs';
-import { applyV2LifecycleTransition } from './packages/agent-commerce/prod/v2-lifecycle-tx.mjs';
+import { openSqliteStorage } from '../../../packages/agent-commerce/prod/sqlite-storage.mjs';
+import { digestPayload, verifyEvidenceEnvelope } from '../../../packages/agent-commerce/prod/v2-evidence.mjs';
+import { acceptVerifiedEvidenceAndConfirmLifecycle } from '../../../packages/agent-commerce/prod/v2-atomic-acceptance.mjs';
+import { applyV2LifecycleTransition } from '../../../packages/agent-commerce/prod/v2-lifecycle-tx.mjs';
 
 function tmpDb() { const dir = fs.mkdtempSync(path.join(os.tmpdir(),'g075-')); return path.join(dir,'db.sqlite'); }
 function makeKeys() { const { publicKey, privateKey } = generateKeyPairSync('ed25519'); return { publicKeyPem: publicKey.export({type:'spki',format:'pem'}), privateKey }; }

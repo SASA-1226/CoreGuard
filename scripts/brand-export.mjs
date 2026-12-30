@@ -12,7 +12,7 @@ const targets = [
   { src: 'assets/coreguard-mark.svg',    sizes: [512, 256, 128, 64, 32], out: 'assets/icons/coreguard-mark' },
   { src: 'assets/coreguard-mark.svg',    sizes: [512],                   out: 'assets/icons/coreguard-mono', mono: true },
   { src: 'assets/coreguard-appicon.svg', sizes: [512, 256, 128],         out: 'assets/icons/coreguard-appicon' },
-  { src: 'og-cover.svg',                 sizes: [1200],                  out: 'assets/og-cover' },
+  { src: 'brand/og-cover.svg',                 sizes: [1200],                  out: 'assets/og-cover' },
 ];
 
 mkdirSync(join(ROOT, 'assets/icons'), { recursive: true });

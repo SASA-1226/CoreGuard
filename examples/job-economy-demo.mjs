@@ -6,8 +6,8 @@
  * When verdict is UNKNOWN, funds STAY HELD. Never auto-pay, never auto-refund.
  */
 
-import { createJobFlow, budgetWaterfall, reservationTimeline, acceptanceEvidenceBundle, UNKNOWN_STAYS_HELD_EXPLAINER } from "./packages/job-integration/index.mjs";
-import { createRefusalAuditor } from "./packages/refusal-audit/index.mjs";
+import { createJobFlow, budgetWaterfall, reservationTimeline, acceptanceEvidenceBundle, UNKNOWN_STAYS_HELD_EXPLAINER } from "../packages/job-integration/index.mjs";
+import { createRefusalAuditor } from "../packages/refusal-audit/index.mjs";
 
 console.log("╔══════════════════════════════════════════════════════════════╗");
 console.log("║           COREGUARD — Job Economy Demo (Facts Only)         ║");

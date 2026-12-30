@@ -13,7 +13,7 @@ anchor and first gated swap) with a planned Pi lane.
 
 **Status of the ask:** $150,000 requested, **not awarded**. No revenue, no
 customers, no signed pilot, no third-party security review. The tranche release
-criteria are in [COREGUARD-INVESTMENT-READINESS.md](../COREGUARD-INVESTMENT-READINESS.md#8--funding-requirements).
+criteria are in [COREGUARD-INVESTMENT-READINESS.md](investors/COREGUARD-INVESTMENT-READINESS.md#8--funding-requirements).
 
 ## Ask (milestone-gated, Core-native)
 

@@ -6,7 +6,7 @@
 ```
 npm install
 npm test
-node demo.mjs
+node examples/job-economy-demo.mjs
 npm run claims:audit
 npm run release:gate:independence
 ```
@@ -368,7 +368,7 @@ npm run release:gate:independence
 - [`coreguard-assurance/verification-drift-map.json`](coreguard-assurance/verification-drift-map.json)
 - [`coreguard-assurance/verification/cg-assurance-verify.ps1`](coreguard-assurance/verification/cg-assurance-verify.ps1)
 - [`coreguard-assurance/verification/validate-report.mjs`](coreguard-assurance/verification/validate-report.mjs)
-- [`demo.mjs`](demo.mjs)
+- [`examples/job-economy-demo.mjs`](../examples/job-economy-demo.mjs)
 - [`deploy/k8s/dde-netpol.yaml`](deploy/k8s/dde-netpol.yaml)
 - [`deploy/k8s/dde-pod.yaml`](deploy/k8s/dde-pod.yaml)
 - [`deploy/nginx.conf`](deploy/nginx.conf)

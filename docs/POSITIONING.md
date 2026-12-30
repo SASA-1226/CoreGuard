@@ -118,7 +118,7 @@ contradicts the measured snapshot.
 
 | For | Read |
 |---|---|
-| Investor / funder | [COREGUARD-INVESTMENT-READINESS.md](../COREGUARD-INVESTMENT-READINESS.md) |
+| Investor / funder | [COREGUARD-INVESTMENT-READINESS.md](investors/COREGUARD-INVESTMENT-READINESS.md) |
 | Buyer / design partner | [PRODUCT.md](PRODUCT.md) · [PARTNERSHIPS.md](PARTNERSHIPS.md) · [PILOT-KIT.md](PILOT-KIT.md) |
 | Security reviewer | [SECURITY-REVIEWS.md](SECURITY-REVIEWS.md) · [AUDIT-READINESS-PACK-2026-11-16.md](AUDIT-READINESS-PACK-2026-11-16.md) |
 | Engineer | [START-HERE.md](START-HERE.md) · [ARCHITECTURE.md](ARCHITECTURE.md) |

@@ -272,10 +272,10 @@ function buildSandbox(tmp) {
   // Example manifests pin files under spec/ (relative ../../spec/...); stage it read-only.
   symlinkSync(join(REPO, "spec"), join(tmp, "spec"), "junction");
   symlinkSync(join(REPO, "node_modules"), join(tmp, "node_modules"), "junction");
-  // README documents `node demo.mjs`; it imports ./packages (junctioned above)
+  // README documents `node examples/job-economy-demo.mjs`; it imports ./packages (junctioned above)
   // and writes ./var (inside the sandbox), so only the root file must be staged.
-  assert.ok(existsSync(join(REPO, "demo.mjs")), "sandbox staging source missing in repo: demo.mjs");
-  cpSync(join(REPO, "demo.mjs"), join(tmp, "demo.mjs"));
+  assert.ok(existsSync(join(REPO, "examples", "job-economy-demo.mjs")), "sandbox staging source missing in repo: examples/job-economy-demo.mjs");
+  cpSync(join(REPO, "examples", "job-economy-demo.mjs"), join(tmp, "examples", "job-economy-demo.mjs"));
   for (const rel of [
     "examples/delivery-fixture", "examples/vault", "examples/agent-platform-integration", "examples/real-fixture-intake",
     "examples/transfer", "examples/swap", "examples/multistep", "examples/provenance", "examples/reference-tribunal",
@@ -682,8 +682,8 @@ test("every documented node/npm command in the repo runs, is skip-listed with a 
     assert.ok(executed.length >= 30, `expected >=30 executed documented commands, ran ${executed.length}`);
     const mustCover = {
       "README.md": 19,
-      "INTEGRATION.md": 4,
-      "REVIEW-GUIDE.md": 4,
+      "docs/INTEGRATION.md": 4,
+      "docs/REVIEW-GUIDE.md": 4,
       "examples/delivery-fixture/README.md": 5,
       "examples/real-fixture-intake/README.md": 4,
       "docs/case-study-agent-evidence-labels-2026-09-23.md": 2,

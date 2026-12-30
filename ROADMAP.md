@@ -26,7 +26,7 @@
 
 ## Three phases — dates, deliverables, acceptance
 
-Investor-facing detail and budget: [COREGUARD-INVESTMENT-READINESS.md](COREGUARD-INVESTMENT-READINESS.md).
+Investor-facing detail and budget: [COREGUARD-INVESTMENT-READINESS.md](docs/investors/COREGUARD-INVESTMENT-READINESS.md).
 
 | Phase | When (from award) | Ships | Accepted when |
 |---|---|---|---|

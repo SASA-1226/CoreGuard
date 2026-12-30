@@ -46,7 +46,7 @@ What we're building makes that boundary *operable* rather than aspirational:
 - a payment gate platforms can embed today: hold a payout until the
   evidence record is admissible **and** a signed acceptance record rests on
   the agreed criteria
-  (https://github.com/EslaM-X/coreguard/blob/main/INTEGRATION.md — every
+  (https://github.com/EslaM-X/coreguard/blob/main/docs/INTEGRATION.md — every
   command on that page executes in CI).
 
 **What we're asking for** — one real transaction, with both parties
@@ -116,7 +116,7 @@ https://github.com/EslaM-X/coreguard/blob/main/examples/real-fixture-intake/prel
 
 Nothing about the commercial deal changes, and nothing is published
 without both signatures. The one-page boundary (why a settled payment
-doesn't decide acceptance): https://github.com/EslaM-X/coreguard/blob/main/INTEGRATION.md
+doesn't decide acceptance): https://github.com/EslaM-X/coreguard/blob/main/docs/INTEGRATION.md
 
 **END**
 
@@ -126,7 +126,7 @@ doesn't decide acceptance): https://github.com/EslaM-X/coreguard/blob/main/INTEG
 
 | Link | What the recipient sees |
 |---|---|
-| https://github.com/EslaM-X/coreguard/blob/main/INTEGRATION.md | One-page integration; every command executes in CI (badge-backed) |
+| https://github.com/EslaM-X/coreguard/blob/main/docs/INTEGRATION.md | One-page integration; every command executes in CI (badge-backed) |
 | https://eslam-x.github.io/coreguard/DELIVERY-DISPUTE-DEMO.html | Live bilingual demo: real execution anchor, criteria, dispute views |
 | https://github.com/EslaM-X/coreguard/blob/main/docs/delivery-dispute-boundary.md | The integration boundary document (the "second deliverable") |
 | https://github.com/EslaM-X/coreguard/tree/main/examples/real-fixture-intake | The intake kit itself: consent, checklist, gate, converter |
@@ -164,7 +164,7 @@ doesn't decide acceptance): https://github.com/EslaM-X/coreguard/blob/main/INTEG
 > pre-declared authorization → execution attestation → delivery evidence
 > with ten fail-closed checks — so a settled payment can never silently
 > become "delivery accepted" (one-page boundary: every command executes in
-> CI — https://github.com/EslaM-X/coreguard/blob/main/INTEGRATION.md).
+> CI — https://github.com/EslaM-X/coreguard/blob/main/docs/INTEGRATION.md).
 > Looking for one real transaction, both parties reachable and consenting,
 > to exercise the intake path: signed disclosure scope, machine-gated
 > redaction, one-command re-verification, publication only with both

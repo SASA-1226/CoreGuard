@@ -33,7 +33,7 @@
 [![Release](https://github.com/coreguard-global/CoreGuard/actions/workflows/release.yml/badge.svg)](https://github.com/coreguard-global/CoreGuard/actions/workflows/release.yml)
 
 
-[**Website**](https://coreguard-trust-and-defense.lovable.app/) · [**Product**](docs/PRODUCT.md) · [**Investor readiness**](COREGUARD-INVESTMENT-READINESS.md) · [**Stellar review**](https://coreguard-trust-and-defense.lovable.app/stellar) · [**Docs & catalog**](https://coreguard-global.github.io/CoreGuard/) · [**Pipeline map**](docs/CI.md) · [**Roadmap**](ROADMAP.md) · [**EgyptInnovate**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Brand kit**](brand/)
+[**Website**](https://coreguard-trust-and-defense.lovable.app/) · [**Product**](docs/PRODUCT.md) · [**Investor readiness**](docs/investors/COREGUARD-INVESTMENT-READINESS.md) · [**Stellar review**](https://coreguard-trust-and-defense.lovable.app/stellar) · [**Docs & catalog**](https://coreguard-global.github.io/CoreGuard/) · [**Pipeline map**](docs/CI.md) · [**Repository map**](docs/REPOSITORY-MAP.md) · [**Roadmap**](ROADMAP.md) · [**EgyptInnovate**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Brand kit**](brand/)
 
 </div>
 
@@ -77,7 +77,7 @@ The listing is free, runs locally from the publisher's package, and is not hoste
 | **Official Entity Profile** | [egyptinnovate.com/en/entities/profile/coreguard](https://egyptinnovate.com/en/entities/profile/coreguard) — `APPROVED · PUBLISHED` (3 December 2026) |
 | **Category & Mission** | **Independent Execution Trust Infrastructure** for AI agents, agentic commerce, wallets, cross-border & machine-economy payments, and verifiable consent receipts |
 | **Why Investors Inspect CoreGuard First** | **Zero-custody, fail-closed, offline-verifiable proof.** Every claim is backed by inspectable source code, deterministic CLI replay (`npm run trust:demo`), mainnet evidence on Core DAO & Stellar, and a milestone-gated funding roadmap — not slideware |
-| **Direct Investor & Partner Actions** | [**View EgyptInnovate Profile**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Investment Readiness Pack**](COREGUARD-INVESTMENT-READINESS.md) · [**Website Investor Brief**](https://coreguard-trust-and-defense.lovable.app/investors) · [**Propose a Pilot or Partnership**](https://coreguard-trust-and-defense.lovable.app/partnerships) · [**Funding Plan ($150K Requested)**](https://coreguard-trust-and-defense.lovable.app/funding) |
+| **Direct Investor & Partner Actions** | [**View EgyptInnovate Profile**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Investment Readiness Pack**](docs/investors/COREGUARD-INVESTMENT-READINESS.md) · [**Website Investor Brief**](https://coreguard-trust-and-defense.lovable.app/investors) · [**Propose a Pilot or Partnership**](https://coreguard-trust-and-defense.lovable.app/partnerships) · [**Funding Plan ($150K Requested)**](https://coreguard-trust-and-defense.lovable.app/funding) |
 
 > **Evidence boundary (CoreGuard claim ceiling):** EgyptInnovate approval confirms public **entity listing and community discoverability** only. It is **not** a funding award, commercial partnership, confirmed incubation, government endorsement, or independent security audit. The `$150,000` figure remains a **funding request, not money received**. `VERIFIED ≠ SAFE`.
 <!-- COREGUARD:EGYPTINNOVATE:END -->
@@ -157,7 +157,7 @@ outside it.
 | You are… | Start here | Then |
 |---|---|---|
 | **Stellar / SCF reviewer** | [Stellar review page](https://coreguard-trust-and-defense.lovable.app/stellar) | [SCF application v3](docs/SCF-BUILD-APPLICATION-V3.md) · [Evidence matrix](docs/EVIDENCE-MATRIX.md) |
-| **Investor or funder** | [Investment readiness](COREGUARD-INVESTMENT-READINESS.md) | [Business model](docs/BUSINESS-MODEL.md) · [Roadmap](ROADMAP.md) · [Funding request form](https://coreguard-trust-and-defense.lovable.app/funding) |
+| **Investor or funder** | [Investment readiness](docs/investors/COREGUARD-INVESTMENT-READINESS.md) | [Business model](docs/BUSINESS-MODEL.md) · [Roadmap](ROADMAP.md) · [Funding request form](https://coreguard-trust-and-defense.lovable.app/funding) |
 | **Incubator or partner** | [Partnerships](https://coreguard-trust-and-defense.lovable.app/partnerships) | [Pilot Kit](docs/PILOT-KIT.md) — two weeks, one verifiable artifact |
 | **Developer** | [Start here](docs/START-HERE.md) · [Developer quickstart](docs/DEVELOPER-QUICKSTART.md) | [SDK reference](https://coreguard-global.github.io/CoreGuard/DDE-SDK-REFERENCE.html) · [Products](https://coreguard-global.github.io/CoreGuard/PRODUCTS.html) |
 | **Security reviewer** | [Audit readiness pack](docs/AUDIT-READINESS-PACK-2026-11-16.md) | [Competitive landscape](docs/COMPETITIVE-LANDSCAPE.md) |
@@ -413,7 +413,7 @@ Run the offline arc: `npm run stellar:presign` — no signing, no wallet, no net
 
 ### Recent developments — Nov 10–14 2026 (by network, measured & evidenced)
 
-> Canonical measured state for this cycle: **3243 / 3243 tests**, **2994 files scanned / 0 violations**, **docs-node 140 executed · 91 skip-listed · 34 covered**, **Foundry 43/43 pass** — [docs/state-snapshot.json](docs/state-snapshot.json) · [docs/STATUS.md](docs/STATUS.md). Every item below is labeled by its committed evidence; nothing implies revenue, customers, partnerships, external adoption, or a third-party audit.
+> Canonical measured state for this cycle: **3243 / 3243 tests**, **2996 files scanned / 0 violations**, **docs-node 140 executed · 91 skip-listed · 34 covered**, **Foundry 43/43 pass** — [docs/state-snapshot.json](docs/state-snapshot.json) · [docs/STATUS.md](docs/STATUS.md). Every item below is labeled by its committed evidence; nothing implies revenue, customers, partnerships, external adoption, or a third-party audit.
 
 #### Stellar — pre-sign receipts, agent-gate envelope path, Freighter evaluation, DEX integration
 
@@ -499,7 +499,7 @@ The agent-economy primitives run with zero keys and zero money:
 - **Facts only:** [docs/ONE-PAGER.md](docs/ONE-PAGER.md).
 
 ```bash
-node demo.mjs
+node examples/job-economy-demo.mjs
 ```
 
 Real code, not slides:
@@ -577,8 +577,8 @@ npm run peoples-court:prepare -- --case dispute-package-output
 
 | You are… | Your path | Time |
 |---|---|---|
-| **A reviewer** examining a converted fixture (or its ZIP attachment) — People's Court / Epistemic Labs, auditor, third party | [REVIEW-GUIDE.md](REVIEW-GUIDE.md) — pin integrity → engine gate → tamper probe → conformity records → intake projection | <10 min |
-| **A platform integrating** — payout gating, agent marketplace, escrow, settlement | [INTEGRATION.md](INTEGRATION.md) — the boundary, the wire API, the release law; every curl executed in CI | ~5 min |
+| **A reviewer** examining a converted fixture (or its ZIP attachment) — People's Court / Epistemic Labs, auditor, third party | [REVIEW-GUIDE.md](docs/REVIEW-GUIDE.md) — pin integrity → engine gate → tamper probe → conformity records → intake projection | <10 min |
+| **A platform integrating** — payout gating, agent marketplace, escrow, settlement | [INTEGRATION.md](docs/INTEGRATION.md) — the boundary, the wire API, the release law; every curl executed in CI | ~5 min |
 | **A party with a real case** — one real paid transaction, both sides reachable and willing | [real-fixture intake kit](examples/real-fixture-intake/) — signed disclosure scope → fail-closed gate → one-command conversion | 1 session |
 
 ---
@@ -1074,7 +1074,7 @@ HTTP endpoint reference with an **in-page live engine**: [DDE-API-REFERENCE.html
 SDK reference with `verifyFixture` + `releaseWhen` **running live in-page**: [DDE-SDK-REFERENCE.html](https://coreguard-global.github.io/CoreGuard/DDE-SDK-REFERENCE.html)
 (the honest gate arc — HOLD, RELEASE, structural REFUSED — captured from the real SDK over the real fixture) ·
 one-page shareable integration summary (drop-in for discussions and social posts):
-[INTEGRATION.md](https://github.com/coreguard-global/CoreGuard/blob/main/INTEGRATION.md)
+[INTEGRATION.md](https://github.com/coreguard-global/CoreGuard/blob/main/docs/INTEGRATION.md)
 — its every runnable fence executes in CI against the real endpoint.
 
 Got a **real** paid transaction with two consenting parties? The
@@ -1090,7 +1090,7 @@ push (candidate build → gate → both conversion modes → unzip → engine on
 the extraction → red-path refusal), so the route a real case will travel
 is watched continuously, not trusted from unit tests alone. Reviewers
 get a one-page path through any converted fixture:
-[REVIEW-GUIDE.md](REVIEW-GUIDE.md) — pin integrity, engine gate, tamper
+[REVIEW-GUIDE.md](docs/REVIEW-GUIDE.md) — pin integrity, engine gate, tamper
 probe, conformity records, and the intake projection in under 10 minutes.
 
 ## AgentProof — actor provenance
@@ -1251,7 +1251,7 @@ docs/        deployment · funding · contributing · security · delivery-dispu
              revenue-path-2026-09.md (Phase E) · ip-workstream-2026-09.md (Phase F)
              DELIVERY-DISPUTE-DEMO.html — live bilingual DDE demo
              DDE-API-REFERENCE.html — live HTTP endpoint reference (engine runs in-page)
-             INTEGRATION.md (repo root) — one-page shareable integration summary (CI-executed fences)
+             docs/INTEGRATION.md (integration one-page) — one-page shareable integration summary (CI-executed fences)
              coreguard-dapp-core.html — Core-branded DApp surface (identity · plans · treasury · on-Core)
 docs/adoption/  WS-5 — adoption & institutional proof (demand/evidence layer)
 submission/  Investor / Core Submission Pack (15 items) — run `npm run demo:90s`

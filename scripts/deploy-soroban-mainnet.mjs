@@ -173,8 +173,8 @@ async function main() {
       wasmPath,
       timestamp: new Date().toISOString(),
     };
-    writeFileSync(join(REPO, ".stellar-soroban-deploy.json"), JSON.stringify(deployInfo, null, 2));
-    console.log("Deployment info saved to .stellar-soroban-deploy.json");
+    writeFileSync(join(REPO, "ops/stellar/mainnet-deployment.json"), JSON.stringify(deployInfo, null, 2));
+    console.log("Deployment info saved to ops/stellar/mainnet-deployment.json");
 
   } catch (e) {
     console.error("ERROR:", e.message);

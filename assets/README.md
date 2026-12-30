@@ -15,7 +15,7 @@
 | `icons/coreguard-mark-{512,256,128,64,32}.png` | تصدير PNG جاهز (فافيكون/متاجر) |
 | `icons/coreguard-mono-512.png` | النسخة الأحادية الموحّدة على Deep Core |
 | `icons/coreguard-appicon-{512,256,128}.png` | أيقونة التطبيق PNG |
-| `og-cover-1200.png` | بنر المشاركة 1200×630 (المصدر: جذر المستودع `og-cover.svg`) |
+| `og-cover-1200.png` | بنر المشاركة 1200×630 (المصدر: جذر المستودع `brand/og-cover.svg`) |
 
 ## التوليد والتحقق
 

@@ -26,8 +26,8 @@ const items = [
   "test/integrations/distributed-replay-stress.test.mjs",
   "docs/security/EXTERNAL-AUDIT-PACK.md",
   "docs/pilot/COMMERCIAL-PILOT-PACK.md",
-  "G099_BOUNDARY_CLOSURE_REPORT.md",
-  "G096_AER1_V162_CHECK_LEDGER.json",
+  "docs/reports/gates/G099_BOUNDARY_CLOSURE_REPORT.md",
+  "docs/reports/gates/G096_AER1_V162_CHECK_LEDGER.json",
   "interop/aer1-reciprocal/manifest.json",
 ].map(rel => {
   const abs = path.join(root, rel);

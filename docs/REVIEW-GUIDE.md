@@ -156,7 +156,7 @@ extraction → red-path refusal — is exercised by CI on **every push**:
 Links:
 
 - Boundary document (why execution proof ≠ conformity): <https://github.com/EslaM-X/coreguard/blob/main/docs/delivery-dispute-boundary.md>
-- One-page integration (wire API, every curl executed in CI): <https://github.com/EslaM-X/coreguard/blob/main/INTEGRATION.md>
+- One-page integration (wire API, every curl executed in CI): <https://github.com/EslaM-X/coreguard/blob/main/docs/INTEGRATION.md>
 - Intake kit (consent template, removal checklist, gate, converter): <https://github.com/EslaM-X/coreguard/tree/main/examples/real-fixture-intake>
 - Live demo: <https://eslam-x.github.io/coreguard/DELIVERY-DISPUTE-DEMO.html>
 - Neutral intake for a real bilateral case: <https://peoplescourt.ai/request-demo>

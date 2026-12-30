@@ -134,7 +134,7 @@ embeds the real DDE/1 handler and captures every status code below live in your
 browser tab — plus an external-probe box you can point at any running endpoint.
 For a shareable one-page summary of this whole section (drop-in link for
 discussions and social posts), see
-[INTEGRATION.md](https://github.com/coreguard-global/CoreGuard/blob/main/INTEGRATION.md)
+[INTEGRATION.md](https://github.com/coreguard-global/CoreGuard/blob/main/docs/INTEGRATION.md)
 — its runnable fences execute in CI against the live endpoint.
 
 **Status codes (complete, fail-closed):**
@@ -621,7 +621,7 @@ call the app the primary limiter.
 
 ## 8. Using the one-page integration summary as a ready reply
 
-[INTEGRATION.md](https://github.com/coreguard-global/CoreGuard/blob/main/INTEGRATION.md)
+[INTEGRATION.md](https://github.com/coreguard-global/CoreGuard/blob/main/docs/INTEGRATION.md)
 (repo root) is the public-facing compression of this document: the boundary
 quote, the ten checks, the runnable fixture, the endpoint, the release law,
 and the People's Court projection — one page, absolute links. Its runnable
@@ -661,6 +661,6 @@ CoreGuard DDE: execution proof never decides delivery conformity. Ten
 fail-closed checks; a flipped artifact byte fails closed; payout opens only
 on a signed party acceptance over explicit criteria — never on a receipt.
 One-page integration (every command CI-executed):
-https://github.com/coreguard-global/CoreGuard/blob/main/INTEGRATION.md
+https://github.com/coreguard-global/CoreGuard/blob/main/docs/INTEGRATION.md
 Live engine, in-page: https://coreguard-global.github.io/CoreGuard/DDE-API-REFERENCE.html
 ```

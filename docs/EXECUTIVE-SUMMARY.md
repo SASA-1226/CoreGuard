@@ -26,7 +26,7 @@ CoreGuard is a fail-closed execution-truth layer for agent-to-agent jobs. Money 
 | Item / العنصر | Value / القيمة | Source / المصدر |
 |---|---|---|
 | **Test suite / مجموعة الاختبارات** | **3243 / 3243 PASS (measured)** | [`npm test`](../package.json) · [`state-snapshot.json`](state-snapshot.json) |
-| **Boundary audit / تدقيق الحدود** | **2994 files · 0 violations** | [`npm run boundary:audit`](../package.json) |
+| **Boundary audit / تدقيق الحدود** | **2996 files · 0 violations** | [`npm run boundary:audit`](../package.json) |
 | **Claims audit / تدقيق الادعاءات** | **28 claims · VERIFIED 16 · 0 violations** | [`npm run claims:audit`](../package.json) · [`claims-registry.json`](claims-registry.json) |
 | **Docs-node contract / عقود التوثيق القابلة للتنفيذ** | **163 executed · 92 skip-listed · 53 docs covered** | [`../test/ci/docs-node-contract.test.js`](../test/ci/docs-node-contract.test.js) |
 | **Release gate / بوابة الإصدار** | **18/18 legs · GATE_PASS · independence PASS** | [`npm run release:gate:independence`](../package.json) · [`release-gate.json`](release-gate.json) |
@@ -62,12 +62,12 @@ npm ci
 npm test
 
 # 3) Run the fail-closed agent-economy demo
-node demo.mjs
+node examples/job-economy-demo.mjs
 ```
 
 **Expected / المتوقع:**
 - `npm test` → **3243 / 3243 pass, fail 0**
-- `node demo.mjs` → shows **`UNKNOWN → HELD`**
+- `node examples/job-economy-demo.mjs` → shows **`UNKNOWN → HELD`**
 - `npm run claims:audit` → **CLAIM-AUDIT: PASS**
 - `npm run release:gate:independence` → **GATE_PASS**
 

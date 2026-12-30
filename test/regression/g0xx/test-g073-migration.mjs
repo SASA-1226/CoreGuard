@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openSqliteStorage } from './packages/agent-commerce/prod/sqlite-storage.mjs';
-import { SQLITE_DDL, SQLITE_V2_DDL, SCHEMA_VERSION_V2 } from './packages/agent-commerce/prod/schema.mjs';
+import { openSqliteStorage } from '../../../packages/agent-commerce/prod/sqlite-storage.mjs';
+import { SQLITE_DDL, SQLITE_V2_DDL, SCHEMA_VERSION_V2 } from '../../../packages/agent-commerce/prod/schema.mjs';
 
 function tmpDb() { const dir = fs.mkdtempSync(path.join(os.tmpdir(),'g073m-')); return path.join(dir,'db.sqlite'); }
 

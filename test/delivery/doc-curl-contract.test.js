@@ -61,7 +61,7 @@ const DOC_FILES = [
   "docs/delivery-dispute-boundary.md",
   "examples/delivery-fixture/README.md",
   "README.md",
-  "INTEGRATION.md",
+  "docs/INTEGRATION.md",
   "docs/agent-incident-evidence.md",
 ];
 

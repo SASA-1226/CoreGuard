@@ -20,6 +20,10 @@ Thanks for your interest. CoreGuard is an **execution-truth / execution-integrit
 - **Core DAO (chain 1116):** commitment anchors/evidence registry contracts, Foundry unit/invariant/fuzz proofs, replay/verification tooling — preserve recorded anchor truth and do not claim new broadcasts unless evidenced.
 - **Pi Network:** prepared/DRY_RUN/PLAN_ONLY surfaces — keep cross-network docs consistent without promoting status (no live Pi mainnet tx/anchor/integration/customer claims).
 
+## Repository map
+
+New to the tree? Read [`docs/REPOSITORY-MAP.md`](docs/REPOSITORY-MAP.md) first — it lists every top-level folder, where each kind of file belongs, and the local checks that matter. The root holds only community files and package manifests; put new work in the owning folder, never in the root.
+
 ## Development
 
 ```bash

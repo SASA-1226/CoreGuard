@@ -56,7 +56,7 @@ node scripts/current-state.mjs --check
 ## Step 4: Run the fail-closed demo | الخطوة ٤: تشغيل العرض التجريبي الفاشل-مغلق (5s)
 
 ```bash
-node demo.mjs
+node examples/job-economy-demo.mjs
 ```
 
 **Expected / المتوقع:** Ends with **`UNKNOWN → HELD`**  
@@ -83,7 +83,7 @@ node demo.mjs
 - [ ] `boundary:audit` = **PASS**
 - [ ] `release:gate:independence` = **GATE_PASS**
 - [ ] `current-state --check` = **CHECK OK**
-- [ ] `node demo.mjs` shows **`UNKNOWN → HELD`**
+- [ ] `node examples/job-economy-demo.mjs` shows **`UNKNOWN → HELD`**
 - [ ] You can trace **any** claim to a **committed file** in the repo
 
 ---
