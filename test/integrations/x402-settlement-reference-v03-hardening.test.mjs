@@ -42,17 +42,18 @@ test("v0.3 hardening stays additive: the frozen 62-row packet and its report dig
   assert.equal(HARDENING.extends, "x402-settlement-reference-v0.3");
   assert.equal(HARDENING.source.commit, "e3dc7aaa");
   assert.equal(HARDENING.source.reviewerComment, "8135501474");
+  assert.equal(HARDENING.source.followupComment, "8166530378");
   assert.equal(HARDENING.source.basePacketFrozen, true);
-  assert.equal(HARDENING.settleVectors.length, 9);
+  assert.equal(HARDENING.settleVectors.length, 12);
   assert.equal(HARDENING.observationVectors.length, 0);
-  assert.equal(HARDENING_REPORT.passed, 9);
+  assert.equal(HARDENING_REPORT.passed, 12);
   assert.equal(HARDENING_REPORT.failed, 0);
-  assert.equal(packetDigest(HARDENING), "c2c2955405fb51c4c0fb86bf1c980fa8ca70f6e4a028dcb9cc97acabc1af646c");
+  assert.equal(packetDigest(HARDENING), "2a7f8006bde83c0f6dd5db403c4e7bc3e034cd6a8844ad0f3a33eb60c8dcb76d");
   const hardLine = canonicalJson(HARDENING_REPORT) + "\n";
-  assert.equal(Buffer.byteLength(hardLine, "utf8"), 3151);
+  assert.equal(Buffer.byteLength(hardLine, "utf8"), 4187);
   assert.equal(
     createHash("sha256").update(hardLine).digest("hex"),
-    "b3a14c8fb8c2c61b7844382d141986e4d8fcb6cffa14066aeb96edcab4b4ed79",
+    "e473e4c6d8370040648bb52282ff68e21699391f02c59ea91c8315943b3282d0",
   );
 });
 
@@ -207,6 +208,55 @@ test("section 9: settlement_pending beside an empty transaction holds malformed,
   assert.equal(settled.referenceGrade, "none_declared");
   assert.equal(settled.hold, false);
   assert.equal(settled.actionable, true);
+
+  // Follow-up comment 8166530378: blank is no carried transaction for the
+  // omitted-reference diagnostic, but never a substitute for exact "" when
+  // acceptance is at stake. Only the reason code changes for omitted
+  // reference; none and commitment stay strict and hold malformed.
+  const omittedBlank = ROW.get("settled-whitespace-transaction-omitted-reference-unknown");
+  assert.equal(omittedBlank.gradeReason, "reference_omitted_on_empty_transaction");
+  assert.equal(omittedBlank.referenceGrade, "unknown");
+  assert.equal(omittedBlank.hold, false);
+  const noneBlank = ROW.get("none-beside-whitespace-transaction-malformed");
+  assert.equal(noneBlank.referenceGrade, "malformed");
+  assert.equal(noneBlank.gradeReason, "none_beside_nonempty_transaction");
+  assert.equal(noneBlank.hold, true);
+  assert.equal(noneBlank.actionable, false);
+  const commitmentBlank = ROW.get("commitment-beside-whitespace-transaction-malformed");
+  assert.equal(commitmentBlank.referenceGrade, "malformed");
+  assert.equal(commitmentBlank.gradeReason, "noncanonical_transaction");
+  assert.equal(commitmentBlank.canonicalRule, "commitment-scheme:hex8");
+  assert.equal(commitmentBlank.hold, true);
+  assert.equal(commitmentBlank.actionable, false);
+
+  for (const blank of [" ", "\t", "\n  "]) {
+    const omitted = gradeSettleResponse({
+      response: { success: true, transaction: blank, network: "eip155:84532" },
+    });
+    assert.equal(omitted.referenceGrade, "unknown", JSON.stringify(blank));
+    assert.equal(omitted.gradeReason, "reference_omitted_on_empty_transaction", JSON.stringify(blank));
+    assert.equal(omitted.hold, false, JSON.stringify(blank));
+
+    const none = gradeSettleResponse({
+      response: { success: true, transaction: blank, network: "eip155:84532", reference: { type: "none" } },
+    });
+    assert.equal(none.referenceGrade, "malformed", JSON.stringify(blank));
+    assert.equal(none.gradeReason, "none_beside_nonempty_transaction", JSON.stringify(blank));
+    assert.equal(none.hold, true, JSON.stringify(blank));
+
+    const commitment = gradeSettleResponse({
+      response: {
+        success: true,
+        transaction: blank,
+        network: "eip155:8453",
+        reference: { type: "commitment", value: "deadbeef", scheme: "hex8" },
+      },
+      knownSchemes: { hex8: "^[0-9a-f]{8}$" },
+    });
+    assert.equal(commitment.referenceGrade, "malformed", JSON.stringify(blank));
+    assert.equal(commitment.gradeReason, "noncanonical_transaction", JSON.stringify(blank));
+    assert.equal(commitment.hold, true, JSON.stringify(blank));
+  }
 });
 
 test("the hardening rows agree with direct calls, keep EVM/Solana rules intact and never mutate their input", () => {
@@ -232,9 +282,11 @@ test("the hardening rows agree with direct calls, keep EVM/Solana rules intact a
   assert.ok(CLAIM_BOUNDARY.includes("A CAIP-2 network in a known family whose reference is empty"));
   assert.ok(CLAIM_BOUNDARY.includes("settlement_pending response must carry a non-empty transaction"));
   assert.ok(CLAIM_BOUNDARY.includes("empty or whitespace-only transaction"));
+  assert.ok(CLAIM_BOUNDARY.includes("only the exact empty string satisfies the none empty-transaction condition"));
   assert.ok(HARDENING.rules[0].includes("no bare prefix, no whitespace, no second colon"));
   assert.ok(HARDENING.rules[1].includes("must carry a non-empty transaction"));
   assert.ok(HARDENING.rules[1].includes("empty or whitespace-only transaction"));
+  assert.ok(HARDENING.rules[2].includes("only the exact empty string satisfies rule 4"));
 });
 
 test("negative controls: moving either hardening expectation turns the packet red", () => {
@@ -257,4 +309,16 @@ test("negative controls: moving either hardening expectation turns the packet re
   const control = clone(HARDENING);
   control.settleVectors.find((v) => v.id === "settlement-pending-with-transaction-stays-pending").expect.outcome = "settled";
   assert.equal(runPacket(control).failed, 1);
+
+  const omittedReason = clone(HARDENING);
+  omittedReason.settleVectors.find((v) => v.id === "settled-whitespace-transaction-omitted-reference-unknown").expect.gradeReason = "reference_omitted";
+  assert.equal(runPacket(omittedReason).failed, 1);
+
+  const noneBlank = clone(HARDENING);
+  noneBlank.settleVectors.find((v) => v.id === "none-beside-whitespace-transaction-malformed").expect.hold = false;
+  assert.equal(runPacket(noneBlank).failed, 1);
+
+  const commitmentBlank = clone(HARDENING);
+  commitmentBlank.settleVectors.find((v) => v.id === "commitment-beside-whitespace-transaction-malformed").expect.referenceGrade = "typed";
+  assert.equal(runPacket(commitmentBlank).failed, 1);
 });

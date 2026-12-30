@@ -48,8 +48,26 @@ through to `reference_omitted` and graded `unknown` with `hold: false` — the �
 was not enforced for a blank string. The pending check now uses
 `response.transaction.trim() === ""`, so a whitespace-only transaction is blank too:
 `settlement-pending-whitespace-transaction-malformed` holds `malformed` /
-`settlement_pending_without_transaction`, `hold: true`, `actionable: false`. No other
-rule changed; the frozen 62-row packet did not move.
+`settlement_pending_without_transaction`, `hold: true`, `actionable: false`.
+
+### Follow-up — blank transaction outside the pending rule (comment 8166530378)
+
+minia2auk asked whether the two adjacent strict comparisons should use the same
+blank rule. The answer separates classification from acceptance:
+
+- An omitted reference beside a blank transaction (`" "`, `"\t"`, `"\n  "`) now
+  reports `reference_omitted_on_empty_transaction`. The grade stays `unknown` and
+  `hold` stays `false`: this is a reason-code classification, not a loosening of
+  acceptance.
+- `none` beside a whitespace-only transaction still holds `malformed` as
+  `none_beside_nonempty_transaction`, and a `commitment` beside whitespace still
+  holds `malformed` as `noncanonical_transaction`. Only the exact empty string
+  satisfies the empty-transaction conditions; whitespace is never stripped into
+  `""`.
+
+Rows: `settled-whitespace-transaction-omitted-reference-unknown`,
+`none-beside-whitespace-transaction-malformed`, and
+`commitment-beside-whitespace-transaction-malformed`.
 
 ## What did not move
 
@@ -59,8 +77,8 @@ changes a row the packet contains, so nothing minia2auk ran becomes stale.
 
 ## Additive hardening packet
 
-`spec/x402-settlement-reference-v0.3-hardening.json` — 9 settle rows, no observation
-rows, 9/9 pass.
+`spec/x402-settlement-reference-v0.3-hardening.json` — 12 settle rows, no observation
+rows, 12/12 pass.
 
 | Row | Grades |
 |---|---|
@@ -72,10 +90,13 @@ rows, 9/9 pass.
 | `commitment-empty-caip2-reference-malformed` | malformed · network_reference_invalid · hold |
 | `settlement-pending-empty-transaction-malformed` | malformed · settlement_pending_without_transaction · hold |
 | `settlement-pending-whitespace-transaction-malformed` | malformed · settlement_pending_without_transaction · hold |
+| `settled-whitespace-transaction-omitted-reference-unknown` | unknown · reference_omitted_on_empty_transaction · no hold |
+| `none-beside-whitespace-transaction-malformed` | malformed · none_beside_nonempty_transaction · hold |
+| `commitment-beside-whitespace-transaction-malformed` | malformed · noncanonical_transaction · hold |
 | `settlement-pending-with-transaction-stays-pending` | pending · typed · non-terminal · not actionable · no hold |
 
-Pins: packet `12468` bytes / sha256 `c2c29554…`; report `3151` bytes / sha256
-`b3a14c8f…`.
+Pins: packet `16381` bytes / sha256 `2a7f8006…`; report `4187` bytes / sha256
+`e473e4c6…`.
 
 ```bash
 node packages/x402/settlement-reference-v03.mjs --packet spec/x402-settlement-reference-v0.3-hardening.json

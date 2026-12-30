@@ -22,6 +22,11 @@
  *   - §9 envelope MUSTs are in scope: a settlement_pending SettleResponse
  *     must carry a non-empty transaction. Pending beside an empty or
  *     whitespace-only transaction holds malformed instead of grading pending.
+ *   - Blank (empty or whitespace-only) transaction is classified as no
+ *     carried transaction for the pending MUST and the omitted-reference
+ *     diagnostic, but only the exact empty string satisfies rule 4's
+ *     empty-transaction condition for none; whitespace beside none or
+ *     commitment still holds malformed and is never stripped into "".
  *
  * Reference checker for the x402 issue #4891 settlement-reference rules
  * (PR #4913, §5.3.3) plus the observation record that reads a reference.
@@ -55,7 +60,7 @@ import { fileURLToPath } from "node:url";
 export const SPEC = "CG-X402-SETTLEMENT-REFERENCE/1";
 export const PACKET_ID = "x402-settlement-reference-v0.3";
 export const CLAIM_BOUNDARY =
-  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A CAIP-2 network in a known family whose reference is empty, contains whitespace or contains a second colon holds malformed, never typed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty or whitespace-only transaction holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
+  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A CAIP-2 network in a known family whose reference is empty, contains whitespace or contains a second colon holds malformed, never typed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty or whitespace-only transaction holds malformed. A blank transaction (empty or whitespace-only) is classified as no carried transaction for the pending MUST and the omitted-reference diagnostic; only the exact empty string satisfies the none empty-transaction condition, and a whitespace-only value beside none or commitment holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
 
 export const REFERENCE_TYPES = Object.freeze([
   "tx_hash",
@@ -233,10 +238,14 @@ export function gradeSettleResponse(input) {
 
   // Rule 2: omitted reference or omitted/unlisted type grades unknown.
   if (ref === undefined) {
+    // A blank transaction carries no value, so the omitted-reference reason
+    // matches the section 9 no-transaction classification. This is diagnostic
+    // only: the grade stays unknown and hold stays false.
     return emptySummary({
       ...base,
       referenceGrade: "unknown",
-      gradeReason: transaction === "" ? "reference_omitted_on_empty_transaction" : "reference_omitted",
+      gradeReason:
+        transaction.trim() === "" ? "reference_omitted_on_empty_transaction" : "reference_omitted",
       hold: false,
     });
   }
@@ -260,6 +269,9 @@ export function gradeSettleResponse(input) {
     if (response.success !== true) {
       return emptySummary({ ...base, referenceGrade: "malformed", gradeReason: "none_beside_failure", hold: true });
     }
+    // Exact empty string only. none asserts that no transaction was
+    // broadcast, and the legacy field must be "" for that shape; a
+    // whitespace-only value is not stripped into "" and holds malformed.
     if (transaction !== "") {
       return emptySummary({
         ...base,
@@ -331,7 +343,8 @@ export function gradeSettleResponse(input) {
   }
 
   // Rule 5: tx_hash, clearing_digest and psp_reference require a non-empty
-  // legacy transaction. commitment is the one type that may sit beside "".
+  // legacy transaction. commitment is the one type that may sit beside the
+  // exact empty string; a whitespace-only value is not stripped into "".
   if (transaction === "" && type !== "commitment") {
     return emptySummary({
       ...base,

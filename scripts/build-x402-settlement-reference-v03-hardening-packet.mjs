@@ -11,6 +11,12 @@
  *      Follow-up (PR #4913 comment 8151430825): a whitespace-only transaction
  *      is blank too, so a pending envelope around " " without a reference also
  *      holds malformed instead of grading unknown with hold false.
+ *   3. Follow-up (PR #4913 comment 8166530378): the blank classification is
+ *      pinned outside the pending rule too. An omitted reference beside a
+ *      blank transaction reports reference_omitted_on_empty_transaction
+ *      (still unknown, no hold). Only the exact empty string satisfies rule
+ *      4 for none, so none or commitment beside whitespace holds malformed
+ *      rather than being stripped into "".
  *
  * The frozen 62-row v0.3 packet is NOT touched. Its bytes, report bytes and
  * report digest stay pinned because neither fix changes a row it contains.
@@ -135,6 +141,41 @@ const vectors = [
     }),
   },
   {
+    id: "settled-whitespace-transaction-omitted-reference-unknown",
+    description:
+      "Follow-up from PR #4913 comment 8166530378: a settled envelope with only a whitespace transaction and no reference carries no transaction. The omitted-reference reason is reference_omitted_on_empty_transaction, while the grade stays unknown and hold stays false.",
+    input: settle({
+      success: true,
+      transaction: " ",
+      network: "eip155:84532",
+    }),
+  },
+  {
+    id: "none-beside-whitespace-transaction-malformed",
+    description:
+      "Only the exact empty string satisfies rule 4's empty-transaction condition for none. A whitespace-only transaction is not repaired into \"\"; none beside it holds malformed as none_beside_nonempty_transaction.",
+    input: settle({
+      success: true,
+      transaction: " ",
+      network: "eip155:84532",
+      reference: { type: "none" },
+    }),
+  },
+  {
+    id: "commitment-beside-whitespace-transaction-malformed",
+    description:
+      "The commitment allowance for an empty transaction is exact too: a whitespace-only legacy value is not stripped into \"\" and holds noncanonical_transaction rather than grading typed.",
+    input: settle(
+      {
+        success: true,
+        transaction: " ",
+        network: "eip155:8453",
+        reference: { type: "commitment", value: "deadbeef", scheme: "hex8" },
+      },
+      { knownSchemes: { hex8: "^[0-9a-f]{8}$" } },
+    ),
+  },
+  {
     id: "settlement-pending-with-transaction-stays-pending",
     description:
       "Control on the other side of the MUST: a settlement_pending envelope that does carry a transaction still grades pending, non-terminal, not actionable and not held. Only the empty envelope is malformed.",
@@ -167,11 +208,12 @@ const packet = {
   spec: SPEC,
   extends: "x402-settlement-reference-v0.3",
   scope:
-    "Additive hardening rows for two seams found in the v0.3 settlement-reference grader at PR #4913 comment 8135501474: (1) a bare CAIP-2 prefix (\"solana:\", \"eip155:\", \"hedera:\") reached the family branch and graded typed, and a known family now requires a non-empty CAIP-2 reference; (2) a settlement_pending envelope with an empty transaction graded pending, and section 9's non-empty-transaction MUST is now in scope, so that envelope holds malformed. The frozen 62-row v0.3 packet is untouched: neither fix changes a row it contains, and its bytes and report digest stay pinned.",
+    "Additive hardening rows for two seams found in the v0.3 settlement-reference grader at PR #4913 comment 8135501474: (1) a bare CAIP-2 prefix (\"solana:\", \"eip155:\", \"hedera:\") reached the family branch and graded typed, and a known family now requires a non-empty CAIP-2 reference; (2) a settlement_pending envelope with an empty transaction graded pending, and section 9's non-empty-transaction MUST is now in scope, so that envelope holds malformed. Follow-up from PR #4913 comment 8166530378 pins the adjacent blank-transaction classification: omitted reference beside a blank transaction reports reference_omitted_on_empty_transaction (still unknown, no hold), while none or commitment beside whitespace holds malformed because only the exact empty string is accepted; whitespace is never stripped into \"\". The frozen 62-row v0.3 packet is untouched: none of these changes touches a row it contains, and its bytes and report digest stay pinned.",
   source: {
     pr: "https://github.com/x402-foundation/x402/pull/4913",
     commit: "e3dc7aaa",
     reviewerComment: "8135501474",
+    followupComment: "8166530378",
     basePacket: "spec/x402-settlement-reference-v0.3.json",
     basePacketFrozen: true,
   },
@@ -179,7 +221,8 @@ const packet = {
   rules: [
     "A CAIP-2 network in a family this grader knows (eip155, solana, hedera) must carry a non-empty reference: no bare prefix, no whitespace, no second colon. A known family with an invalid reference holds malformed for every reference type, so a malformed network can never reach a canonical-form branch and grade typed.",
     "Section 9 envelope MUSTs are in scope: a settlement_pending SettleResponse must carry a non-empty transaction. Pending beside an empty or whitespace-only transaction holds malformed (hold true, actionable false) instead of grading pending; a pending envelope that carries a transaction still grades pending and stays non-terminal.",
-    "Neither rule normalizes or repairs anything: the value and the network are graded as sent, and a refusal never becomes a payment decision.",
+    "Blank means no carried transaction for the pending MUST and for the omitted-reference diagnostic, but never for acceptance: only the exact empty string satisfies rule 4 for none or the commitment allowance in rule 5. A whitespace-only transaction beside none or commitment holds malformed, never typed.",
+    "Neither rule normalizes or repairs anything: the value, transaction and network are graded as sent, and a refusal never becomes a payment decision.",
   ],
   canonicalForms: {
     network:
