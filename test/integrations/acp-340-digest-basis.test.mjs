@@ -10,10 +10,12 @@ import {
   CHAIN_FIXTURE_DIR,
   DIGEST_BASIS_SPEC,
   REPRESENTATIONS,
+  SIGNED_CHAIN_FIXTURE_FILE,
   digestRow,
   internalRecordHashRow,
   representationBytes,
   sha256Digest,
+  verifyChainSignaturePosture,
   verifyDigestBasis,
 } from "../../examples/acp-evidence-link/digest-basis.mjs";
 import { PROKURA_FIXTURE_DIR } from "../../examples/acp-evidence-link/prokura-interop.mjs";
@@ -163,6 +165,71 @@ test("ACP #340 digest basis: the refId chain reports carried digest and internal
   assert.equal(wrong.scope, "link:refid-chain:internal_record_hash_as_record_digest");
   assert.equal(wrong.representation, "exact-wire-bytes");
   assert.equal(wrong.bytes_hashed, chainBytes.length);
+});
+
+test("ACP #340 signature boundary: unsigned claim stays unverified and the signed companion is checked as a separate property", () => {
+  const signedBytes = fs.readFileSync(path.join(CHAIN_DIR, SIGNED_CHAIN_FIXTURE_FILE));
+  const result = verifyDigestBasis({ packDir: PACK_DIR, chainDir: CHAIN_DIR });
+  assert.equal(result.all_outcomes_as_expected, true, JSON.stringify(result.unexpected));
+
+  const sigRows = Object.fromEntries(result.signed_chain.signature_rows.map((r) => [r.scope, r]));
+  const unsigned = sigRows["signature:refid-chain-unsigned:claim"];
+  assert.equal(unsigned.signature_status, "NOT_CLAIMED");
+  assert.equal(unsigned.signature_claimed, false);
+  assert.equal(unsigned.signature_checks_run, false);
+  assert.equal(unsigned.ok, null);
+  assert.deepEqual(unsigned.record_signatures, []);
+
+  const signedRow = sigRows["signature:refid-chain-signed:pinned_key"];
+  assert.equal(signedRow.signature_status, "VALID");
+  assert.equal(signedRow.ok, true);
+  assert.equal(signedRow.key_pin, "MATCH");
+  assert.equal(signedRow.checks.key_pinned, true);
+  assert.equal(signedRow.checks.record_hash, true);
+  assert.equal(signedRow.checks.record_signature, true);
+  assert.equal(signedRow.checks.export_proof, true);
+  assert.equal(signedRow.checks.proof_key_matches_server, true);
+  assert.equal(signedRow.record_signatures.length, 2);
+  for (const row of signedRow.record_signatures) {
+    assert.equal(row.hash_recomputed, true);
+    assert.equal(row.signature_present, true);
+    assert.equal(row.signature_valid, true);
+    assert.equal(row.message, "raw_32_byte_record_hash");
+    assert.equal(row.message_bytes, 32);
+  }
+  assert.equal(signedRow.export_proof.present, true);
+  assert.equal(signedRow.export_proof.valid, true);
+  assert.ok(signedRow.export_proof.message_bytes > 0);
+
+  const wrongPin = sigRows["signature:refid-chain-signed:wrong_pinned_key"];
+  assert.equal(wrongPin.signature_status, "KEY_NOT_PINNED");
+  assert.equal(wrongPin.ok, false);
+  assert.equal(wrongPin.checks.key_pinned, false);
+  assert.equal(wrongPin.checks.record_signature, true);
+
+  const tampered = sigRows["signature:refid-chain-signed:tampered_signature"];
+  assert.equal(tampered.signature_status, "INVALID");
+  assert.equal(tampered.ok, false);
+  assert.equal(tampered.checks.record_signature, false);
+  assert.equal(tampered.checks.export_proof, false);
+
+  const digestRows = Object.fromEntries(result.signed_chain.rows.map((r) => [r.scope, r]));
+  assert.equal(digestRows["link:refid-chain-signed:record_digest"].verdict, "match");
+  assert.equal(digestRows["link:refid-chain-signed:unsigned_companion_digest_cited"].verdict, "digest_mismatch");
+  assert.equal(digestRows["link:refid-chain-signed:record_digest_as_jcs_body"].verdict, "digest_mismatch");
+  assert.equal(result.signed_chain.tampered_signature.digest_row.verdict, "digest_mismatch");
+  assert.equal(result.signed_chain.tampered_signature.signature_status, "INVALID");
+  assert.equal(result.signed_chain.link_digest, sha256Digest(signedBytes));
+  assert.notEqual(result.signed_chain.link_digest, result.chain.expectations.link_digest);
+  assert.equal(result.signed_chain.expectations.resolver_ok, true);
+  assert.equal(result.signed_chain.expectations.outcome, "in_scope_resolved");
+  assert.equal(result.signed_chain.expectations.record_hashes_equal_unsigned_companion, true);
+  assert.equal(result.signed_chain.classification.outcome, "in_scope_resolved");
+
+  const unpinned = verifyChainSignaturePosture(signedBytes);
+  assert.equal(unpinned.status, "VALID_UNPINNED");
+  assert.equal(unpinned.ok, false);
+  assert.equal(unpinned.key_pin_ok, null);
 });
 
 test("ACP #340 digest basis: full run matches every expectation and surfaces nothing unexpected", () => {

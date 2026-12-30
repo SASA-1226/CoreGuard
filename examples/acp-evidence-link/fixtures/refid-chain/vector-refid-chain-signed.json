@@ -1,0 +1,43 @@
+{
+  "format": "acp-evidence-links/v1",
+  "vector": "refid-chain-signed",
+  "note": "SYNTHETIC signed refId-chain vector. Not issued by Prokura. checkout_session.evidence.record_digest is SHA-256 over the exact carried bytes of chain-export-signed.json (exact-wire-bytes). The two records are the same decision and execution records as the unsigned fixture, now with throwaway TEST-key Ed25519 record signatures and an export proof. Signatures are checked separately from the link digest: a valid signature does not show that a receiver held this digest, and this digest does not show that the signing key was valid at signing time.",
+  "record_file": "chain-export-signed.json",
+  "server": "did:key:z6Mkfwh3TyDA9xVTdruMGRYTMED3vhVJxANDcfRp6Rbm8quc",
+  "receipt_id": "e8234c14008d3ef3df0775b1888daf0c3543594e43bc7e530d4b2d70ff63d433",
+  "decision_id": "dec-acp340-chain-0001",
+  "execution_id": "exec-acp340-chain-0001",
+  "signature_expectation": {
+    "status": "valid_under_pinned_test_key",
+    "key_mode": "pinned_test_public_key",
+    "key_trust": "throwaway_test_key_only",
+    "record_signature": "Ed25519 over raw 32-byte record hash",
+    "export_proof": "Ed25519 over JCS(body without proof)",
+    "unsigned_companion_file": "chain-export.json",
+    "unsigned_companion_digest": "sha256:6f7ec786ad5998abd9c58d975ad23f1342c4830df95fcd00e217ad7a675b0af5"
+  },
+  "checkout_session": {
+    "id": "cs_acp340_chain_signed_0001",
+    "status": "completed",
+    "evidence": {
+      "deal_id": "deal_acp340_chain_signed_0001",
+      "record_digest": "sha256:97eb03285efcc61eba05db963404123ca3c46eb93f30be942b63fb0286a1485a"
+    }
+  },
+  "order_event": {
+    "type": "order.created",
+    "id": "ord_acp340_chain_signed_0001",
+    "evidence": {
+      "deal_id": "deal_acp340_chain_signed_0001",
+      "record_digest": "sha256:97eb03285efcc61eba05db963404123ca3c46eb93f30be942b63fb0286a1485a"
+    }
+  },
+  "expected": {
+    "outcome": "in_scope_resolved",
+    "resolver_ok": true,
+    "decision_id": "dec-acp340-chain-0001",
+    "execution_id": "exec-acp340-chain-0001",
+    "signature_status": "valid_under_pinned_test_key",
+    "link_digest": "sha256:97eb03285efcc61eba05db963404123ca3c46eb93f30be942b63fb0286a1485a"
+  }
+}

@@ -3,16 +3,18 @@
 Status: discussion artifact for
 `agentic-commerce-protocol/agentic-commerce-protocol#340`, written in reply to
 the scope/representation notes in comments `8142881671` (Prokura) and
-`8153381012` (AgentKoin). It is not an ACP schema change.
+`8153381012` (AgentKoin), and extended after taheri-h's scope/signature note in
+comment `8178801541`. It is not an ACP schema change.
 
 The question each digest answers should be visible on the row, without reading
-the classifier source. This adds one offline module and one synthetic fixture:
+the classifier source. This adds one offline module and synthetic fixtures:
 
 - `examples/acp-evidence-link/digest-basis.mjs` — spec `CG-ACP-340-DIGEST-BASIS/1`
 - `examples/acp-evidence-link/run-digest-basis.mjs`
 - `examples/acp-evidence-link/fixtures/refid-chain/` — synthetic unsigned
-  decision + execution records with a resolving `refId`, and an
-  `acp-evidence-links/v1` vector citing the carried bytes
+  decision + execution records with a resolving `refId`, an
+  `acp-evidence-links/v1` vector citing the carried bytes, and a separate signed
+  companion
 - `test/integrations/acp-340-digest-basis.test.mjs`
 
 ## Representation rule
@@ -76,6 +78,47 @@ when an export carries one, so a chain export is classified in scope rather
 than by whichever record sits first. Decision-only exports (the Prokura pack)
 are unchanged.
 
+## Signature boundary — separate rows, same records
+
+The unsigned chain stays unsigned. A separate companion fixture carries the
+same two records (same ids, `refId` and recomputing `hash` values) with
+the signatures a record issuer could add. Signature verification is reported
+in its own section and never as a digest row.
+
+`fixtures/refid-chain/chain-export-signed.json` is 2,883 bytes; its carried digest
+is `sha256:97eb03285efcc61eba05db963404123ca3c46eb93f30be942b63fb0286a1485a`.
+The synthetic test key is pinned in `vector-refid-chain-signed.json` as
+`did:key:z6Mkfwh3TyDA9xVTdruMGRYTMED3vhVJxANDcfRp6Rbm8quc`; no private key is
+kept in the repository. Each record signature is Ed25519 over its raw 32-byte
+`hash`; the export proof is Ed25519 over the 2,154-byte JCS body without
+`proof`.
+
+| Signature row | Key / input | Status | Detail |
+|---|---|---|---|
+| `signature:refid-chain-unsigned:claim` | unsigned `chain-export.json` | `NOT_CLAIMED` | no checks run, `ok: null`, never `VALID` |
+| `signature:refid-chain-signed:pinned_key` | pinned test did:key | `VALID` | both record hashes recompute, both 32-byte record signatures valid, export proof valid, key pin `MATCH` |
+| `signature:refid-chain-signed:wrong_pinned_key` | Prokura pack's test server key used as the pin | `KEY_NOT_PINNED` | crypto checks pass under the export's self-asserted key, `ok: false`, pin `MISMATCH` |
+| `signature:refid-chain-signed:tampered_signature` | first signature character changed in memory | `INVALID` | record signature fails, export proof fails |
+
+The two properties stay independent across the same bytes:
+
+| Carried bytes | Cited digest | Digest row | Signature row |
+|---|---|---|---|
+| unsigned 2,131-byte chain | `sha256:6f7ec786…b0af5` (unsigned) | `match` | `NOT_CLAIMED` |
+| signed 2,883-byte chain | `sha256:6f7ec786…b0af5` (unsigned companion) | `digest_mismatch` | `VALID` under pinned test key |
+| signed 2,883-byte chain | `sha256:97eb0328…a1485a` (signed) | `match` | `VALID` under pinned test key |
+| tampered signed bytes | `sha256:97eb0328…a1485a` | `digest_mismatch` | `INVALID` |
+
+The signed chain resolves with VAR/1 §8 (`ok: true`, codes `[]`, decision
+`dec-acp340-chain-0001`, intent `MATCH`) and classifies `in_scope_resolved`, as
+the unsigned chain does. Both signature rows record the raw 32-byte message
+length beside each signature result; neither row hashes the link bytes.
+
+Boundary: synthetic test key only, pinned in the fixture. No key validity
+window, rotation, revocation, mandate credential, gate, delivery, settlement,
+network or clock check. A valid signature does not show that a receiver held the
+cited `record_digest`; a matching digest does not show a signature is valid.
+
 ## Reproduce
 
 ```text
@@ -86,10 +129,12 @@ node --test test/integrations/acp-340-digest-basis.test.mjs
 
 ## Pins
 
-- `digest-basis.mjs` sha256: `8f175ed98820c8d2e71c6a13bae4163d92fda3662f65b3386060ef09e7dd4e18`
+- `digest-basis.mjs` sha256: `41c0aa643914c86ec62bba1da5d2ee89d28aeeeccb76fbcee189814e8cc0c663`
 - `run-digest-basis.mjs` sha256: `dbf83c7ccae47667c5b206b491e73fa07a1e465623938ec2311e8d3f057f2dd2`
 - `chain-export.json` sha256: `6f7ec786ad5998abd9c58d975ad23f1342c4830df95fcd00e217ad7a675b0af5`
 - `vector-refid-chain.json` sha256: `b3b858ba0a7eb0120af3c71ca8f4ee8d2108a3cca3d3cfc5ef2617a1fb2916fb`
+- `chain-export-signed.json` sha256: `97eb03285efcc61eba05db963404123ca3c46eb93f30be942b63fb0286a1485a`
+- `vector-refid-chain-signed.json` sha256: `b8ec2f8b34abf1bb0d1c32c00b51f8e8783ac68266eef0c800d98845a861a4dc`
 
 Boundary: offline consistency only. No network, no clock, no gate, no delivery,
 no settlement. `VERIFIED != SAFE`; `PASS != SAFE`.

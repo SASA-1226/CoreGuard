@@ -8,14 +8,14 @@
       "id": "tests",
       "file": "state-tests.svg",
       "label": "tests",
-      "value": "3222 passing",
+      "value": "3223 passing",
       "source": "docs/state-snapshot.json#testsTotal"
     },
     {
       "id": "boundary",
       "file": "state-boundary.svg",
       "label": "boundary",
-      "value": "2685 files · 0 violations",
+      "value": "2687 files · 0 violations",
       "source": "docs/state-snapshot.json#boundaryAudit"
     },
     {

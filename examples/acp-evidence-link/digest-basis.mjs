@@ -21,24 +21,35 @@
  * `refId` chain (`fixtures/refid-chain`): VAR/1 §8 resolves it, so the in-scope
  * path is exercised on a chain, not only on the synthetic boundary rows.
  *
+ * A separate signed companion (`chain-export-signed.json`) keeps the same two
+ * records and adds throwaway TEST-key Ed25519 record signatures over the raw
+ * 32-byte record hash plus an export proof over JCS(body without proof).
+ * Signature rows are checked in a separate section and never stand in for the
+ * link digest: a valid signature does not show that a receiver held the cited
+ * digest, and a matching digest does not show a signature is valid.
+ *
  * Offline and deterministic. No network, no clock, no gate, no settlement.
  * VERIFIED != SAFE; PASS != SAFE.
  */
-import { createHash } from "node:crypto";
+import { createHash, verify as edVerify } from "node:crypto";
 import { gunzipSync, gzipSync, inflateSync } from "node:zlib";
 import fs from "node:fs";
 import path from "node:path";
 
 import { canonicalize } from "../../packages/canonical/index.js";
-import { recordFields, resolveNachweisExport } from "../../packages/agent-commerce/profiles/nachweis-v1.mjs";
-import { PROKURA_FIXTURE_DIR } from "./prokura-interop.mjs";
+import { recordFields, recordHash, resolveNachweisExport } from "../../packages/agent-commerce/profiles/nachweis-v1.mjs";
+import { PROKURA_FIXTURE_DIR, didKeyEd25519 } from "./prokura-interop.mjs";
 import { classifyRecord } from "./link-scope.mjs";
 
 export const DIGEST_BASIS_SPEC = "CG-ACP-340-DIGEST-BASIS/1";
 export const DIGEST_BASIS_BOUNDARY =
-  "Offline digest-representation rows and one synthetic refId-chain fixture. No network, no clock, no gate, no delivery, no settlement. A representation label names what was hashed; it does not prove the record's claim. VERIFIED != SAFE; PASS != SAFE.";
+  "Offline digest-representation rows and one synthetic unsigned refId-chain fixture with a signed companion. Signature rows check a throwaway test key pinned in the fixture only. No network, no clock, no gate, no delivery, no settlement. A representation label names what was hashed; it does not prove the record's claim. VERIFIED != SAFE; PASS != SAFE.";
+export const SIGNATURE_BOUNDARY =
+  "Synthetic fixture signatures only, against a throwaway test key pinned in the vector. No key validity window, rotation, revocation, mandate credential, gate, delivery, settlement, network or clock check. A valid signature does not show that evidence.record_digest matches what a receiver held, and a matching link digest does not show a signature is valid. VERIFIED != SAFE; PASS != SAFE.";
 
 export const CHAIN_FIXTURE_DIR = "examples/acp-evidence-link/fixtures/refid-chain";
+export const SIGNED_CHAIN_FIXTURE_FILE = "chain-export-signed.json";
+export const SIGNED_CHAIN_VECTOR_FILE = "vector-refid-chain-signed.json";
 export const REPRESENTATIONS = Object.freeze([
   "exact-wire-bytes",
   "jcs-canonical-json",
@@ -47,6 +58,8 @@ export const REPRESENTATIONS = Object.freeze([
 
 const asBuffer = (bytes) => (Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
 const sha256Hex = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const bareDid = (value) => (typeof value === "string" ? value.split("#")[0] : value);
 
 /** SHA-256 over exact bytes, as sha256:<64 lowercase hex>. */
 export function sha256Digest(bytes) {
@@ -185,6 +198,200 @@ export function internalRecordHashRow(record, scope) {
   };
 }
 
+/**
+ * Verify the record/export signature posture of a chain export, separately from
+ * the link digest. No signature field, server key or export proof is treated as
+ * a claim: that case returns `NOT_CLAIMED` with `ok: null`, never `VALID`.
+ * A pinned key must match the export's `server` did:key; signatures are verified
+ * over the raw 32-byte record `hash` and the export proof over JCS(body without
+ * proof). The fixture key is a throwaway TEST key; this checks no validity
+ * window, rotation, revocation, mandate credential or gate.
+ */
+export function verifyChainSignaturePosture(input, { pinnedServer = null } = {}) {
+  const bytes = asBuffer(input);
+  const base = {
+    spec: DIGEST_BASIS_SPEC,
+    signature_claimed: false,
+    claimed: { server: false, record_signatures: 0, export_proof: false },
+    server: null,
+    pinned_server: pinnedServer ?? null,
+    key_mode: "synthetic_test_key_only",
+    key_pin: "NOT_CHECKED",
+    key_pin_ok: null,
+    checks_run: false,
+    checks: {
+      server_key_parse: false,
+      key_pinned: null,
+      record_hash: false,
+      record_signature: false,
+      export_proof: false,
+      proof_key_matches_server: false,
+    },
+    record_signatures: [],
+    export_proof: {
+      present: false,
+      valid: false,
+      verification_method_matches_server: null,
+      message: "jcs_body_without_proof",
+      message_bytes: null,
+    },
+    status: "NOT_CLAIMED",
+    ok: null,
+    issues: [],
+    boundary: SIGNATURE_BOUNDARY,
+  };
+  let doc;
+  try {
+    doc = JSON.parse(bytes.toString("utf8"));
+  } catch {
+    return { ...base, status: "INVALID", ok: false, issues: ["EXPORT_JSON_INVALID"] };
+  }
+  if (!isObj(doc)) {
+    return { ...base, status: "INVALID", ok: false, issues: ["EXPORT_NOT_OBJECT"] };
+  }
+  const records = Array.isArray(doc.records) ? doc.records.filter(isObj) : [];
+  const hasServer = typeof doc.server === "string" && doc.server.length > 0;
+  const recordSignatures = records.filter((r) => typeof r.signature === "string").length;
+  const hasProof = isObj(doc.proof) && typeof doc.proof.signature === "string";
+  const claimed = hasServer || recordSignatures > 0 || hasProof;
+  if (!claimed) {
+    return {
+      ...base,
+      server: doc.server ?? null,
+      claimed: { server: hasServer, record_signatures: recordSignatures, export_proof: hasProof },
+      status: "NOT_CLAIMED",
+      ok: null,
+      issues: ["NO_SIGNATURE_CLAIM"],
+    };
+  }
+
+  const serverKey = didKeyEd25519(doc.server);
+  const pinned = pinnedServer !== null;
+  const pinOk = pinned
+    ? typeof doc.server === "string" && typeof pinnedServer === "string" && bareDid(doc.server) === bareDid(pinnedServer)
+    : null;
+  const issues = [];
+  if (!serverKey) issues.push("SERVER_KEY_UNSUPPORTED");
+  if (!hasServer) issues.push("SERVER_FIELD_MISSING");
+  if (pinned && pinOk !== true) issues.push("SERVER_KEY_NOT_PINNED");
+  if (records.length === 0) issues.push("EXPORT_RECORDS_MISSING");
+
+  const recordRows = [];
+  let allHashes = records.length > 0;
+  let allSignatures = records.length > 0;
+  for (const record of records) {
+    let recomputed = null;
+    try {
+      recomputed = recordHash(record);
+    } catch {
+      recomputed = null;
+    }
+    const hashOk = recomputed !== null && recomputed === record.hash;
+    const sigPresent = typeof record.signature === "string";
+    const message = /^[0-9a-f]{64}$/.test(String(record.hash)) ? Buffer.from(record.hash, "hex") : null;
+    let sigOk = false;
+    if (serverKey && sigPresent && message) {
+      try {
+        sigOk = edVerify(null, message, serverKey, Buffer.from(record.signature, "base64"));
+      } catch {
+        sigOk = false;
+      }
+    }
+    if (!hashOk) issues.push("RECORD_HASH_MISMATCH");
+    if (!sigPresent) issues.push("RECORD_SIGNATURE_MISSING");
+    else if (!sigOk) issues.push("RECORD_SIGNATURE_FAIL");
+    recordRows.push({
+      id: record.id ?? null,
+      kind: record.kind ?? null,
+      hash_recomputed: hashOk,
+      signature_present: sigPresent,
+      signature_valid: sigOk,
+      message: "raw_32_byte_record_hash",
+      message_bytes: message ? message.length : null,
+    });
+    allHashes = allHashes && hashOk;
+    allSignatures = allSignatures && sigPresent && sigOk;
+  }
+
+  let proofOk = false;
+  let proofMethodOk = false;
+  let proofBytes = null;
+  if (hasProof) {
+    const { proof, ...body } = doc;
+    proofBytes = Buffer.from(canonicalize(body), "utf8");
+    if (serverKey) {
+      try {
+        proofOk = edVerify(null, proofBytes, serverKey, Buffer.from(proof.signature, "base64"));
+      } catch {
+        proofOk = false;
+      }
+    }
+    proofMethodOk = typeof proof.verificationMethod !== "string"
+      || bareDid(proof.verificationMethod) === bareDid(doc.server);
+    if (!proofOk) issues.push("EXPORT_PROOF_FAIL");
+    if (!proofMethodOk) issues.push("EXPORT_PROOF_KEY_MISMATCH");
+  } else {
+    issues.push("EXPORT_PROOF_MISSING");
+  }
+
+  const cryptoOk = serverKey !== null && allHashes && allSignatures && proofOk && proofMethodOk;
+  let status = "INVALID";
+  if (cryptoOk) {
+    if (pinned && pinOk === true) status = "VALID";
+    else if (pinned && pinOk === false) status = "KEY_NOT_PINNED";
+    else status = "VALID_UNPINNED";
+  }
+  return {
+    ...base,
+    signature_claimed: true,
+    claimed: { server: hasServer, record_signatures: recordSignatures, export_proof: hasProof },
+    server: doc.server ?? null,
+    pinned_server: pinnedServer ?? null,
+    key_pin: pinned ? (pinOk ? "MATCH" : "MISMATCH") : "UNPINNED",
+    key_pin_ok: pinOk,
+    checks_run: true,
+    checks: {
+      server_key_parse: serverKey !== null,
+      key_pinned: pinOk,
+      record_hash: allHashes,
+      record_signature: allSignatures,
+      export_proof: proofOk,
+      proof_key_matches_server: proofMethodOk,
+    },
+    record_signatures: recordRows,
+    export_proof: {
+      present: hasProof,
+      valid: proofOk,
+      verification_method_matches_server: hasProof ? proofMethodOk : null,
+      message: "jcs_body_without_proof",
+      message_bytes: proofBytes ? proofBytes.length : null,
+    },
+    status,
+    ok: status === "VALID",
+    issues,
+  };
+}
+
+function signatureRow(scope, posture, expectedStatus) {
+  return {
+    spec: DIGEST_BASIS_SPEC,
+    scope,
+    signature_status: posture.status,
+    signature_claimed: posture.signature_claimed,
+    signature_checks_run: posture.checks_run,
+    key_pin: posture.key_pin,
+    key_pin_ok: posture.key_pin_ok,
+    checks: posture.checks,
+    record_signatures: posture.record_signatures,
+    export_proof: posture.export_proof,
+    issues: posture.issues,
+    expected_status: expectedStatus,
+    matches_expectation: posture.status === expectedStatus,
+    ok: posture.ok,
+    boundary: posture.boundary,
+  };
+}
+
 function withExpectation(row, bytes) {
   const result = digestRow(row, bytes);
   const expected = row.expect ?? "match";
@@ -274,6 +481,9 @@ export function verifyDigestBasis({
   const chainBytes = fs.readFileSync(path.join(chainDir, "chain-export.json"));
   const chainVector = JSON.parse(fs.readFileSync(path.join(chainDir, "vector-refid-chain.json"), "utf8"));
   const chainDoc = JSON.parse(chainBytes.toString("utf8"));
+  const signedChainBytes = fs.readFileSync(path.join(chainDir, SIGNED_CHAIN_FIXTURE_FILE));
+  const signedChainVector = JSON.parse(fs.readFileSync(path.join(chainDir, SIGNED_CHAIN_VECTOR_FILE), "utf8"));
+  const signedChainDoc = JSON.parse(signedChainBytes.toString("utf8"));
   const citedChainDigest = chainVector.checkout_session.evidence.record_digest;
   const executionRecord = chainDoc.records.find((r) => r.kind === "execution") ?? null;
   const decisionRecord = chainDoc.records.find((r) => r.kind === "pay") ?? null;
@@ -309,11 +519,85 @@ export function verifyDigestBasis({
     }, chainBytes),
   ];
 
+  const citedSignedDigest = signedChainVector.checkout_session?.evidence?.record_digest ?? null;
+  const signedChainResolver = resolveNachweisExport(signedChainDoc, signedChainVector.receipt_id);
+  const signedChainClassification = classifyRecord({ bytes: signedChainBytes, linkDigest: citedSignedDigest });
+  const signedExecutionRecord = signedChainDoc.records.find((r) => r.kind === "execution") ?? null;
+  const signedDecisionRecord = signedChainDoc.records.find((r) => r.kind === "pay") ?? null;
+  const signedRows = [
+    withExpectation({
+      scope: "link:refid-chain-signed:record_digest",
+      representation: "exact-wire-bytes",
+      digest: citedSignedDigest,
+      expect: "match",
+    }, signedChainBytes),
+    withExpectation({
+      scope: "link:refid-chain-signed:unsigned_companion_digest_cited",
+      representation: "exact-wire-bytes",
+      digest: citedChainDigest,
+      expect: "digest_mismatch",
+    }, signedChainBytes),
+    withExpectation({
+      scope: "link:refid-chain-signed:record_digest_as_jcs_body",
+      representation: "jcs-canonical-json",
+      digest: citedSignedDigest,
+      expect: "digest_mismatch",
+    }, signedChainBytes),
+  ];
+
+  const unsignedPosture = verifyChainSignaturePosture(chainBytes);
+  const signedPosture = verifyChainSignaturePosture(signedChainBytes, { pinnedServer: signedChainVector.server ?? null });
+  const wrongPinPosture = verifyChainSignaturePosture(signedChainBytes, { pinnedServer: prettyDoc.server ?? null });
+  const tamperedDoc = JSON.parse(signedChainBytes.toString("utf8"));
+  const originalSignature = tamperedDoc.records[0].signature;
+  tamperedDoc.records[0].signature = (originalSignature[0] === "A" ? "B" : "A") + originalSignature.slice(1);
+  const tamperedBytes = Buffer.from(JSON.stringify(tamperedDoc, null, 2) + "\n", "utf8");
+  const tamperedPosture = verifyChainSignaturePosture(tamperedBytes, { pinnedServer: signedChainVector.server ?? null });
+  const signatureRows = [
+    signatureRow("signature:refid-chain-unsigned:claim", unsignedPosture, "NOT_CLAIMED"),
+    signatureRow("signature:refid-chain-signed:pinned_key", signedPosture, "VALID"),
+    signatureRow("signature:refid-chain-signed:wrong_pinned_key", wrongPinPosture, "KEY_NOT_PINNED"),
+    signatureRow("signature:refid-chain-signed:tampered_signature", tamperedPosture, "INVALID"),
+  ];
+  const tamperedDigestRow = withExpectation({
+    scope: "link:refid-chain-signed:tampered_signature_record_digest",
+    representation: "exact-wire-bytes",
+    digest: citedSignedDigest,
+    expect: "digest_mismatch",
+  }, tamperedBytes);
+  const signedExpectations = {
+    outcome: signedChainVector.expected?.outcome ?? null,
+    observed_outcome: signedChainClassification.outcome,
+    outcome_matches: signedChainClassification.outcome === signedChainVector.expected?.outcome,
+    resolver_ok: signedChainResolver.ok === true,
+    resolver_codes: signedChainResolver.codes,
+    decision_id: signedChainResolver.decision?.id ?? null,
+    decision_id_matches: (signedChainResolver.decision?.id ?? null) === (signedChainVector.decision_id ?? null),
+    intent: signedChainResolver.intent,
+    reached: signedChainResolver.reached,
+    bytes: signedChainBytes.length,
+    link_digest: citedSignedDigest,
+    unsigned_link_digest: citedChainDigest,
+    execution_id: signedExecutionRecord?.id ?? null,
+    decision_record_id: signedDecisionRecord?.id ?? null,
+    record_hashes_equal_unsigned_companion:
+      signedExecutionRecord?.hash === executionRecord?.hash
+      && signedDecisionRecord?.hash === decisionRecord?.hash,
+    signature_status: signedPosture.status,
+  };
+
   const unexpected = [
     ...packRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.verdict, expected: r.expected_verdict })),
     ...chainRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.verdict, expected: r.expected_verdict })),
     ...internalRows.filter((r) => !r.ok).map((r) => ({ scope: r.scope, verdict: r.verdict })),
+    ...signedRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.verdict, expected: r.expected_verdict })),
+    ...signatureRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.signature_status, expected: r.expected_status })),
   ];
+  if (!tamperedDigestRow.matches_expectation) unexpected.push({ scope: tamperedDigestRow.scope, verdict: tamperedDigestRow.verdict, expected: tamperedDigestRow.expected_verdict });
+  if (!signedExpectations.outcome_matches) unexpected.push({ scope: "refid-chain-signed:outcome", verdict: signedExpectations.observed_outcome, expected: signedExpectations.outcome });
+  if (!signedExpectations.resolver_ok) unexpected.push({ scope: "refid-chain-signed:resolver", verdict: "not_resolved", codes: signedChainResolver.codes });
+  if (!signedExpectations.decision_id_matches) unexpected.push({ scope: "refid-chain-signed:decision_id", verdict: signedExpectations.decision_id, expected: signedChainVector.decision_id ?? null });
+  if (!signedExpectations.record_hashes_equal_unsigned_companion) unexpected.push({ scope: "refid-chain-signed:record_hashes", verdict: "differ_from_unsigned_companion" });
   const chainExpectations = {
     outcome: chainVector.expected?.outcome ?? null,
     observed_outcome: classification.outcome,
@@ -360,6 +644,29 @@ export function verifyDigestBasis({
       },
       internal_rows: internalRows,
       rows: chainRows,
+    },
+    signed_chain: {
+      vector_file: SIGNED_CHAIN_VECTOR_FILE,
+      record_file: SIGNED_CHAIN_FIXTURE_FILE,
+      bytes: signedChainBytes.length,
+      link_digest: citedSignedDigest,
+      unsigned_companion_digest: citedChainDigest,
+      expectations: signedExpectations,
+      classification: {
+        outcome: signedChainClassification.outcome,
+        verdict: signedChainClassification.verdict,
+        record_class: signedChainClassification.record_class,
+        resolver_applicable: signedChainClassification.resolver_applicable,
+        carried_digest: signedChainClassification.carried_digest,
+        carried_bytes: signedChainClassification.carried_bytes,
+      },
+      signature_rows: signatureRows,
+      tampered_signature: {
+        digest_row: tamperedDigestRow,
+        signature_status: tamperedPosture.status,
+        issues: tamperedPosture.issues,
+      },
+      rows: signedRows,
     },
     all_outcomes_as_expected: unexpected.length === 0,
     unexpected,

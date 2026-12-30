@@ -123,6 +123,26 @@ format-internal id, and the digest after compact re-serialization. Naming the
 basis avoids the confusion described in
 [`ACP-340-EVIDENCE-DIGEST-MAPPING.md`](./ACP-340-EVIDENCE-DIGEST-MAPPING.md).
 
+## Signature rows are not digest rows
+
+Paragraph 5 keeps key validity with the record format. A follow-up fixture makes
+that separation visible on the same two chain records:
+
+- the unsigned chain still reports signature status `NOT_CLAIMED`, never
+  `VALID`, while its `record_digest` and VAR/1 §8 resolution pass;
+- the signed companion reports `VALID` only under its pinned throwaway test
+  key, with record signatures over the raw 32-byte record hash and an export
+  proof over JCS(body without proof);
+- the same signed bytes checked against the unsigned companion's digest are
+  `digest_mismatch` with signature status `VALID`;
+- a tampered signature is both `digest_mismatch` and `INVALID`.
+
+See [`ACP-340-DIGEST-BASIS-ROWS.md`](./ACP-340-DIGEST-BASIS-ROWS.md) and
+`node examples/acp-evidence-link/run-digest-basis.mjs`. This does not change the
+normative wording above: a valid signature shows who signed those record bytes
+under the pinned key, not that a receiver held the same `record_digest`, and not
+that the key was valid at signing time.
+
 ## Files
 
 - Checker: `examples/acp-evidence-link/record-link.mjs`.
