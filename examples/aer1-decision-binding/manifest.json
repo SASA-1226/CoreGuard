@@ -1,0 +1,36 @@
+{
+  "suiteId": "CG-AER1-DECISION-BINDING",
+  "schema": "coreguard.aer1-decision-binding.manifest/1",
+  "canonicalization": {
+    "profile": "RFC 8785 (JCS) with unsafe-integer guard (subset used: strings, booleans, null, arrays, objects, safe integers)",
+    "decisionHash": "SHA-256 over the raw bytes of decision.json (which are its canonical bytes)",
+    "fileHash": "SHA-256 over raw bytes"
+  },
+  "trustAnchor": "External manifest SHA-256 pin supplied out-of-package (e.g. the commit reference or the reviewer message). A pin computed from this same directory is self-referential and is NOT independent verification.",
+  "files": {
+    "README.md": {
+      "sha256": "sha256:ed70f57a5a1a923baeb89de768223b96581ce743d951753295ea396a7414d273",
+      "bytes": 5857
+    },
+    "decision.json": {
+      "sha256": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
+      "bytes": 420
+    },
+    "emit.mjs": {
+      "sha256": "sha256:1c564dc8caa5157fa7dbde300e23d8d8dd00f822088352aa1f71be090240b5aa",
+      "bytes": 10451
+    },
+    "fixtures.mjs": {
+      "sha256": "sha256:08313e87fa089476b85a550390a1f66a5d384e43d68e3606d9e4c80ea6541ede",
+      "bytes": 5064
+    },
+    "prove.mjs": {
+      "sha256": "sha256:56b38bcf73a65d5537fdcac753e4f25768f4856c47a6986add6e4ae3a207561f",
+      "bytes": 4247
+    },
+    "verify_pair.py": {
+      "sha256": "sha256:106497d39a259d5f74871c508693208f8f12cfc3cb0be710438d8d12e0710bc9",
+      "bytes": 17346
+    }
+  }
+}
