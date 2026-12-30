@@ -10,6 +10,7 @@ Status: synthetic/local reference path. **NOT a production authorization service
 - `verify_pair.py` — Brennan Zambo's poc-v2 pair verifier (nine checks) plus the four Milestone 1 changes. Python standard library only.
 - `prove.mjs` — runs the emitter, checks it against the committed `decision.json` and manifest entry, builds a pair pack in a temp directory, runs `verify_pair.py`, and prints its output.
 - `fixtures.mjs` — shared synthetic fixture builder used by both `prove.mjs` and the integration test: labelled synthetic execution receipt (fresh Ed25519 key, five-member attribution commitment), zambo_execution wrapper, and pair record. Never a real execution or real receipt.
+- `cases.json` + `cases.mjs` — 34-case emitter conformance fixture and runner (26 valid emissions, 8 rejections).
 
 ## Decision record
 
@@ -63,8 +64,18 @@ Tests:
 
 ```text
 node examples/aer1-decision-binding/emit.mjs
+node examples/aer1-decision-binding/cases.mjs
 node --test test/integrations/aer1-decision-binding.test.mjs
 ```
+
+## 34-case emitter conformance fixture
+
+`cases.json` (`coreguard.aer1-decision-binding.cases/1`) pins 34 cases in the Model A acceptance style:
+
+- **26 valid cases (C01–C26):** the default request plus string escaping (quotes, backslash, newline, tab, CR, U+0001, non-ASCII), UTF-16 key order for ASCII and non-ASCII keys, nested objects/arrays/null/booleans, max/min safe integers, `-0` → `0`, multiple and empty arguments, `hold` verdict, leap-day / fractional / epoch timestamps, alternate UUID and Unicode subject, long policy. Each pins canonical byte length and `output_hash`.
+- **8 rejection cases (C27–C34):** unsafe integers (direct and nested), non-integer number, numeric-offset timestamp, impossible calendar date, unknown verdict, missing tool name. Each pins the `DecisionError` code.
+
+`cases.mjs` prints `AER1-DECISION-EMITTER: OK (34 cases: 26 emitted, 8 rejected)`.
 
 ## Boundary
 

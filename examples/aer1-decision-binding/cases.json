@@ -1,0 +1,526 @@
+{
+  "schema": "coreguard.aer1-decision-binding.cases/1",
+  "suiteId": "CG-AER1-DECISION-BINDING",
+  "note": "Emitter conformance cases. Valid cases pin canonical byte length and output_hash; rejection cases pin the DecisionError code. Synthetic/local reference path.",
+  "cases": [
+    {
+      "id": "C01",
+      "title": "default synthetic request reproduces the committed decision",
+      "request": {},
+      "expect": {
+        "ok": true,
+        "bytes": 420,
+        "output_hash": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec"
+      }
+    },
+    {
+      "id": "C02",
+      "title": "double quotes in policy",
+      "request": {
+        "policy": "allow read of \"BTC-USD\" quote only"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 379,
+        "output_hash": "sha256:45398d85730add53fff07b8cbccee4c6a76c242f11e65068c8d2dc96fe942dc9"
+      }
+    },
+    {
+      "id": "C03",
+      "title": "backslash in subject",
+      "request": {
+        "subject": "agent:domain\\caller-02"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 424,
+        "output_hash": "sha256:828c53c10cb77521d7b77b136287e60952d8ead2b62cbcc50c0095263dea6281"
+      }
+    },
+    {
+      "id": "C04",
+      "title": "newline in policy",
+      "request": {
+        "policy": "allow one read\nonly price lookup"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 376,
+        "output_hash": "sha256:9fa42d1b8a9dcfe16ed608bb070020fe06da2558e0cf46f41ff3801a38f4388a"
+      }
+    },
+    {
+      "id": "C05",
+      "title": "tab and carriage return in scope",
+      "request": {
+        "scope": "single call\tonly\r"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 412,
+        "output_hash": "sha256:5bc512456b45ea70c97d4e9ec366b370a55383edb62ead06d5974bf4da39d477"
+      }
+    },
+    {
+      "id": "C06",
+      "title": "control character U+0001 in policy",
+      "request": {
+        "policy": "allow\u0001read only"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 363,
+        "output_hash": "sha256:e9601dd8870225f264d846588dd6aaf865fbdeebc5eee42c0918fd747c068793"
+      }
+    },
+    {
+      "id": "C07",
+      "title": "non-ASCII policy (accent, euro, Arabic, emoji)",
+      "request": {
+        "policy": "قراءة سعر فقط — 1 € / café 😀"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 390,
+        "output_hash": "sha256:c44622da637ae0b4dd723be4055c73d69d348e615b33f4aa71fcf68b5ea84634"
+      }
+    },
+    {
+      "id": "C08",
+      "title": "non-ASCII argument value with escaped control",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "بيتكوين€😀",
+            "note": "line1\nline2"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 460,
+        "output_hash": "sha256:80d47e066cdff40ec2cb58c367a2136591f69a661e4a07859ce660033c7392fe"
+      }
+    },
+    {
+      "id": "C09",
+      "title": "argument keys sorted by UTF-16 code units",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "2": 6,
+            "10": 5,
+            "b": 1,
+            "a": 2,
+            "A": 3,
+            "Z": 4
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 442,
+        "output_hash": "sha256:a96dcd4f1528ca68ad14bbe0dd81cd3ef38e5a125322cbe3fa267154a7371e7a"
+      }
+    },
+    {
+      "id": "C10",
+      "title": "UTF-16 sort with non-ASCII keys",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "€": 1,
+            "😀": 2,
+            "Z": 3,
+            "a": 4,
+            "é": 5
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 441,
+        "output_hash": "sha256:c539587b095f275f14f5414ce0a0de32053e104b5fa495bcaa08c551239039cf"
+      }
+    },
+    {
+      "id": "C11",
+      "title": "nested object, array, null and booleans",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "opts": {
+              "limit": 5,
+              "flags": [
+                true,
+                false,
+                null
+              ],
+              "pair": {
+                "ask": 1,
+                "bid": 2
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 490,
+        "output_hash": "sha256:aeade910ac39129d444ab24e2bff84d0165e1ed73bdc46d8fa32526cb5a6d9ce"
+      }
+    },
+    {
+      "id": "C12",
+      "title": "max safe integer argument",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "max": 9007199254740991
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 443,
+        "output_hash": "sha256:f704559f07778ef3da566ca1f52330799df1d7d8f124a87bbc0c76835b96b657"
+      }
+    },
+    {
+      "id": "C13",
+      "title": "min safe integer argument",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "min": -9007199254740991
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 444,
+        "output_hash": "sha256:ec34aa811466f6487f34d319ff2abd624781fea6b096a0be99f1fa0a7c1a53ea"
+      }
+    },
+    {
+      "id": "C14",
+      "title": "negative zero normalizes to 0",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "offset": 0
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 431,
+        "output_hash": "sha256:a0a0e663a3d8f776558502d71d7ad477b8628a31970bfe1be8aea6d8064424ba"
+      }
+    },
+    {
+      "id": "C15",
+      "title": "multiple arguments",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "limit": 10,
+            "quote": "USD"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 445,
+        "output_hash": "sha256:7deced813697a79b4ea688d820130707697c6b8414fc0e5e22a1fc7a27be089f"
+      }
+    },
+    {
+      "id": "C16",
+      "title": "tool name with dot and underscore",
+      "request": {
+        "tool_call": {
+          "name": "market.live_price_v2",
+          "arguments": {
+            "symbol": "BTC"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 430,
+        "output_hash": "sha256:5235def1b90f6f5b3982f0760d2accf676edf45da3ea1aa1059ddf325c47eb33"
+      }
+    },
+    {
+      "id": "C17",
+      "title": "hold verdict record",
+      "request": {
+        "verdict": "hold"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 419,
+        "output_hash": "sha256:e468b65a0e8e0234976f769024167fd4203de2a11c942c09141f1fe6799b1731"
+      }
+    },
+    {
+      "id": "C18",
+      "title": "leap-day timestamp",
+      "request": {
+        "created_at": "2028-02-29T23:59:59Z"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 420,
+        "output_hash": "sha256:1fbc439eab24b757c8d606952027ec8e21c465f0cec8b8d7a0d499945abce811"
+      }
+    },
+    {
+      "id": "C19",
+      "title": "fractional-second timestamp",
+      "request": {
+        "created_at": "2026-12-29T00:00:00.123Z"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 424,
+        "output_hash": "sha256:48800e57637f6e8939d09baa33122727b9bcd7a585ec7b48018f1b40c0389334"
+      }
+    },
+    {
+      "id": "C20",
+      "title": "epoch timestamp",
+      "request": {
+        "created_at": "1970-01-01T00:00:00Z"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 420,
+        "output_hash": "sha256:c6d95a7c9e796e9d80fc44926dcb02ded02e596806992bc46b19b45737f902db"
+      }
+    },
+    {
+      "id": "C21",
+      "title": "long subject identifier",
+      "request": {
+        "subject": "agent:org-01:session:9f2c7a1e-4b6d-4e8f-9a0b-1c2d3e4f5a6b"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 458,
+        "output_hash": "sha256:e0b7d845d0d61a8c7e4ce3491ec634ba140757d5636f995294dcaad083e13fca"
+      }
+    },
+    {
+      "id": "C22",
+      "title": "second valid UUID",
+      "request": {
+        "id": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 420,
+        "output_hash": "sha256:f15a8e053ec73af020b6d839ce85f908fc365e8a0c56a8db4c47e5133b343211"
+      }
+    },
+    {
+      "id": "C23",
+      "title": "long policy string",
+      "request": {
+        "policy": "allow one read only price lookup for BTC; no payment, no write, no other tool; review only; review only; review only; review only; review only; review only; review only; review only; "
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 526,
+        "output_hash": "sha256:49a1320db0ee3fed3f698757effb59509016100ab8b13552bed5f76956673482"
+      }
+    },
+    {
+      "id": "C24",
+      "title": "empty object arguments",
+      "request": {
+        "tool_call": {
+          "name": "get_clock",
+          "arguments": {}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 405,
+        "output_hash": "sha256:0d246fec87997b727054657cb87b13e9f3744d9757ef01cd7e2bd70742bb2a04"
+      }
+    },
+    {
+      "id": "C25",
+      "title": "array argument with safe integers",
+      "request": {
+        "tool_call": {
+          "name": "batch_price",
+          "arguments": {
+            "symbols": [
+              "BTC",
+              "ETH"
+            ],
+            "depths": [
+              1,
+              5,
+              10
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 448,
+        "output_hash": "sha256:9380bc1f1de57a073d539d20164cc0f9a47b6e8c7e40d987387f4b5100d56742"
+      }
+    },
+    {
+      "id": "C26",
+      "title": "unicode subject identifier",
+      "request": {
+        "subject": "agent:وكيل-01"
+      },
+      "expect": {
+        "ok": true,
+        "bytes": 418,
+        "output_hash": "sha256:52c26559307ceb2bbe5d237073e67c68e650adf1c471ad00c32a516bf3266d6e"
+      }
+    },
+    {
+      "id": "C27",
+      "title": "unsafe integer above the safe range",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "limit": 9007199254740992
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "UNSAFE_INTEGER"
+      }
+    },
+    {
+      "id": "C28",
+      "title": "unsafe integer below the safe range",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "limit": -9007199254740992
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "UNSAFE_INTEGER"
+      }
+    },
+    {
+      "id": "C29",
+      "title": "non-integer number",
+      "request": {
+        "tool_call": {
+          "name": "live_price",
+          "arguments": {
+            "symbol": "BTC",
+            "limit": 1.5
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "NON_INTEGER_NUMBER"
+      }
+    },
+    {
+      "id": "C30",
+      "title": "timestamp with numeric offset instead of Z",
+      "request": {
+        "created_at": "2026-12-29T00:00:00+01:00"
+      },
+      "expect": {
+        "ok": false,
+        "error": "INVALID_CREATED_AT"
+      }
+    },
+    {
+      "id": "C31",
+      "title": "impossible calendar date",
+      "request": {
+        "created_at": "2026-02-30T00:00:00Z"
+      },
+      "expect": {
+        "ok": false,
+        "error": "INVALID_CREATED_AT"
+      }
+    },
+    {
+      "id": "C32",
+      "title": "unknown verdict",
+      "request": {
+        "verdict": "deny"
+      },
+      "expect": {
+        "ok": false,
+        "error": "INVALID_VERDICT"
+      }
+    },
+    {
+      "id": "C33",
+      "title": "missing tool name",
+      "request": {
+        "tool_call": {
+          "arguments": {
+            "symbol": "BTC"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "INVALID_TOOL_CALL"
+      }
+    },
+    {
+      "id": "C34",
+      "title": "unsafe integer nested in an array",
+      "request": {
+        "tool_call": {
+          "name": "batch_price",
+          "arguments": {
+            "symbols": [
+              "BTC"
+            ],
+            "depths": [
+              1,
+              9007199254740992
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "UNSAFE_INTEGER"
+      }
+    }
+  ]
+}

@@ -23,6 +23,7 @@ const DIR = path.join(ROOT, "examples", "aer1-decision-binding");
 const EMIT = path.join(DIR, "emit.mjs");
 const VERIFY_PAIR = path.join(DIR, "verify_pair.py");
 const PROVE = path.join(DIR, "prove.mjs");
+const CASES_RUNNER = path.join(DIR, "cases.mjs");
 const PYTHON = process.env.PYTHON || "python3";
 const DECISION_ID = "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40";
 
@@ -294,6 +295,48 @@ test("prove.mjs emits the decision, pins it, and verify_pair.py verifies the syn
   assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 12);
   assert.match(run.stdout, /OVERALL: PAIR VERIFIED \(decision and execution receipt check together as one chain\)/);
   assert.match(run.stdout, /PROVE: OK — emitter output is pinned and verify_pair\.py exited 0/);
+});
+
+test("34-case emitter conformance fixture passes and pins the committed default decision", () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(DIR, "cases.json"), "utf8"));
+  assert.equal(fixture.schema, "coreguard.aer1-decision-binding.cases/1");
+  assert.equal(fixture.cases.length, 34);
+  assert.equal(fixture.cases.filter((c) => c.expect.ok).length, 26);
+  assert.equal(fixture.cases.filter((c) => !c.expect.ok).length, 8);
+  const committed = committedDecision();
+  assert.deepEqual(fixture.cases[0].request, {});
+  assert.equal(fixture.cases[0].expect.bytes, committed.bytes.length);
+  assert.equal(fixture.cases[0].expect.output_hash, sha256(committed.bytes));
+
+  const run = spawnSync(process.execPath, [CASES_RUNNER], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + "\n" + run.stderr);
+  assert.equal((run.stdout.match(/^OK C\d\d /gm) || []).length, 34);
+  assert.match(run.stdout, /AER1-DECISION-EMITTER: OK \(34 cases: 26 emitted, 8 rejected\)/);
+});
+
+test("Model A v0.7 package: its own verifier passes 34 cases with the pin, and verify_pair.py fails closed because Model A is not a pair pack", () => {
+  const pin = "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff";
+  const modelADir = path.join(ROOT, "examples", "vaultfire-model-a");
+  assert.equal(sha256(fs.readFileSync(path.join(modelADir, "manifest.json"))), pin);
+
+  const modelA = spawnSync(process.execPath, [path.join(modelADir, "verify.mjs"), "--expected-manifest-sha256", pin], {
+    cwd: ROOT, encoding: "utf8",
+  });
+  assert.equal(modelA.status, 0, modelA.stdout + "\n" + modelA.stderr);
+  assert.match(modelA.stdout, /VAULTFIRE-MODEL-A: OK \(34 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.ok(modelA.stdout.includes(`Manifest SHA-256: ${pin}`));
+
+  // Model A ships bundle.json + verifiers, not decision.json/zambo_execution.json/pair.json.
+  const noPin = runVerify(modelADir, []);
+  assert.notEqual(noPin.status, 0);
+  assert.match(noPin.stdout, /FAIL manifest -> MANIFEST_PIN_REQUIRED/);
+
+  const withPin = runVerify(modelADir, ["--expected-manifest-sha256", pin]);
+  assert.notEqual(withPin.status, 0);
+  assert.ok(withPin.stdout.includes(`[PASS] manifest pin matches manifest.json bytes: ${pin}`));
+  assert.match(withPin.stdout, /FAIL manifest -> DECISION_NOT_IN_MANIFEST decision\.json has no manifest entry/);
+  assert.match(withPin.stdout, /OVERALL: PAIR FAILED/);
+  assert.equal(/OVERALL: PAIR VERIFIED/.test(withPin.stdout), false);
 });
 
 test("maker attribution is a separate result: bad or missing attribution does not change the pair verdict", () => {
