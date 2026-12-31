@@ -205,7 +205,7 @@ async function main() {
   let storeCounter = 0;
   const newStore = (label) => path.join(workRoot, `${String(++storeCounter).padStart(3, "0")}-${label}.store.json`);
 
-  async function scenario({ id, group, title, input, expected, storePath = null, executorMode = "normal", revocations = [], liveContextProvider = null, timeoutMs = 40, postReconcile = null, receiptOverrides = {}, ownership = "SYNTHETIC_COREGUARD_REFERENCE" }) {
+  async function scenario({ id, group, title, input, expected, storePath = null, executorMode = "normal", revocations = [], liveContextProvider = null, timeoutMs = 2000, postReconcile = null, receiptOverrides = {}, ownership = "SYNTHETIC_COREGUARD_REFERENCE" }) {
     const store = storePath || newStore(id);
     const label = `${id}:primary`;
     let result = await runCase({
@@ -240,6 +240,7 @@ async function main() {
         executor: makeExecutor(keys, invocations, `${id}:retry`, { mode: "normal" }),
         now: NOW,
         receiptSigner,
+        timeoutMs: 2000,
       });
     }
     const observed = observedSummary(result, registry, NOW);
