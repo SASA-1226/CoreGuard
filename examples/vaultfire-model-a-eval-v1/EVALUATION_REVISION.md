@@ -52,7 +52,7 @@ delivery authority. `REVIEW_ONLY` is presentation-for-review only.
 | `build-synthetic-fixture.mjs` | Builds the CoreGuard-side synthetic fixture for regression (derived from frozen baseline data; not Vaultfire's fictional invoice). |
 | `synthetic-fixture/` | CoreGuard regression fixture and its pins, clearly marked synthetic. |
 | `run.mjs` | Offline regression driver for the whole matrix. |
-| `pipeline.mjs` | Evaluation evidence pipeline: raw/base64 intake, hash-before-parse, schema validation, deterministic evaluator parity, evidence freeze manifest and verify/reproduce. |
+| `pipeline.mjs` | Evaluation evidence pipeline: raw/base64 intake, hash-before-parse, schema validation, signed-attestation evidence builder, deterministic evaluator parity, evidence freeze manifest and verify/reproduce. |
 | `schema-validate.mjs` | Offline JSON Schema (draft 2020-12 subset) validator used to check fixtures, the report example and every generated report against the contract schemas. It fails closed on unknown or malformed schema keywords (including `$ref`, `$defs`, `prefixItems` and typos) so an unsupported keyword can never be silently ignored. |
 
 `manifest.json` lists the revision code, contracts and fixtures. Generated
@@ -164,6 +164,36 @@ altering the frozen v0.7 baseline or the evaluator semantics:
   raw bytes **before** JSON parsing or schema validation. Exact bytes are
   stored unchanged; an existing frozen file with different bytes fails with
   `INTAKE_CONFLICT`.
+- **Evidence builder:** `pipeline.mjs evidence --receiver ... --receiver-sha256 ... --attestations ... --attestations-sha256 ... --expected-revision-manifest-sha256 ... --out-dir <new dir>`.
+  It verifies the revision manifest pin first, checks raw-byte receiver and
+  attestation pins before parsing, validates the receiver against the published
+  schema, and validates the `coreguard.vf-model-a.signed-attestations/1` input
+  (exactly one entry per mapped case except `A13`; Ed25519 over canonical JSON
+  of the nine-field issuer payload; ACTIVE trusted issuer; strict raw key and
+  signature encoding). It derives the 34 evidence cases from the receiver
+  fixture and deterministic case plan, requires each signed payload to match
+  the planned issuer payload, requires `A07`'s `handoff_id` to hit a receiver
+  `consumed_replay_digests` entry, builds `A13` with a null attestation and
+  derives `A13b`/`A13c`/`A13d` as untrusted-issuer, tampered-signature and
+  mismatched-payload variants, binds every case to the receiver digest and
+  receiver expected values, and validates the output against the published
+  evidence schema. Any `expected` / `expected_decision` / `expected_reason` key
+  fails with `EXPECTED_OUTCOME_IN_INPUT`; no expected-outcome table is read or
+  accepted (`--expected-outcomes` is an unknown flag). On success it writes
+  `evidence-package.json` and `evidence-package.sha256`; on failure it writes
+  nothing. The payload plan is: common issuer payload fields come from
+  `receiver.expected` with `issued_at = evaluationTime - 1` and
+  `handoff_id = vf-handoff-<request_id>-<case_id>`; `A03b` uses
+  `review_recipient_id + "-other"`; `A04` uses `revision - 1` (or `+ 1` when
+  zero); `A05` uses an all-zero digest (all-one if the receiver digest is
+  all-zero); `A05b` and `A14` use the JCS object digest of the mutated artifact
+  (amount + 1 and currency exponent + 1, or - 1 at `MAX_SAFE_INTEGER`); `A07`
+  uses the Vaultfire-supplied consumed handoff preimage; `A07b` uses
+  `<review_recipient_id>|<request_id>|<revision>|<A07 handoff_id>`; `A10` uses
+  an empty `handoff_id`; `A11` uses `preparer_id + "-other"`; `A12` uses
+  `issued_at = evaluationTime - maxEvidenceAgeSeconds - 1`. Vaultfire's real
+  signed fictional attestation bytes are not present in this repository; the
+  fail-closed tests use an ephemeral test-only key.
 - **Evaluate and freeze:** `pipeline.mjs evaluate --receiver ... --receiver-sha256 ... --evidence ... --evidence-sha256 ... --expected-revision-manifest-sha256 ... --out-dir <new dir>`.
   It verifies the revision manifest pin and listed-file integrity first. It
   then decodes the external inputs, checks their raw-byte SHA-256 pins, strict
@@ -192,12 +222,14 @@ altering the frozen v0.7 baseline or the evaluator semantics:
   closed even if they carry a matching pin. Original bytes are never
   rewritten, reformatted or normalized.
 
-Vaultfire's communicated frozen receiver fixture pin
-`sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6`
-is not accompanied by the fixture bytes in this repository. No intake,
-validation or evidence freeze against that pin is claimed here; run
-`pipeline.mjs intake` on the supplied bytes first, then prepare and freeze the
-CoreGuard evidence package bound to the resulting receiver digest.
+Vaultfire's received receiver fixture is committed byte-for-byte at
+`examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json`
+(1996 bytes, pin
+`sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6`).
+Vaultfire's signed fictional attestation bytes have not been supplied yet, so
+no built evidence package or evaluation against that receiver pin is claimed
+here. Use `pipeline.mjs evidence` with the receiver fixture and the supplied
+signed attestations, then evaluate and freeze the resulting package.
 
 The pipeline remains synthetic/offline and proposed; it does not prove that
 supplied inputs are truthful, does not read expected outcomes, and grants no

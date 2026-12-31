@@ -21,8 +21,9 @@ Start here:
 - `REGRESSION.md` — reproducible commands and required regressions.
 - `pipeline.mjs` — evaluation evidence pipeline: raw/base64 intake with
   SHA-256 checked before parsing, published-schema validation without
-  editing bytes, deterministic JS/Python/Go parity evaluation, evidence
-  freeze manifest, and freeze verify/reproduce.
+  editing bytes, signed-attestation evidence builder, deterministic
+  JS/Python/Go parity evaluation, evidence freeze manifest, and freeze
+  verify/reproduce.
 
 The evaluator CLI also takes `--expected-revision-manifest-sha256 <pin>`
 (required; verifies the pinned evaluation manifest) and optional
@@ -57,6 +58,26 @@ decodes strict base64, verifies the SHA-256 of the decoded bytes before JSON
 parsing, validates the published schema without modifying the bytes, and
 stores the exact original bytes. See `EVALUATION_REVISION.md` and
 `REGRESSION.md` for all modes and failure rules.
+
+`pipeline.mjs evidence --receiver <file> --receiver-sha256 <pin> --attestations <file> --attestations-sha256 <pin> --expected-revision-manifest-sha256 <pin> --out-dir <new dir>`
+builds the 34-case external evidence package from Vaultfire signed fictional
+attestations. The attestations input is strict JSON with schema
+`coreguard.vf-model-a.signed-attestations/1`, `receiver_fixture_sha256`, and an
+`attestations` array containing exactly one entry for each mapped case except
+`A13`. Each entry has `case_id`, `issuer_id`, `kid`, `alg` (`Ed25519`), the
+nine-field issuer `payload`, and a strict standard-base64 Ed25519 `signature`
+over the canonical JSON (RFC 8785) bytes of that payload. The tool verifies
+pins before parsing, validates schemas, verifies every signature against the
+receiver's ACTIVE `trustedIssuers`, checks that each payload matches the
+deterministic case plan, verifies that `A07`'s `handoff_id` hashes to a
+receiver `consumed_replay_digests` entry, rejects any `expected` /
+`expected_decision` / `expected_reason` key, and only then writes
+`evidence-package.json` plus `evidence-package.sha256`. `A13` is written with
+`issuer_attestation: null`; `A13b`, `A13c` and `A13d` are derived from valid
+signed payloads as untrusted-issuer, tampered-signature and mismatched-payload
+negative cases. Vaultfire's actual signed attestation bytes have not been
+supplied yet; tests use an ephemeral test-only key and never claim to be
+Vaultfire signatures.
 
 Run the offline regression:
 

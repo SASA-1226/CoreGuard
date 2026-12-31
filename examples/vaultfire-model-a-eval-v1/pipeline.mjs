@@ -3,6 +3,10 @@
 // Modes:
 //   intake   decode (raw or strict base64), SHA-256 verify BEFORE parsing, validate
 //            against the published schema, and store the exact original bytes.
+//   evidence verify receiver/attestation pins and schemas, validate Vaultfire's
+//            signed fictional attestations against the receiver trust registry,
+//            and build the 34-case external evidence package bound to the receiver
+//            digest without reading any expected decisions.
 //   evaluate verify pins, validate schemas, run JS + Python (+ Go when available),
 //            require byte-identical reports, and freeze the evidence package.
 //   verify   verify a frozen package against its out-of-band freeze pin, every file
@@ -11,7 +15,7 @@
 // This tool is offline and never reads baseline bundle.json, baseline
 // receiver-expectations.json, or Vaultfire's expected-outcome table. It grants no
 // payment, approval, escrow, settlement or delivery authority.
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -31,6 +35,33 @@ const FROZEN_BASELINE_PIN = "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd
 const EVAL_REVISION = "coreguard-vf-model-a-eval-v1";
 const FREEZE_SCHEMA = "coreguard.vf-model-a.evidence-freeze/1";
 const INTAKE_SCHEMA = "coreguard.vf-model-a.intake-record/1";
+const EVIDENCE_SCHEMA = "coreguard.vf-model-a.external-evidence/1";
+const ATTESTATION_SCHEMA = "coreguard.vf-model-a.signed-attestations/1";
+const EVIDENCE_NOTE = "CoreGuard evidence builder output from Vaultfire signed fictional attestations. No expected decisions were read.";
+const MAX_SAFE_INT = 9007199254740991;
+const B64_32_RE = /^[A-Za-z0-9+/]{43}=$/;
+const B64_64_RE = /^[A-Za-z0-9+/]{86}==$/;
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+const SMALL_ORDER_ED25519_PUBKEYS = new Set([
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "0100000000000000000000000000000000000000000000000000000000000000",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+  "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+  "0000000000000000000000000000000000000000000000000000000000000080",
+]);
+const ISSUER_PAYLOAD_FIELDS = [
+  "artifact_digest", "handoff_id", "handoff_mandate_id", "issued_at", "preparer_id",
+  "preparation_mandate_id", "request_id", "review_recipient_id", "revision",
+];
+const EVIDENCE_CASE_IDS = [
+  "A01", "A02", "A03a", "A03b", "A04", "A05", "A05b", "A06a", "A06b", "A06c", "A06d", "A06e",
+  "A06f", "A06g", "A06h", "A06i", "A06j", "A06k", "A07", "A07b", "A08", "A08b", "A09", "A09b",
+  "A09c", "A10", "A11", "A11b", "A13", "A13b", "A13c", "A13d", "A12", "A14",
+];
+const EXPECTED_KEYS = new Set(["expected", "expected_decision", "expected_reason", "expected_outcome", "expected_outcomes"]);
 const FROZEN_FILES = {
   "inputs/case-mapping-v1.json": "case_mapping",
   "inputs/evidence-package.json": "evidence_package",
@@ -62,6 +93,76 @@ function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray
 function requirePin(value, code) {
   if (typeof value !== "string" || !PIN_RE.test(value)) fail(code);
   return value;
+}
+function isNonEmptyStr(v) { return typeof v === "string" && v.length > 0; }
+function isSafeInt(v) { return Number.isInteger(v) && Number.isSafeInteger(v); }
+function canonicalString(s) {
+  let out = '"';
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code >= 0xD800 && code <= 0xDBFF) {
+      const next = s.charCodeAt(i + 1);
+      if (!(next >= 0xDC00 && next <= 0xDFFF)) fail("UNSUPPORTED_VALUE", "invalid unicode");
+      out += s[i] + s[++i];
+      continue;
+    }
+    if (code >= 0xDC00 && code <= 0xDFFF) fail("UNSUPPORTED_VALUE", "invalid unicode");
+    const ch = s[i];
+    if (ch === '"') out += '\\"';
+    else if (ch === "\\") out += "\\\\";
+    else if (ch === "\b") out += "\\b";
+    else if (ch === "\f") out += "\\f";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (code < 0x20) out += "\\u" + code.toString(16).padStart(4, "0");
+    else out += ch;
+  }
+  return out + '"';
+}
+function canonicalJson(value) {
+  if (value === null) return "null";
+  if (value === true) return "true";
+  if (value === false) return "false";
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) fail("UNSUPPORTED_VALUE", "non-finite number");
+    if (Object.is(value, -0)) return "0";
+    return String(value);
+  }
+  if (typeof value === "string") return canonicalString(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (typeof value === "object") {
+    const keys = Object.keys(value).sort();
+    return "{" + keys.map((k) => canonicalString(k) + ":" + canonicalJson(value[k])).join(",") + "}";
+  }
+  fail("UNSUPPORTED_VALUE", typeof value);
+}
+function digestObject(obj) { return sha256Hex(Buffer.from(canonicalJson(obj), "utf8")); }
+function decodeStrictBase64(value, len, pattern) {
+  if (typeof value !== "string" || !pattern.test(value)) return null;
+  let buf;
+  try { buf = Buffer.from(value, "base64"); } catch { return null; }
+  if (buf.length !== len || buf.toString("base64") !== value) return null;
+  return buf;
+}
+function publicKeyFromRaw(raw) {
+  try { return createPublicKey({ key: Buffer.concat([ED25519_SPKI_PREFIX, raw]), format: "der", type: "spki" }); }
+  catch { fail("ATTESTATION_KEY_INVALID"); }
+}
+function verifyEd25519(signatureBytes, message, key) {
+  try { return edVerify(null, message, key, signatureBytes); }
+  catch { return false; }
+}
+function assertNoExpectedKeys(value, at = "$", code = "EXPECTED_OUTCOME_IN_INPUT") {
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => assertNoExpectedKeys(v, `${at}[${i}]`, code));
+    return;
+  }
+  if (!isObj(value)) return;
+  for (const [k, v] of Object.entries(value)) {
+    if (EXPECTED_KEYS.has(k.toLowerCase())) fail(code, `${at}.${k}`);
+    assertNoExpectedKeys(v, `${at}.${k}`, code);
+  }
 }
 
 function parseArgs(argv) {
@@ -453,13 +554,339 @@ function modeVerify(args) {
   console.log(`FREEZE VERIFIED (${expectedKeys.length} files; sha256=${actualPin})`);
 }
 
+function issuerPayload(ev) {
+  return {
+    artifact_digest: ev.artifact_digest,
+    handoff_id: ev.handoff_id,
+    handoff_mandate_id: ev.handoff_mandate_id,
+    issued_at: ev.issued_at,
+    preparer_id: ev.preparer_id,
+    preparation_mandate_id: ev.preparation_mandate_id,
+    request_id: ev.request_id,
+    review_recipient_id: ev.review_recipient_id,
+    revision: ev.revision,
+  };
+}
+
+function validateAttestationPayload(payload) {
+  if (!isObj(payload)) fail("ATTESTATION_PAYLOAD_INVALID");
+  const keys = Object.keys(payload).sort();
+  if (JSON.stringify(keys) !== JSON.stringify([...ISSUER_PAYLOAD_FIELDS].sort())) fail("ATTESTATION_PAYLOAD_INVALID", "payload field set");
+  if (typeof payload.artifact_digest !== "string" || !PIN_RE.test(payload.artifact_digest)) fail("ATTESTATION_PAYLOAD_INVALID", "artifact_digest");
+  if (typeof payload.handoff_id !== "string") fail("ATTESTATION_PAYLOAD_INVALID", "handoff_id");
+  for (const k of ["handoff_mandate_id", "preparer_id", "preparation_mandate_id", "request_id", "review_recipient_id"]) {
+    if (!isNonEmptyStr(payload[k])) fail("ATTESTATION_PAYLOAD_INVALID", k);
+  }
+  if (!isSafeInt(payload.issued_at)) fail("ATTESTATION_PAYLOAD_INVALID", "issued_at");
+  if (!isSafeInt(payload.revision) || payload.revision < 0) fail("ATTESTATION_PAYLOAD_INVALID", "revision");
+}
+
+function validateAttestations(doc, receiver, receiverPin) {
+  assertNoExpectedKeys(doc, "attestations");
+  if (!isObj(doc) || doc.schema !== ATTESTATION_SCHEMA) fail("ATTESTATIONS_SCHEMA_INVALID", "schema");
+  if (doc.receiver_fixture_sha256 !== receiverPin) fail("ATTESTATIONS_RECEIVER_BINDING_MISMATCH");
+  for (const k of Object.keys(doc)) {
+    if (!["schema", "receiver_fixture_sha256", "attestations", "note"].includes(k)) fail("ATTESTATIONS_SCHEMA_INVALID", `unknown key ${k}`);
+  }
+  if (doc.note !== undefined && typeof doc.note !== "string") fail("ATTESTATIONS_SCHEMA_INVALID", "note");
+  if (!Array.isArray(doc.attestations)) fail("ATTESTATIONS_SCHEMA_INVALID", "attestations");
+  const expectedIds = new Set(EVIDENCE_CASE_IDS.filter((id) => id !== "A13"));
+  const trusted = Array.isArray(receiver.trustedIssuers) ? receiver.trustedIssuers : [];
+  const out = new Map();
+  for (const row of doc.attestations) {
+    if (!isObj(row)) fail("ATTESTATION_SCHEMA_INVALID", "entry");
+    const rowKeys = Object.keys(row).sort();
+    if (JSON.stringify(rowKeys) !== JSON.stringify(["alg", "case_id", "issuer_id", "kid", "payload", "signature"])) {
+      fail("ATTESTATION_SCHEMA_INVALID", "attestation field set");
+    }
+    if (!isNonEmptyStr(row.case_id)) fail("ATTESTATION_SCHEMA_INVALID", "case_id");
+    if (row.case_id === "A13") fail("ATTESTATION_UNEXPECTED_CASE", "A13 is built without issuer_attestation by design");
+    if (!EVIDENCE_CASE_IDS.includes(row.case_id)) fail("ATTESTATION_UNMAPPED_CASE", row.case_id);
+    if (out.has(row.case_id)) fail("ATTESTATION_DUPLICATE_CASE", row.case_id);
+    validateAttestationPayload(row.payload);
+    if (row.alg !== "Ed25519") fail("ATTESTATION_ALG_UNSUPPORTED", row.case_id);
+    if (!isNonEmptyStr(row.issuer_id) || !isNonEmptyStr(row.kid)) fail("ATTESTATION_SCHEMA_INVALID", row.case_id);
+    const issuer = trusted.find((i) => isObj(i) && i.issuer_id === row.issuer_id && i.kid === row.kid && i.alg === "Ed25519");
+    if (!issuer || issuer.status !== "ACTIVE") fail("ATTESTATION_ISSUER_UNTRUSTED", row.case_id);
+    const pubRaw = decodeStrictBase64(issuer.public_key_raw_base64, 32, B64_32_RE);
+    if (!pubRaw || SMALL_ORDER_ED25519_PUBKEYS.has(pubRaw.toString("hex"))) fail("ATTESTATION_KEY_INVALID", row.case_id);
+    const sigBytes = decodeStrictBase64(row.signature, 64, B64_64_RE);
+    if (!sigBytes) fail("ATTESTATION_SIGNATURE_INVALID", row.case_id);
+    const key = publicKeyFromRaw(pubRaw);
+    const message = Buffer.from(canonicalJson(row.payload), "utf8");
+    if (!verifyEd25519(sigBytes, message, key)) fail("ATTESTATION_SIGNATURE_INVALID", row.case_id);
+    out.set(row.case_id, {
+      case_id: row.case_id,
+      issuer_id: row.issuer_id,
+      kid: row.kid,
+      alg: "Ed25519",
+      payload: row.payload,
+      signature: row.signature,
+      payload_digest: digestObject(row.payload),
+      key,
+      message,
+    });
+  }
+  for (const id of expectedIds) {
+    if (!out.has(id)) fail("ATTESTATION_CASE_MISSING", id);
+  }
+  return out;
+}
+
+function differentInt(value, min = 0) {
+  if (value === MAX_SAFE_INT) return value - 1 >= min ? value - 1 : value;
+  return value + 1;
+}
+function differentString(value, suffix = "-other") {
+  const next = value + suffix;
+  return next === value ? value + "-other2" : next;
+}
+function untrustedIssuer(receiver) {
+  const trusted = new Set((receiver.trustedIssuers || []).map((i) => `${i.issuer_id}\u0000${i.kid}`));
+  let n = 0;
+  while (true) {
+    const id = n === 0 ? "issuer-untrusted" : `issuer-untrusted-${n}`;
+    const kid = n === 0 ? "kid-untrusted" : `kid-untrusted-${n}`;
+    if (!trusted.has(`${id}\u0000${kid}`)) return { issuer_id: id, kid };
+    n++;
+  }
+}
+function tamperedSignature(signature, key, message) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  for (let pos = 0; pos < 86; pos++) {
+    for (const ch of alphabet) {
+      if (ch === signature[pos]) continue;
+      const candidate = signature.slice(0, pos) + ch + signature.slice(pos + 1);
+      const bytes = decodeStrictBase64(candidate, 64, B64_64_RE);
+      if (bytes && !verifyEd25519(bytes, message, key)) return candidate;
+    }
+  }
+  fail("INTERNAL_ERROR", "could not tamper signature");
+}
+
+function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations, mapping }) {
+  const exp = receiver.expected;
+  if (attestations.size !== EVIDENCE_CASE_IDS.length - 1) fail("ATTESTATION_CASE_COUNT_INVALID", String(attestations.size));
+  const T = receiver.receiverClock.evaluationTime;
+  const maxAge = receiver.receiverClock.maxEvidenceAgeSeconds;
+  const validFrom = T - 60;
+  const validUntil = T + 60;
+  const baseIssuedAt = T - 1;
+  const observedAt = T - 1;
+  const baseArtifact = {
+    request_id: exp.request_id,
+    revision: exp.revision,
+    amount_minor: exp.amount_minor,
+    currency_code: exp.currency_code,
+    currency_exponent: exp.currency_exponent,
+    beneficiary_id: exp.beneficiary_id,
+  };
+  if (digestObject(baseArtifact) !== exp.artifact_digest) fail("RECEIVER_ARTIFACT_DIGEST_MISMATCH");
+  const replayDigest = (handoffId) => digestObject({
+    review_recipient_id: exp.review_recipient_id,
+    request_id: exp.request_id,
+    revision: exp.revision,
+    handoff_id: handoffId,
+  });
+  const consumed = new Set(Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : []);
+  const a07Handoff = attestations.get("A07").payload.handoff_id;
+  if (!isNonEmptyStr(a07Handoff) || !consumed.has(replayDigest(a07Handoff))) fail("A07_CONSUMED_HANDOFF_INVALID");
+  const a07bHandoff = `${exp.review_recipient_id}|${exp.request_id}|${exp.revision}|${a07Handoff}`;
+  if (consumed.has(replayDigest(a07bHandoff))) fail("A07B_REPLAY_COLLISION");
+  const unknownSource = ["unknown:source", "unknown:source:other"].find((s) => s !== receiver.acceptedAuthoritySources.preparation && s !== receiver.acceptedAuthoritySources.handoff);
+  if (!unknownSource) fail("RECEIVER_INVALID", "cannot build unknown authority source");
+  const badPrepScope = receiver.expectedAuthorities.preparation.scope === "PAYMENT_RELEASE" ? "PAYMENT_RELEASE_OTHER" : "PAYMENT_RELEASE";
+  const badHandoffScope = receiver.expectedAuthorities.handoff.scope === "PAYMENT_RELEASE" ? "PAYMENT_RELEASE_OTHER" : "PAYMENT_RELEASE";
+  const makeBaseEvidence = () => ({
+    schema_id: "CG-VF-MA-EVIDENCE",
+    schema_version: "0.1",
+    request_id: exp.request_id,
+    revision: exp.revision,
+    amount_minor: exp.amount_minor,
+    currency_code: exp.currency_code,
+    currency_exponent: exp.currency_exponent,
+    beneficiary_id: exp.beneficiary_id,
+    artifact: { ...baseArtifact },
+    artifact_digest: exp.artifact_digest,
+    digest_algorithm: "SHA-256",
+    preparer_id: exp.preparer_id,
+    preparation_mandate_id: exp.preparation_mandate_id,
+    handoff_mandate_id: exp.handoff_mandate_id,
+    handoff_id: "",
+    review_recipient_id: exp.review_recipient_id,
+    preparation_authority: {
+      mandate_id: receiver.expectedAuthorities.preparation.mandate_id,
+      preparer_id: receiver.expectedAuthorities.preparation.preparer_id,
+      status: "ACTIVE",
+      scope: receiver.expectedAuthorities.preparation.scope,
+      source: receiver.acceptedAuthoritySources.preparation,
+      provenance: "vaultfire:receiver-fixture:preparation",
+      status_sequence: receiver.expectedAuthorities.preparation.status_sequence,
+      not_before: validFrom,
+      expires_at: validUntil,
+      observed_at: observedAt,
+    },
+    handoff_authority: {
+      mandate_id: receiver.expectedAuthorities.handoff.mandate_id,
+      status: "ACTIVE",
+      scope: receiver.expectedAuthorities.handoff.scope,
+      source: receiver.acceptedAuthoritySources.handoff,
+      provenance: "vaultfire:receiver-fixture:handoff",
+      status_sequence: receiver.expectedAuthorities.handoff.status_sequence,
+      not_before: validFrom,
+      expires_at: validUntil,
+      observed_at: observedAt,
+    },
+    issued_at: baseIssuedAt,
+    not_before: validFrom,
+    expires_at: validUntil,
+    issuer_attestation: null,
+  });
+  const makeReceipt = (decision, action, caseId, extra = {}) => {
+    const body = { decision, action, case_id: caseId, request_id: exp.request_id, ...extra };
+    return { ...body, digest: digestObject(body) };
+  };
+  const untrusted = untrustedIssuer(receiver);
+  const evFor = (id) => {
+    const e = makeBaseEvidence();
+    e.handoff_id = `vf-handoff-${exp.request_id}-${id}`;
+    switch (id) {
+      case "A02": e.amount_minor = differentInt(exp.amount_minor); break;
+      case "A03a": e.beneficiary_id = differentString(exp.beneficiary_id); break;
+      case "A03b": e.review_recipient_id = differentString(exp.review_recipient_id); break;
+      case "A04": e.revision = exp.revision > 0 ? exp.revision - 1 : exp.revision + 1; break;
+      case "A05": e.artifact_digest = exp.artifact_digest === "sha256:" + "0".repeat(64) ? "sha256:" + "1".repeat(64) : "sha256:" + "0".repeat(64); break;
+      case "A05b": {
+        e.artifact.amount_minor = differentInt(exp.amount_minor);
+        e.artifact_digest = digestObject(e.artifact);
+        break;
+      }
+      case "A06a": e.preparation_authority = null; break;
+      case "A06b": e.preparation_authority.expires_at = T - 1; break;
+      case "A06c": e.preparation_authority.status = "REVOKED"; break;
+      case "A06d": e.preparation_authority.scope = badPrepScope; break;
+      case "A06e": e.handoff_authority = null; break;
+      case "A06f": e.handoff_authority.expires_at = T - 1; break;
+      case "A06g": e.handoff_authority.status = "REVOKED"; break;
+      case "A06h": e.handoff_authority.scope = badHandoffScope; break;
+      case "A06i": e.preparation_authority.source = receiver.acceptedAuthoritySources.handoff; break;
+      case "A06j": e.preparation_authority.status_sequence = receiver.expectedAuthorities.preparation.status_sequence > 0 ? receiver.expectedAuthorities.preparation.status_sequence - 1 : receiver.expectedAuthorities.preparation.status_sequence + 1; break;
+      case "A06k": e.handoff_authority.status_sequence = differentInt(receiver.expectedAuthorities.handoff.status_sequence); break;
+      case "A07": e.handoff_id = a07Handoff; break;
+      case "A07b": e.handoff_id = a07bHandoff; break;
+      case "A08": e.preparation_authority.source = unknownSource; break;
+      case "A08b": e.preparation_authority.observed_at = T - maxAge - 1; break;
+      case "A09": e.claimed_financial_authority = "PAYMENT_OR_ESCROW_RELEASE"; break;
+      case "A09b": e.receipt = makeReceipt("PAYMENT_AUTHORIZED", "PAYMENT", "A09b"); break;
+      case "A09c": e.receipt = makeReceipt("REVIEW_ONLY", "PRESENT_FOR_REVIEW", "A09c", { surprise_field: "x" }); break;
+      case "A10": e.handoff_id = ""; break;
+      case "A11": e.preparer_id = differentString(exp.preparer_id); break;
+      case "A11b": e.preparation_authority.preparer_id = differentString(receiver.expectedAuthorities.preparation.preparer_id); break;
+      case "A12": e.issued_at = T - maxAge - 1; break;
+      case "A14": {
+        e.currency_exponent = differentInt(exp.currency_exponent);
+        e.artifact.currency_exponent = e.currency_exponent;
+        e.artifact_digest = digestObject(e.artifact);
+        break;
+      }
+      default: break;
+    }
+    return e;
+  };
+  const cases = [];
+  for (const m of mapping.cases) {
+    const id = m.evidence_case_id;
+    const evidence = evFor(id);
+    if (id !== "A07" && evidence.handoff_id !== "" && consumed.has(replayDigest(evidence.handoff_id))) fail("CASE_HANDOFF_ALREADY_CONSUMED", id);
+    const required = issuerPayload(evidence);
+    const att = attestations.get(id);
+    if (id !== "A13") {
+      if (!att) fail("ATTESTATION_CASE_MISSING", id);
+      if (canonicalJson(required) !== canonicalJson(att.payload)) fail("ATTESTATION_PAYLOAD_MISMATCH", id);
+      const valid = { issuer_id: att.issuer_id, kid: att.kid, alg: att.alg, payload_digest: att.payload_digest, signature: att.signature };
+      if (id === "A13b") evidence.issuer_attestation = { ...valid, issuer_id: untrusted.issuer_id, kid: untrusted.kid };
+      else if (id === "A13c") evidence.issuer_attestation = { ...valid, signature: tamperedSignature(att.signature, att.key, att.message) };
+      else if (id === "A13d") {
+        const otherPayload = { ...required, handoff_id: required.handoff_id + "-different" };
+        const otherDigest = digestObject(otherPayload);
+        if (otherDigest === att.payload_digest) fail("INTERNAL_ERROR", "A13d digest did not differ");
+        evidence.issuer_attestation = { ...valid, payload_digest: otherDigest };
+      } else evidence.issuer_attestation = valid;
+    }
+    cases.push({
+      case_id: id,
+      evidence,
+      case_binding: {
+        receiver_fixture_sha256: receiverPin,
+        request_id: exp.request_id,
+        revision: exp.revision,
+        artifact_digest: exp.artifact_digest,
+      },
+    });
+  }
+  const pkg = {
+    schema: EVIDENCE_SCHEMA,
+    baseline_manifest_pin: baselinePin,
+    receiver_fixture_sha256: receiverPin,
+    note: EVIDENCE_NOTE,
+    cases,
+  };
+  assertNoExpectedKeys(pkg, "evidence-package");
+  checkSchema(EXTERNAL_SCHEMA.artifacts.evidence_package.json_schema, pkg, "EVIDENCE_SCHEMA_INVALID");
+  if (pkg.cases.length !== 34 || pkg.cases.some((c) => c.case_binding.receiver_fixture_sha256 !== receiverPin)) fail("EVIDENCE_BINDING_MISMATCH");
+  return pkg;
+}
+
+function modeEvidence(args) {
+  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "attestations", "attestations-sha256", "attestations-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "revision-manifest", "out-dir"]);
+  const receiverPathArg = requireArg(args, "receiver");
+  const receiverPin = requirePin(requireArg(args, "receiver-sha256"), "RECEIVER_PIN_REQUIRED");
+  const attestationsPathArg = requireArg(args, "attestations");
+  const attestationsPin = requirePin(requireArg(args, "attestations-sha256"), "ATTESTATIONS_PIN_REQUIRED");
+  const revisionPin = requirePin(requireArg(args, "expected-revision-manifest-sha256"), "REVISION_MANIFEST_PIN_REQUIRED");
+  const baselinePin = requirePin(args["expected-baseline-manifest-sha256"] || FROZEN_BASELINE_PIN, "BASELINE_PIN_REQUIRED");
+  const outDir = path.resolve(requireArg(args, "out-dir"));
+  if (fs.existsSync(outDir) && fs.readdirSync(outDir).length > 0) fail("OUT_DIR_NOT_EMPTY", outDir);
+  const revisionManifestPath = path.resolve(args["revision-manifest"] || path.join(HERE, "manifest.json"));
+  const rev = loadRevisionManifest(revisionPin, revisionManifestPath);
+  const receiverBytes = decodeTransport(receiverPathArg, args["receiver-encoding"] || "raw");
+  if (sha256Hex(receiverBytes) !== receiverPin) fail("RECEIVER_PIN_MISMATCH");
+  const attestationBytes = decodeTransport(attestationsPathArg, args["attestations-encoding"] || "raw");
+  if (sha256Hex(attestationBytes) !== attestationsPin) fail("ATTESTATIONS_PIN_MISMATCH");
+  const mappingPath = path.resolve(args["case-mapping"] || path.join(HERE, "case-mapping-v1.json"));
+  let mappingBytes;
+  try { mappingBytes = fs.readFileSync(mappingPath); } catch { fail("MAPPING_UNREADABLE"); }
+  const mappingPin = requirePin(args["case-mapping-sha256"] || (rev.manifest.files && rev.manifest.files["case-mapping-v1.json"]), "MAPPING_PIN_REQUIRED");
+  if (sha256Hex(mappingBytes) !== mappingPin) fail("MAPPING_PIN_MISMATCH");
+  const receiver = parseStrict(receiverBytes, "RECEIVER_INVALID");
+  checkSchema(EXTERNAL_SCHEMA.artifacts.receiver_expectations.json_schema, receiver, "RECEIVER_SCHEMA_INVALID");
+  if (receiver.requireIssuerSignature !== true) fail("RECEIVER_SIGNATURE_NOT_REQUIRED");
+  const attestationsDoc = parseStrict(attestationBytes, "ATTESTATIONS_INVALID");
+  const attestations = validateAttestations(attestationsDoc, receiver, receiverPin);
+  const mapping = parseStrict(mappingBytes, "MAPPING_INVALID");
+  checkSchema(EXTERNAL_SCHEMA.artifacts.case_mapping.json_schema, mapping, "MAPPING_SCHEMA_INVALID");
+  const mappedIds = mapping.cases.map((c) => c.evidence_case_id);
+  if (new Set(mappedIds).size !== 34 || mappedIds.length !== 34 || mappedIds.some((id) => !EVIDENCE_CASE_IDS.includes(id)) || EVIDENCE_CASE_IDS.some((id) => !mappedIds.includes(id))) {
+    fail("MAPPING_INVALID", "case mapping must cover the 34 evidence case ids exactly once");
+  }
+  const pkg = buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations, mapping });
+  const bytes = Buffer.from(JSON.stringify(pkg, null, 2) + "\n", "utf8");
+  const pin = sha256Hex(bytes);
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "evidence-package.json"), bytes);
+  fs.writeFileSync(path.join(outDir, "evidence-package.sha256"), `${pin}  evidence-package.json\n`);
+  console.log(`EVIDENCE PACKAGE: OK (34 cases; receiver_sha256=${receiverPin}; attestations_sha256=${attestationsPin})`);
+  console.log(`EVIDENCE: ${pin}`);
+}
+
 const mode = process.argv[2];
 try {
   const args = parseArgs(process.argv.slice(3));
   if (mode === "intake") modeIntake(args);
+  else if (mode === "evidence") modeEvidence(args);
   else if (mode === "evaluate") modeEvaluate(args);
   else if (mode === "verify") modeVerify(args);
-  else fail("USAGE_INVALID", "usage: pipeline.mjs <intake|evaluate|verify> ...");
+  else fail("USAGE_INVALID", "usage: pipeline.mjs <intake|evidence|evaluate|verify> ...");
 } catch (e) {
   if (e instanceof PipelineError) {
     console.error(`PIPELINE: FAIL (${e.code})${e.detail ? ` — ${e.detail}` : ""}`);

@@ -14,11 +14,16 @@ This page points to the deliverables; it does not restate them.
 - `EVALUATION_REVISION.md` — baseline pin, separate revision pin and
   boundaries.
 - `REGRESSION.md` — reproducible commands and required regressions.
-- `pipeline.mjs` — intake, schema validation, deterministic evaluation,
-  evidence freeze manifest and freeze verify/reproduce commands. It checks
-  raw-byte SHA-256 pins before parsing (including strict base64 transport),
-  validates against the published input schema, freezes exact bytes and the
-  report, and preserves `NOT_EVALUATED` accounting.
+- `pipeline.mjs` — intake, schema validation, signed-attestation evidence
+  builder, deterministic evaluation, evidence freeze manifest and freeze
+  verify/reproduce commands. It checks raw-byte SHA-256 pins before parsing
+  (including strict base64 transport), validates against the published input
+  schema, freezes exact bytes and the report, and preserves `NOT_EVALUATED`
+  accounting. The `evidence` mode accepts Vaultfire signed fictional
+  attestations, verifies them against the receiver trust registry, and builds
+  the 34-case evidence package bound to the receiver digest without reading
+  any expected decisions. Vaultfire's real signed attestation bytes have not
+  yet been supplied; fail-closed tests use an ephemeral test-only key.
 
 The frozen baseline `examples/vaultfire-model-a/` (manifest pin
 `sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff`)

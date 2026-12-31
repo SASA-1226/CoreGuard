@@ -140,6 +140,9 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
 | Pipeline schema rejection | Schema-invalid receiver with matching raw-byte pin rejected before evaluation and before creating output | exit 2, `RECEIVER_SCHEMA_INVALID` |
 | Pipeline NOT_EVALUATED freeze | Missing evidence case frozen as `NOT_EVALUATED`, `decision: null`; counts recorded | 1 `NOT_EVALUATED`, verify passes |
 | Pipeline freeze tamper | Wrong freeze pin, altered report, extra file or wrong sidecar fails closed | exit 2, matching `FREEZE_*` code |
+| Pipeline evidence builder controls | Ephemeral test key signs the planned payloads; builder emits 34 receiver-bound cases, evaluates 2 `REVIEW_ONLY` + 32 `HOLD` + 0 `NOT_EVALUATED`, and writes a matching SHA-256 sidecar | exit 0, `EVIDENCE PACKAGE: OK` + `EVIDENCE: sha256:...` |
+| Pipeline evidence builder fail-closed input | Missing/duplicate/unmapped/unexpected attestation, default-case `A13`, malformed signature/key/alg, unknown issuer, schema mismatch, or any expected-decision key | exit 2, matching `ATTESTATION_*` or `EXPECTED_OUTCOME_IN_INPUT`; no output |
+| Pipeline evidence builder fail-closed binding | Wrong receiver/attestation pin, attestation receiver-binding mismatch, planned-payload mismatch, `A07` consumed-handoff mismatch, non-empty output directory, or `--expected-outcomes` flag | exit 2, matching `*_PIN_MISMATCH`, `ATTESTATIONS_RECEIVER_BINDING_MISMATCH`, `ATTESTATION_PAYLOAD_MISMATCH`, `A07_CONSUMED_HANDOFF_INVALID`, `OUT_DIR_NOT_EMPTY` or `ARGS_INVALID`; no output |
 
 ## What is not covered here
 
