@@ -6,6 +6,11 @@ test = "test"
 evm_version = "shanghai"
 optimizer = true
 optimizer_runs = 200
+via_ir = true
+fs_permissions = [{ access = "read", path = "./fixtures" }]
+# CoreGuardRangeVerifier is intentionally expensive (on-chain modexp); allow the
+# parity tests to run to completion. See docs/KNOWN-GAPS.md (gas threshold REJECT).
+gas_limit = 1000000000000
 solc_version = "0.8.24"
 
 # Determinism over luck: fixed seeds mean a green fuzz/invariant run is

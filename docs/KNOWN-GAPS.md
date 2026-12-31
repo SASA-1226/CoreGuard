@@ -6,8 +6,8 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## What the tree measured
 
-- Boundary audit: **3095 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **3410 tests**.
+- Boundary audit: **3101 files, 0 violations** (pinned in the state snapshot).
+- Suite size the documents pin: **3413 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
@@ -21,7 +21,7 @@ This page is generated, not maintained. It answers one question before anyone el
 | `GAP-VERIFIER` | PARTIAL | A verifier | Distinguishing a valid proof from an absent one | packages/zk-privacy/index.mjs | `packages/zk-privacy/psl-policy-circuit.mjs` | #184 |
 | `GAP-SETUP` | PARTIAL | A verification key and any ceremony artifact | Any claim above RESEARCH for a trusted-setup system | spec/zk-proof-system-adapters.md | `packages/zk-privacy/psl-policy-circuit.mjs` | #189 |
 | `GAP-BENCHMARK` | PARTIAL | Any measured proof size, prover time, verifier time or memory figure | Choosing between systems on evidence rather than folklore | research/zk/circuit-benchmark-plan.md | `research/zk/psl-policy-measurements.json` | #185 |
-| `GAP-ONCHAIN` | OPEN | An on-chain verification adapter for Soroban, EVM or Core DAO | On-chain settlement gated by a proof | spec/zk-proof-system-adapters.md | — | #185 |
+| `GAP-ONCHAIN` | PARTIAL | A deployed on-chain verification adapter for Soroban, EVM or Core DAO | On-chain settlement gated by a proof | spec/zk-proof-system-adapters.md | `contracts/CoreGuardRangeVerifier.sol` | #185 |
 | `GAP-DISCLOSURE` | CLOSED | The disclosure policy engine | Resolving role × field × mode into a disclosure set at runtime | spec/zk-privacy-modes.md | `packages/zk-privacy/disclosure-policy.mjs` | #191 |
 | `GAP-SECOND-IMPL` | CLOSED | A second, independent implementation of the binding layer | Treating a verdict as a cross-implementation fact | conformance/vectors.v0.1.json | `conformance/independent/python/cgzk_binding.py` | #184 |
 | `GAP-TIMING` | PARTIAL | Any timing measurement, and any timing harness run | Any statement about side-channel resistance | research/zk/privacy-leakage-analysis.md | `research/zk/psl-policy-measurements.json` | #192 |
@@ -36,7 +36,7 @@ This page is generated, not maintained. It answers one question before anyone el
 - **GAP-VERIFIER** (PARTIAL) — PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including committed limit and receipt binding); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.
 - **GAP-SETUP** (PARTIAL) — PARTIAL: the built PSL backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.
 - **GAP-BENCHMARK** (PARTIAL) — PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.
-- **GAP-ONCHAIN** (OPEN) — No verifier contract is deployed; no chain has been touched.
+- **GAP-ONCHAIN** (PARTIAL) — PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.24B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.
 - **GAP-DISCLOSURE** (CLOSED) — CLOSED: resolveDisclosure() implements default-deny resolution, exact predicates, mode caps, jurisdiction tightening and recorded denials; contract tests in test/zk/disclosure-policy.test.mjs.
 - **GAP-SECOND-IMPL** (CLOSED) — CLOSED: a clean-room Python 3 implementation (stdlib only) reproduces all 11 verify vectors and their digests; runner scripts/zk-independent-check.mjs, contract test test/zk/second-impl.test.mjs.
 - **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.
@@ -46,8 +46,8 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## Status counts
 
-- OPEN: **3**
-- PARTIAL: **6**
+- OPEN: **2**
+- PARTIAL: **7**
 - CLOSED: **3**
 
 ## How this page stays true
