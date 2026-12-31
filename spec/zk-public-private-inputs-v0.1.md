@@ -19,8 +19,8 @@ Every family, every mode:
 | `domainDigest` | the binding target | sha-256 |
 | `custody` | `chainId`, `networkDomain`, `protocolVersion` | literal / hash |
 | `authorizationCommitment` | what authorized the operation | sha-256 |
-| `receiptCommitment` | which receipt the claim is about | sha-256 |
-| `policyHash` | which policy version | sha-256 |
+| `receiptCommitment` | which receipt the claim is about | sha-256, or PSL `pslcommit:` document commitment for the scoped PSL backend |
+| `policyHash` | which policy version | sha-256, or PSL `pslcommit:` document commitment for the scoped PSL backend |
 | `circuitVersion` | which circuit/key generation | literal |
 | `claimPredicate` | the exact statement proven, in canonical form | enum + literals |
 
@@ -43,7 +43,7 @@ Every family, every mode:
 
 | | Fields |
 |---|---|
-| **Public** | `limitCommitment`, `spendCommitment`, `policyHash`, `periodId` (hashed or literal window), `receiptCommitment`, `claimPredicate: "spend-within-policy-limit"`; the scoped circuit binds `policyHash` to the policy document that names `limitCommitment` and `receiptCommitment` to the receipt document that names `spendCommitment`, and constrains `domainDigest` inside the statement |
+| **Public** | `limitCommitment`, `spendCommitment`, `policyHash`, `periodId` (hashed or literal window), `receiptCommitment`, `claimPredicate: "spend-within-policy-limit"`; the scoped circuit proves `policyHash` as an algebraic MODP-14 document commitment opening `limitCommitment * g^policyMeta * h^rPolicy` and `receiptCommitment` as an algebraic commitment opening `spendCommitment * policyHash * g^receiptMeta * h^rReceipt`, with Schnorr opening proofs inside the proof; no verifier-side SHA-256 hash of either document is computed; `domainDigest` is constrained inside the statement |
 | **Witness** | `spendAmount`, `limitValue`, policy parameters (currency, window, aggregation rule), openings |
 | **Must not appear publicly** | the amount, the limit value, budget composition, the number of operations in the window |
 | **What it does not prove** | that the limit itself is economically sane, or that the policy is the one a human intended — those are authorization-layer questions |

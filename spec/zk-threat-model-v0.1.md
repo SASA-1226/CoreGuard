@@ -2,7 +2,7 @@
 
 **Status**: RESEARCH · **Protocol**: CG-ZK/1 · **Version**: 0.1 · **Date**: 2026-12-01
 **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md) · **Terminology**: [`spec/zk-terminology.md`](zk-terminology.md)
-**Boundary**: this document describes threats and required controls. It does **not** assert that any control is implemented today. The only implemented part of CG-ZK/1 is the envelope/binding layer (`packages/zk-privacy`); there is no circuit, no prover and no verifier.
+**Boundary**: this document describes threats and required controls. It does **not** assert that any control is implemented today. The scoped PSL circuit, prover and verifier (`SIGMA_PSL_MODP14`, self-reviewed) exist for `PRIVATE_SPENDING_LIMITS` only; the other two families and the other three proof systems remain unbuilt. No independent review or side-channel resistance proof exists.
 
 ---
 
@@ -55,7 +55,7 @@ Each threat carries the control that must exist **before** the corresponding cla
 ### TM-01 Unbound proof (the dominant real-world failure)
 **Threat**: a mathematically valid proof, generated for *some* statement, is presented as proof about *this* receipt.
 **Control**: the envelope binds `receipt_commitment`, `authorization_commitment`, `policy_hash`, `network_domain`, `protocol_version`, `circuit_version` and the verification-key id; verification pins every one of them; a mismatch is `INVALID`, never "probably fine".
-**Status**: **implemented** at the envelope level (`verifyEnvelope`, `DOMAIN_MISMATCH` / `COMMITMENT_MISMATCH` / `POLICY_MISMATCH` / `CIRCUIT_VERSION_MISMATCH`). Proof-level binding (inside the circuit) is **NOT IMPLEMENTED**.
+**Status**: **implemented** at the envelope level (`verifyEnvelope`, `DOMAIN_MISMATCH` / `COMMITMENT_MISMATCH` / `POLICY_MISMATCH` / `CIRCUIT_VERSION_MISMATCH`). Proof-level binding for the scoped PSL family is **implemented** via in-circuit algebraic policy/receipt document commitments and Schnorr opening proofs (`pslcommit:`); proof-level binding for the other families remains **NOT IMPLEMENTED**.
 
 ### TM-02 Cross-chain and cross-context replay
 **Threat**: a proof produced for Stellar/Soroban is accepted on Ethereum/EVM or Core DAO, or for another operation in the same chain.

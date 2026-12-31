@@ -4,13 +4,15 @@
 
 **Pinned code commit under review:** `0457d6fd9f5d42c129d1e0b9834e545b2c80369c`
 
+**Delta note:** this package and its file hashes describe that earlier pinned snapshot. Circuit `0.3.0` replaced the verifier-side document SHA-256 binding with in-circuit algebraic document commitments (DEC-ZK-034); those changes require a delta review before any review-status claim changes.
+
 **Repository:** `https://github.com/coreguard-global/CoreGuard`
 
 **Prepared:** 2026-12-31
 
 ## 0. Scope correction: the backend name
 
-The request named `SIGMA_RANGE_MODP14`. That backend was removed. The current backend is **`SIGMA_PSL_MODP14`** — the PRIVATE_SPENDING_LIMITS (PSL) policy circuit in `packages/zk-privacy/psl-policy-circuit.mjs`, circuit version `cgzk1/psl-policy/modp14/0.2.0`, adapter version `cgzk1-sigma-psl/0.1`.
+The request named `SIGMA_RANGE_MODP14`. That backend was removed. The current backend is **`SIGMA_PSL_MODP14`** — the PRIVATE_SPENDING_LIMITS (PSL) policy circuit in `packages/zk-privacy/psl-policy-circuit.mjs`, circuit version `cgzk1/psl-policy/modp14/0.3.0`, adapter version `cgzk1-sigma-psl/0.2`.
 
 The old `SIGMA_RANGE_MODP14` code and its measurements were deleted in the change that introduced `SIGMA_PSL_MODP14`. The old proof checked only a ratio between caller-supplied commitments and did not bind a policy limit or receipt. This request covers the current `SIGMA_PSL_MODP14` circuit and the disclosure policy engine (`packages/zk-privacy/disclosure-policy.mjs`). Older commits remain in git history; they are not the target.
 
@@ -42,7 +44,7 @@ Pin rule: findings and the final report must name the reviewed commit. If code c
 
 ### In scope
 
-1. **PSL policy circuit** (`SIGMA_PSL_MODP14`): RFC 3526 MODP-14 group use, generator derivation, Pedersen commitments, three 64-bit range/order proofs, Fiat-Shamir transcript, statement digest, policy/receipt document validation and tagged digests, domain recomputation, verification-key pinning, prover refusals, verifier refusal codes and fail-closed behavior.
+1. **PSL policy circuit** (`SIGMA_PSL_MODP14`): RFC 3526 MODP-14 group use, generator derivation, Pedersen commitments, three 64-bit range/order proofs, Fiat-Shamir transcript, statement digest, policy/receipt document validation and in-circuit algebraic document commitments with Schnorr opening proofs, domain recomputation, verification-key pinning, prover refusals, verifier refusal codes and fail-closed behavior.
 2. **Disclosure policy engine**: policy validation, default deny, role handling, mode caps, jurisdiction tightening, rule scope enforcement, denial records, deterministic resolution and digest construction.
 3. **Tests**: whether the tests actually check the claimed properties, whether negative controls can fail, and which attack cases are missing.
 4. **Claims and documentation consistency**: whether `spec/`, `research/zk/psl-policy-measurements.json`, `docs/KNOWN-GAPS.md` and public copy claim more than the code and tests support.
@@ -57,10 +59,10 @@ Pin rule: findings and the final report must name the reviewed commit. If code c
 
 ## 4. Security model and assumptions
 
-- The statement proved is: under a policy document whose tagged digest is `policyHash` and that names `limitCommitment`, and a receipt document whose tagged digest is `receiptCommitment` and that names `spendCommitment`, committed spend is `<=` committed limit, with both values and their difference below `2^64`.
+- The statement proved is: under a policy document whose algebraic commitment is `policyHash` and that names `limitCommitment`, and a receipt document whose algebraic commitment is `receiptCommitment` and that names `spendCommitment`, committed spend is `<=` committed limit, with both values and their difference below `2^64`.
 - Group: RFC 3526 2048-bit MODP group 14, safe prime `p`, prime-order subgroup of order `q = (p-1)/2`. `g = 4`; `h` is derived from SHA-512 by squaring modulo `p` (transparent setup, no ceremony secret).
 - Proof: Cramer-Damgård-Schoenmakers Fiat-Shamir OR proofs for every bit of the three ranges, one master challenge over the statement and all 192 first-round messages.
-- Document binding is tagged SHA-256 at the verifier boundary: the verifier hashes the supplied policy and receipt documents and compares with the envelope domain. This is **not** a SHA-in-circuit SNARK.
+- Document binding is an in-circuit algebraic commitment scheme in MODP-14: `policyHash = limitCommitment * g^policyMeta * h^rPolicy` and `receiptCommitment = spendCommitment * policyHash * g^receiptMeta * h^rReceipt`; the proof carries Schnorr opening proofs and the verifier checks those proof equations, deriving public metadata scalars from the documents. No verifier-side SHA-256 hash of a policy or receipt document is computed. This is **not** a general SHA-in-circuit SNARK, and policy/receipt documents are public metadata, so hiding is not claimed.
 - Trusted computing base: the OS, Node.js, and `node:crypto` SHA-256/SHA-512. Callers must supply fresh random blindings in production; deterministic blindings exist only in tests.
 - An accepted proof is not a legal, tax or safety opinion. `VERIFIED != SAFE`.
 
@@ -72,7 +74,7 @@ These results were produced locally on the pinned code. The reviewer must reprod
 |---|---|
 | `node --test --test-concurrency=1 test/zk/psl-policy-circuit.test.mjs` | 13 passed, 0 failed |
 | `node --test --test-concurrency=1 test/zk/disclosure-policy.test.mjs` | 11 passed, 0 failed |
-| Benchmark artifact (`research/zk/psl-policy-measurements.json`, 30 runs) | Verdict `REJECT`: proofBytes 600636 > 4096; verifierMs p50 6792.5 > 100; proverMs p50 6710.6 <= 10000 |
+| Benchmark artifact (`research/zk/psl-policy-measurements.json`, 30 runs) | Verdict `REJECT`: proofBytes 602840 > 4096; verifierMs p50 5254.1 > 100; proverMs p50 5138.7 <= 10000 |
 | Protocol claim | `RESEARCH`; `zkClaim: NONE`; independent review absent |
 
 Local environment: Linux x64, Node.js v24.22.1, 4.0 GiB RAM. CI status is not asserted here and does not replace reviewer reproduction.

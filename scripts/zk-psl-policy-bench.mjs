@@ -172,7 +172,7 @@ export function measure({ runs = PREREGISTERED_THRESHOLDS.minMeasuredRuns, now =
   return {
     schema: "CG-ZK-1-MEASUREMENTS/SIGMA-PSL/0.1",
     system: SIGMA_PSL_SYSTEM_ID,
-    statement: "PRIVATE_SPENDING_LIMITS / spend-within-policy-limit (committed policy limit, receipt binding, 64-bit range and order over Pedersen commitments)",
+    statement: "PRIVATE_SPENDING_LIMITS / spend-within-policy-limit (committed policy limit, in-circuit policy/receipt document commitments, 64-bit range and order over Pedersen commitments)",
     status: "MEASURED",
     protocolStatus: "RESEARCH",
     zkClaim: "NONE",
@@ -184,7 +184,7 @@ export function measure({ runs = PREREGISTERED_THRESHOLDS.minMeasuredRuns, now =
       "No on-chain gas or instruction measurement (no verifier contract exists).",
       "No timing side-channel resistance claim: an exploratory timing characterization is published separately in research/zk/psl-timing-sidechannel.json; the verifier is not claimed constant-time.",
       "No independent cryptographic review: the protocol stays RESEARCH and no claim above RESEARCH is allowed.",
-      "Document binding uses tagged SHA-256 digests at the verifier boundary; the arithmetic relation is proven. This is not a SHA-in-circuit SNARK.",
+      "Document binding is an in-circuit algebraic commitment scheme in MODP-14: policyHash and receiptCommitment are group commitments opened by Schnorr proofs inside the proof; no verifier-side SHA-256 hash of either document is computed. This is not a general SHA-in-circuit SNARK.",
     ],
     note: judged.verdict === "REJECT"
       ? "The measured proof size and/or verifier time exceeds the pre-registered thresholds. The row is published as REJECT; the thresholds are not changed after the fact."

@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { SIGMA_PSL_CIRCUIT_VERSION } from "../../packages/zk-privacy/psl-policy-circuit.mjs";
 
 const REPO = process.cwd();
 const ARTIFACT = join(REPO, "research", "zk", "psl-timing-sidechannel.json");
@@ -39,6 +40,8 @@ test("the artifact carries raw samples, an interleaved schedule and complete env
   const artifact = JSON.parse(readFileSync(ARTIFACT, "utf8"));
   assert.equal(artifact.schema, "CG-ZK-1-TIMING-SIDECHANNEL/SIGMA-PSL/0.1");
   assert.equal(artifact.system, "SIGMA_PSL_MODP14");
+  assert.equal(artifact.circuitVersion, SIGMA_PSL_CIRCUIT_VERSION);
+  assert.equal(artifact.environment.circuitVersion, SIGMA_PSL_CIRCUIT_VERSION);
   assert.equal(artifact.protocolStatus, "RESEARCH");
   assert.equal(artifact.zkClaim, "NONE");
   assert.equal(artifact.selfReviewedOnly, true);

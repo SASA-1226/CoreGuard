@@ -6,7 +6,8 @@
  * small ratio, and it never tied those commitments to a policy or a receipt.
  * This circuit proves the full PSL claim instead:
  *
- *   "Under policy P (policyHash = H(P)) and receipt R (receiptCommitment = H(R)),
+ *   "Under policy P (policyHash is a MODP-14 document commitment to P) and
+ *    receipt R (receiptCommitment is a MODP-14 document commitment to R),
  *    the committed spend in R is <= the committed limit in P, and both amounts
  *    are 64-bit integers."
  *
@@ -21,14 +22,18 @@
  *   bits/randomness.
  *
  * WHAT THE CIRCUIT ENFORCES
- *   1. COMMITTED LIMIT. `limitCommitment` is the exact Pedersen commitment
- *      named inside the policy document; `policyHash` is the tagged digest of
- *      that document; the envelope domain carries `policyHash`; the statement
- *      binds both. A proof for a different limit (or a limit commitment not in
- *      the policy) cannot verify.
- *   2. RECEIPT BINDING. `spendCommitment` is the exact commitment named inside
- *      the receipt document; `receiptCommitment` is the tagged digest of that
- *      document; the receipt is bound to the same `policyHash`, `periodId`,
+ *   1. COMMITTED LIMIT (in-circuit document commitment). `policyHash` is an
+ *      algebraic commitment `policyHash = limitCommitment * g^policyMeta *
+ *      h^rPolicy` in MODP-14. The proof carries a Schnorr proof of knowledge
+ *      of `rPolicy` over the public target `policyHash / (limitCommitment *
+ *      g^policyMeta)`. `policyMeta` is an injective length-prefixed encoding
+ *      of the policy metadata fields. The statement and envelope domain carry
+ *      `policyHash`; a proof for a different limit or policy metadata cannot
+ *      verify.
+ *   2. RECEIPT BINDING (in-circuit document commitment). `receiptCommitment`
+ *      is `receiptCommitment = spendCommitment * policyHash * g^receiptMeta *
+ *      h^rReceipt`; the proof carries a Schnorr proof of knowledge of
+ *      `rReceipt`. The receipt is bound to the same `policyHash`, `periodId`,
  *      `chainId` and `networkDomain`; the envelope domain carries
  *      `receiptCommitment`. A proof is inert for any other receipt.
  *   3. RANGE + ORDER. Three 64-bit range proofs over MODP-14 Pedersen
@@ -63,11 +68,13 @@
  *     is allowed (spec/zk-threat-model-v0.1.md).
  *   - It does NOT cover PRIVATE_EXECUTION_VERIFICATION or
  *     PRIVATE_AGENT_AUTHORIZATION; those families still have no circuit.
- *   - Document binding uses tagged SHA-256 digests at the verifier boundary:
- *     the verifier hashes the policy/receipt documents and compares with the
- *     envelope domain. The arithmetic relation (commitments, openings, range,
- *     order) is enforced by the proof itself. This is NOT a SHA-in-circuit
- *     SNARK; no such claim is made.
+ *   - Document binding is an in-circuit algebraic commitment scheme, not a
+ *     verifier-side tagged SHA-256 comparison: the verifier computes the
+ *     public metadata scalars and checks the Schnorr document-opening proofs
+ *     inside `verifyPolicyProof`. No SHA-256 hash of a policy or receipt
+ *     document is computed. This is NOT a general SHA-in-circuit SNARK, and
+ *     policy/receipt documents are public metadata, so hiding is not claimed;
+ *     binding relies on the discrete-log assumption in MODP-14.
  *   - The verifier is linear in range width (3 × 64 bits × 4 fixed-base
  *     exponents), so it is not practical on-chain as-is and misses the
  *     pre-registered 4 KiB proof-size / 100 ms verifier thresholds. That is
@@ -78,18 +85,22 @@
 import { createHash, randomBytes } from "node:crypto";
 
 export const SIGMA_PSL_SYSTEM_ID = "SIGMA_PSL_MODP14";
-export const SIGMA_PSL_ADAPTER_VERSION = "cgzk1-sigma-psl/0.1";
-export const SIGMA_PSL_CIRCUIT_VERSION = "cgzk1/psl-policy/modp14/0.2.0";
+export const SIGMA_PSL_ADAPTER_VERSION = "cgzk1-sigma-psl/0.2";
+export const SIGMA_PSL_CIRCUIT_VERSION = "cgzk1/psl-policy/modp14/0.3.0";
 export const SIGMA_PSL_GROUP_ID = "RFC3526-2048-MODP-14";
 export const SIGMA_PSL_RANGE_BITS = 64;
 export const SIGMA_PSL_CLAIM_PREDICATE = "spend-within-policy-limit";
 export const SIGMA_PSL_PROOF_FAMILY = "PRIVATE_SPENDING_LIMITS";
 export const PSL_POLICY_SCHEMA = "CG-ZK/1/psl-policy/0.1";
 export const PSL_RECEIPT_SCHEMA = "CG-ZK/1/psl-receipt/0.1";
+export const PSL_DOCUMENT_COMMITMENT_SCHEME = "CG-ZK/1/psl-document-commitment/modp14-pedersen/0.1";
 
-const POLICY_DIGEST_TAG = "CG-ZK/1/psl-policy";
-const RECEIPT_DIGEST_TAG = "CG-ZK/1/psl-receipt";
+const POLICY_META_TAG = "CG-ZK/1/psl-policy-commit";
+const RECEIPT_META_TAG = "CG-ZK/1/psl-receipt-commit";
 const DOMAIN_TAG = "CG-ZK/1/domain";
+const PSL_COMMITMENT_RE = /^pslcommit:[0-9a-f]{512}$/;
+const MAX_DOCUMENT_FIELD_BYTES = 40;
+const DEFAULT_DOCUMENT_BLINDING = 1n;
 
 /** Fixed order of the three range relations in the proof and transcript. */
 export const PSL_RANGE_NAMES = Object.freeze(["spendAmount", "limitValue", "difference"]);
@@ -205,6 +216,64 @@ export function normalizeHash(value) {
   return null;
 }
 
+/** Accept the PSL document commitment spelling; anything else is not one. */
+export function normalizeCommitment(value) {
+  if (typeof value !== "string") return null;
+  const t = value.trim().toLowerCase();
+  if (!PSL_COMMITMENT_RE.test(t)) return null;
+  const x = BigInt("0x" + t.slice("pslcommit:".length));
+  if (x <= 0n || x >= P) return null;
+  return t;
+}
+
+function parseCommitment(value, label, code = "COMMITMENT_MALFORMED") {
+  const normalized = normalizeCommitment(value);
+  if (!normalized) throw new PslCircuitError(code, `${label} must be a PSL document commitment (pslcommit:<512 lowercase hex>)`);
+  return { normalized, value: BigInt("0x" + normalized.slice("pslcommit:".length)) };
+}
+
+function documentFieldLengthError(value, label) {
+  if (Buffer.byteLength(value, "utf8") > MAX_DOCUMENT_FIELD_BYTES) {
+    return `${label} exceeds ${MAX_DOCUMENT_FIELD_BYTES} UTF-8 bytes for the in-circuit encoding`;
+  }
+  return null;
+}
+
+/** Injective length-prefixed UTF-8 scalar; no hash is used for document binding. */
+function encodeDocumentMetadata(tag, fields) {
+  let n = 0n;
+  for (const part of [tag, ...fields]) {
+    const bytes = Buffer.from(part, "utf8");
+    if (bytes.length > 255) throw new PslCircuitError("DOCUMENT_ENCODING_OVERFLOW", "metadata field exceeds 255 bytes");
+    n = (n << 8n) + BigInt(bytes.length);
+    for (const byte of bytes) n = (n << 8n) + BigInt(byte);
+  }
+  if (n >= Q) throw new PslCircuitError("DOCUMENT_ENCODING_OVERFLOW", "document metadata does not fit in the MODP-14 scalar field");
+  return n;
+}
+
+function policyMetaScalar(policy) {
+  return encodeDocumentMetadata(POLICY_META_TAG, [
+    policy.schema,
+    policy.policyVersion,
+    policy.proofFamily,
+    policy.claimPredicate,
+    policy.circuitVersion,
+    policy.periodId,
+  ]);
+}
+
+function receiptMetaScalar(receipt) {
+  const chainPart = typeof receipt.chainId === "number" ? `num:${receipt.chainId}` : `str:${receipt.chainId}`;
+  return encodeDocumentMetadata(RECEIPT_META_TAG, [
+    receipt.schema,
+    receipt.receiptId,
+    receipt.periodId,
+    chainPart,
+    receipt.networkDomain,
+  ]);
+}
+
 function isFieldHex(value) {
   if (typeof value !== "string" || !FIELD_HEX_RE.test(value)) return false;
   const x = BigInt("0x" + value);
@@ -269,10 +338,14 @@ function policyDocumentError(policy) {
   if (!isPlainObject(policy)) return "policy must be an object";
   if (policy.schema !== PSL_POLICY_SCHEMA) return `policy.schema must be ${PSL_POLICY_SCHEMA}`;
   if (typeof policy.policyVersion !== "string" || policy.policyVersion.trim().length === 0) return "policy.policyVersion must be a non-empty string";
+  const policyVersionLength = documentFieldLengthError(policy.policyVersion, "policy.policyVersion");
+  if (policyVersionLength) return policyVersionLength;
   if (policy.proofFamily !== SIGMA_PSL_PROOF_FAMILY) return `policy.proofFamily must be ${SIGMA_PSL_PROOF_FAMILY}`;
   if (policy.claimPredicate !== SIGMA_PSL_CLAIM_PREDICATE) return `policy.claimPredicate must be ${SIGMA_PSL_CLAIM_PREDICATE}`;
   if (policy.circuitVersion !== SIGMA_PSL_CIRCUIT_VERSION) return `policy.circuitVersion must be ${SIGMA_PSL_CIRCUIT_VERSION}`;
   if (typeof policy.periodId !== "string" || policy.periodId.trim().length === 0) return "policy.periodId must be a non-empty string";
+  const policyPeriodLength = documentFieldLengthError(policy.periodId, "policy.periodId");
+  if (policyPeriodLength) return policyPeriodLength;
   if (!isFieldHex(policy.limitCommitment)) return "policy.limitCommitment must be a valid 512-hex group element";
   return null;
 }
@@ -281,13 +354,23 @@ function receiptDocumentError(receipt) {
   if (!isPlainObject(receipt)) return "receipt must be an object";
   if (receipt.schema !== PSL_RECEIPT_SCHEMA) return `receipt.schema must be ${PSL_RECEIPT_SCHEMA}`;
   if (typeof receipt.receiptId !== "string" || receipt.receiptId.trim().length === 0) return "receipt.receiptId must be a non-empty string";
-  if (normalizeHash(receipt.policyHash) === null) return "receipt.policyHash must be a sha-256 hash";
+  const receiptIdLength = documentFieldLengthError(receipt.receiptId, "receipt.receiptId");
+  if (receiptIdLength) return receiptIdLength;
+  if (normalizeCommitment(receipt.policyHash) === null) return "receipt.policyHash must be a PSL document commitment";
   if (typeof receipt.periodId !== "string" || receipt.periodId.trim().length === 0) return "receipt.periodId must be a non-empty string";
+  const receiptPeriodLength = documentFieldLengthError(receipt.periodId, "receipt.periodId");
+  if (receiptPeriodLength) return receiptPeriodLength;
   if (!isFieldHex(receipt.spendCommitment)) return "receipt.spendCommitment must be a valid 512-hex group element";
   const chainOk = (typeof receipt.chainId === "number" && Number.isSafeInteger(receipt.chainId) && receipt.chainId >= 0)
     || (typeof receipt.chainId === "string" && CHAIN_ID_RE.test(receipt.chainId));
   if (!chainOk) return "receipt.chainId must be a safe integer or a named chain reference";
+  if (typeof receipt.chainId === "string") {
+    const chainLength = documentFieldLengthError(receipt.chainId, "receipt.chainId");
+    if (chainLength) return chainLength;
+  }
   if (typeof receipt.networkDomain !== "string" || receipt.networkDomain.trim().length === 0) return "receipt.networkDomain must be a non-empty string";
+  const networkLength = documentFieldLengthError(receipt.networkDomain, "receipt.networkDomain");
+  if (networkLength) return networkLength;
   return null;
 }
 
@@ -303,18 +386,40 @@ export function validateReceiptDocument(receipt) {
   return error ? { ok: false, errors: [error] } : { ok: true, errors: [] };
 }
 
-/** Tagged digest of the policy document — this is the envelope's `policyHash`. */
-export function policyDigest(policy) {
+/**
+ * Algebraic PSL policy document commitment — the envelope's `policyHash`.
+ *
+ * policyHash = limitCommitment * g^policyMeta * h^rPolicy mod p.
+ * The prover proves knowledge of rPolicy inside the proof; no SHA-256 hash of
+ * the document is computed. Policy documents are public metadata, so hiding is
+ * not claimed; binding follows from the discrete-log assumption in MODP-14.
+ */
+export function policyDigest(policy, options = {}) {
   const error = policyDocumentError(policy);
   if (error) throw new PslCircuitError("POLICY_DOCUMENT_INVALID", error);
-  return taggedDigest(POLICY_DIGEST_TAG, policy);
+  const r = options && options.blinding !== undefined ? parseBlinding(options.blinding) : DEFAULT_DOCUMENT_BLINDING;
+  const limit = parseField(policy.limitCommitment, "policy.limitCommitment", "POLICY_DOCUMENT_INVALID");
+  const meta = policyMetaScalar(policy);
+  const commitment = (((limit * modPow(G, meta, P)) % P) * modPow(H, r, P)) % P;
+  return `pslcommit:${hex512(commitment)}`;
 }
 
-/** Tagged digest of the receipt document — the envelope's `receiptCommitment`. */
-export function receiptDigest(receipt) {
+/**
+ * Algebraic PSL receipt document commitment — the envelope's
+ * `receiptCommitment`.
+ *
+ * receiptCommitment = spendCommitment * policyHash * g^receiptMeta * h^rReceipt.
+ * The prover proves knowledge of rReceipt inside the proof.
+ */
+export function receiptDigest(receipt, options = {}) {
   const error = receiptDocumentError(receipt);
   if (error) throw new PslCircuitError("RECEIPT_DOCUMENT_INVALID", error);
-  return taggedDigest(RECEIPT_DIGEST_TAG, receipt);
+  const r = options && options.blinding !== undefined ? parseBlinding(options.blinding) : DEFAULT_DOCUMENT_BLINDING;
+  const spend = parseField(receipt.spendCommitment, "receipt.spendCommitment", "RECEIPT_DOCUMENT_INVALID");
+  const policyCommitment = parseCommitment(receipt.policyHash, "receipt.policyHash", "RECEIPT_DOCUMENT_INVALID").value;
+  const meta = receiptMetaScalar(receipt);
+  const commitment = ((((spend * policyCommitment) % P) * modPow(G, meta, P)) % P * modPow(H, r, P)) % P;
+  return `pslcommit:${hex512(commitment)}`;
 }
 
 /** Build a canonical PSL policy document that commits to the limit. */
@@ -368,10 +473,10 @@ export function pslDomainDigest(domain) {
       return { ok: false, digest: null, reason: `domain.${field} must be a non-empty string` };
     }
   }
-  const policyHash = normalizeHash(domain.policyHash);
-  const receiptCommitment = normalizeHash(domain.receiptCommitment);
-  if (!policyHash) return { ok: false, digest: null, reason: "domain.policyHash is not a sha-256 hash" };
-  if (!receiptCommitment) return { ok: false, digest: null, reason: "domain.receiptCommitment is not a sha-256 hash" };
+  const policyHash = normalizeCommitment(domain.policyHash);
+  const receiptCommitment = normalizeCommitment(domain.receiptCommitment);
+  if (!policyHash) return { ok: false, digest: null, reason: "domain.policyHash is not a PSL document commitment" };
+  if (!receiptCommitment) return { ok: false, digest: null, reason: "domain.receiptCommitment is not a PSL document commitment" };
   const canonical = {
     chainId,
     networkDomain: domain.networkDomain,
@@ -398,6 +503,13 @@ const VK = (() => {
     hDerivation: `SHA-512("${H_SEED}:i") -> x; h = x^2 mod p; first h != 1`,
     rangeBits: SIGMA_PSL_RANGE_BITS,
     commitmentScheme: "Pedersen over MODP-14: C = g^value * h^blinding mod p",
+    documentCommitmentScheme: PSL_DOCUMENT_COMMITMENT_SCHEME,
+    documentCommitment: Object.freeze({
+      policy: "policyHash = limitCommitment * g^policyMeta * h^rPolicy mod p",
+      receipt: "receiptCommitment = spendCommitment * policyHash * g^receiptMeta * h^rReceipt mod p",
+      openingProof: "Schnorr proof of knowledge of the document blinding over MODP-14; Fiat-Shamir challenge binds statementDigest",
+      metadataEncoding: `injective length-prefixed UTF-8 fields, max ${MAX_DOCUMENT_FIELD_BYTES} bytes per variable field, big-endian integer < q`,
+    }),
     setupModel: "TRANSPARENT_SETUP",
     circuit: Object.freeze({
       claimPredicate: SIGMA_PSL_CLAIM_PREDICATE,
@@ -412,8 +524,8 @@ const VK = (() => {
         "spendAmount in [0, 2^64)",
         "limitValue in [0, 2^64)",
         "limitValue - spendAmount in [0, 2^64)",
-        "limitCommitment is the commitment named in the policy whose digest is policyHash",
-        "spendCommitment is the commitment named in the receipt whose digest is receiptCommitment",
+        "policyHash opens as limitCommitment * g^policyMeta * h^rPolicy (proved by document opening)",
+        "receiptCommitment opens as spendCommitment * policyHash * g^receiptMeta * h^rReceipt (proved by document opening)",
       ]),
     }),
   });
@@ -497,6 +609,9 @@ function challengeOf(statementDigest, rangeHex) {
 
 const rangeChallengeOf = (master, name) => BigInt("0x" + sha256Hex(`${hex512(master)}|range|${name}`)) % Q;
 const bitChallengeOf = (eRange, index) => BigInt("0x" + sha256Hex(`${hex512(eRange)}|bit|${index}`)) % Q;
+const documentChallengeOf = (statementDigest, label, targetHex, firstHex) => BigInt("0x" + sha256Hex(
+  `CoreGuard/CG-ZK-1/SIGMA-PSL/doc-opening/v1|${SIGMA_PSL_GROUP_ID}|${hex512(G)}|${hex512(H)}|${statementDigest}|${label}|${targetHex}|${firstHex}`,
+)) % Q;
 
 /* ----------------------------------------------------------------- prover */
 
@@ -558,6 +673,8 @@ function preparedHex(prepared) {
  * @param {object} input.limit            witness limit (spend <= limit < 2^64)
  * @param {object} [input.spendBlinding]  opening of receipt.spendCommitment
  * @param {object} [input.limitBlinding]  opening of policy.limitCommitment
+ * @param {object} [input.policyBlinding] opening of the policy document commitment (default 1 for deterministic documents)
+ * @param {object} [input.receiptBlinding] opening of the receipt document commitment (default 1 for deterministic documents)
  * @param {object} input.policy           PSL policy document (commits limitCommitment)
  * @param {object} input.receipt          PSL receipt document (commits spendCommitment)
  * @param {object} input.domain           envelope domain (chainId, networkDomain,
@@ -570,6 +687,8 @@ export function proveSpendingPolicy({
   limit,
   spendBlinding,
   limitBlinding,
+  policyBlinding,
+  receiptBlinding,
   policy,
   receipt,
   domain,
@@ -589,16 +708,18 @@ export function proveSpendingPolicy({
   const receiptError = receiptDocumentError(receipt);
   if (receiptError) throw new PslCircuitError("RECEIPT_DOCUMENT_INVALID", receiptError);
 
-  const policyHash = policyDigest(policy);
-  const receiptCommitment = receiptDigest(receipt);
+  const rPolicy = policyBlinding === undefined || policyBlinding === null ? DEFAULT_DOCUMENT_BLINDING : parseBlinding(policyBlinding);
+  const rReceipt = receiptBlinding === undefined || receiptBlinding === null ? DEFAULT_DOCUMENT_BLINDING : parseBlinding(receiptBlinding);
+  const policyHash = policyDigest(policy, { blinding: rPolicy });
+  const receiptCommitment = receiptDigest(receipt, { blinding: rReceipt });
   if (domainCheck.canonical.policyHash !== policyHash) {
-    throw new PslCircuitError("POLICY_HASH_MISMATCH", "domain.policyHash is not the digest of the supplied policy document");
+    throw new PslCircuitError("POLICY_HASH_MISMATCH", "domain.policyHash is not the commitment of the supplied policy document and policyBlinding");
   }
   if (domainCheck.canonical.receiptCommitment !== receiptCommitment) {
-    throw new PslCircuitError("RECEIPT_COMMITMENT_MISMATCH", "domain.receiptCommitment is not the digest of the supplied receipt document");
+    throw new PslCircuitError("RECEIPT_COMMITMENT_MISMATCH", "domain.receiptCommitment is not the commitment of the supplied receipt document and receiptBlinding");
   }
-  if (normalizeHash(receipt.policyHash) !== policyHash) {
-    throw new PslCircuitError("RECEIPT_NOT_BOUND", "receipt.policyHash is not the supplied policy's digest");
+  if (normalizeCommitment(receipt.policyHash) !== policyHash) {
+    throw new PslCircuitError("RECEIPT_NOT_BOUND", "receipt.policyHash is not the supplied policy commitment");
   }
   if (receipt.periodId !== policy.periodId) {
     throw new PslCircuitError("RECEIPT_NOT_BOUND", "receipt.periodId does not match policy.periodId");
@@ -644,6 +765,34 @@ export function proveSpendingPolicy({
   });
   const statementDigest = statementDigestOf(statement);
 
+  // In-circuit document commitments: prove knowledge of the policy/receipt
+  // document blindings over the public targets derived from the documents.
+  const policyCommitValue = parseCommitment(policyHash, "policyHash").value;
+  const limitCommitValue = parseField(hex512(limitCommit), "limitCommitment");
+  const policyMeta = policyMetaScalar(policy);
+  const policyDenominator = (limitCommitValue * modPow(G, policyMeta, P)) % P;
+  const policyTarget = (policyCommitValue * modPow(policyDenominator, P - 2n, P)) % P;
+  if (policyTarget !== modPow(H, rPolicy, P)) {
+    throw new PslCircuitError("POLICY_HASH_MISMATCH", "policy commitment opening is inconsistent");
+  }
+  const kPolicy = randomScalar();
+  const policyFirst = modPow(H, kPolicy, P);
+  const policyChallenge = documentChallengeOf(statementDigest, "policy", hex512(policyTarget), hex512(policyFirst));
+  const policyResponse = modQ(kPolicy + policyChallenge * rPolicy);
+
+  const receiptCommitValue = parseCommitment(receiptCommitment, "receiptCommitment").value;
+  const spendCommitValue = parseField(hex512(spendCommit), "spendCommitment");
+  const receiptMeta = receiptMetaScalar(receipt);
+  const receiptDenominator = (((spendCommitValue * policyCommitValue) % P) * modPow(G, receiptMeta, P)) % P;
+  const receiptTarget = (receiptCommitValue * modPow(receiptDenominator, P - 2n, P)) % P;
+  if (receiptTarget !== modPow(H, rReceipt, P)) {
+    throw new PslCircuitError("RECEIPT_COMMITMENT_MISMATCH", "receipt commitment opening is inconsistent");
+  }
+  const kReceipt = randomScalar();
+  const receiptFirst = modPow(H, kReceipt, P);
+  const receiptChallenge = documentChallengeOf(statementDigest, "receipt", hex512(receiptTarget), hex512(receiptFirst));
+  const receiptResponse = modQ(kReceipt + receiptChallenge * rReceipt);
+
   const prepared = {
     spendAmount: prepareRange(v, rSpend),
     limitValue: prepareRange(l, rLimit),
@@ -660,6 +809,11 @@ export function proveSpendingPolicy({
     group: SIGMA_PSL_GROUP_ID,
     rangeBits: SIGMA_PSL_RANGE_BITS,
     statementDigest,
+    documentBinding: {
+      scheme: PSL_DOCUMENT_COMMITMENT_SCHEME,
+      policy: { first: hex512(policyFirst), response: hex512(policyResponse) },
+      receipt: { first: hex512(receiptFirst), response: hex512(receiptResponse) },
+    },
     challenge: hex512(master),
     commitmentDifference: hex512(difference),
     ranges,
@@ -688,6 +842,17 @@ const PROOF_HEADER = Object.freeze({
   group: SIGMA_PSL_GROUP_ID,
   rangeBits: SIGMA_PSL_RANGE_BITS,
 });
+
+function parseDocumentOpening(value, label) {
+  if (!isPlainObject(value)) throw new PslCircuitError("DOCUMENT_BINDING_MALFORMED", `${label} must be an object`);
+  const keys = Object.keys(value).sort();
+  if (keys.length !== 2 || keys[0] !== "first" || keys[1] !== "response") {
+    throw new PslCircuitError("DOCUMENT_BINDING_MALFORMED", `${label} must carry exactly first and response`);
+  }
+  const first = parseField(value.first, `${label}.first`, "DOCUMENT_BINDING_MALFORMED");
+  const response = parseScalarHex(value.response, `${label}.response`);
+  return { first, firstHex: value.first, response };
+}
 
 function parseRangeBits(bits, name) {
   if (!Array.isArray(bits) || bits.length !== SIGMA_PSL_RANGE_BITS) {
@@ -728,6 +893,8 @@ export function verifyPolicyProof(proof, publicInputs, vk = VK) {
     receiptDocumentValid: false,
     policyCommittedLimitBound: false,
     receiptBound: false,
+    policyCommitmentOpened: false,
+    receiptCommitmentOpened: false,
     statementDigestMatch: false,
     proofShapeValid: false,
     commitmentsConsistent: false,
@@ -769,14 +936,10 @@ export function verifyPolicyProof(proof, publicInputs, vk = VK) {
     if (receiptError) return fail("RECEIPT_DOCUMENT_INVALID", receiptError);
     checks.receiptDocumentValid = true;
 
-    const policyHash = policyDigest(policy);
-    const receiptCommitment = receiptDigest(receipt);
-    if (domainCheck.canonical.policyHash !== policyHash) {
-      return fail("POLICY_HASH_MISMATCH", "domain.policyHash is not the digest of the supplied policy document");
-    }
-    if (domainCheck.canonical.receiptCommitment !== receiptCommitment) {
-      return fail("RECEIPT_COMMITMENT_MISMATCH", "domain.receiptCommitment is not the digest of the supplied receipt document");
-    }
+    const policyHash = domainCheck.canonical.policyHash;
+    const receiptCommitment = domainCheck.canonical.receiptCommitment;
+    const parsedPolicyCommitment = parseCommitment(policyHash, "domain.policyHash", "POLICY_COMMITMENT_INVALID");
+    const parsedReceiptCommitment = parseCommitment(receiptCommitment, "domain.receiptCommitment", "RECEIPT_COMMITMENT_INVALID");
 
     // Enforce the committed limit: the proof's limitCommitment must be the one
     // the policy document commits to; the spend must be the receipt's.
@@ -786,8 +949,8 @@ export function verifyPolicyProof(proof, publicInputs, vk = VK) {
     if (spendCommitment !== receipt.spendCommitment) {
       return fail("RECEIPT_NOT_BOUND", "spendCommitment is not the commitment named in the receipt document");
     }
-    if (normalizeHash(receipt.policyHash) !== policyHash) {
-      return fail("RECEIPT_NOT_BOUND", "receipt.policyHash is not the supplied policy's digest");
+    if (normalizeCommitment(receipt.policyHash) !== policyHash) {
+      return fail("RECEIPT_NOT_BOUND", "receipt.policyHash is not the supplied policy commitment");
     }
     if (receipt.periodId !== policy.periodId) {
       return fail("RECEIPT_NOT_BOUND", "receipt.periodId does not match policy.periodId");
@@ -825,6 +988,45 @@ export function verifyPolicyProof(proof, publicInputs, vk = VK) {
       return fail("CONTEXT_MISMATCH", "proof is bound to a different statement, policy, receipt or domain; replay refused");
     }
     checks.statementDigestMatch = true;
+
+    // In-circuit document binding: verify the Schnorr openings of the policy
+    // and receipt document commitments. No SHA-256 hash of either document is
+    // computed verifier-side.
+    if (!isPlainObject(proof.documentBinding)) {
+      return fail("DOCUMENT_BINDING_MALFORMED", "proof.documentBinding must be an object");
+    }
+    const db = proof.documentBinding;
+    if (db.scheme !== PSL_DOCUMENT_COMMITMENT_SCHEME) {
+      return fail("DOCUMENT_BINDING_MALFORMED", `proof.documentBinding.scheme must be ${PSL_DOCUMENT_COMMITMENT_SCHEME}`);
+    }
+    const dbKeys = Object.keys(db).sort();
+    if (dbKeys.length !== 3 || dbKeys[0] !== "policy" || dbKeys[1] !== "receipt" || dbKeys[2] !== "scheme") {
+      return fail("DOCUMENT_BINDING_MALFORMED", "proof.documentBinding must carry exactly scheme, policy and receipt");
+    }
+    const policyOpening = parseDocumentOpening(db.policy, "documentBinding.policy");
+    const receiptOpening = parseDocumentOpening(db.receipt, "documentBinding.receipt");
+
+    const policyMeta = policyMetaScalar(policy);
+    const policyDenominator = (limit * modPow(G, policyMeta, P)) % P;
+    const policyTarget = (parsedPolicyCommitment.value * modPow(policyDenominator, P - 2n, P)) % P;
+    const policyDocChallenge = documentChallengeOf(statementDigest, "policy", hex512(policyTarget), policyOpening.firstHex);
+    const policyLhs = modPow(H, policyOpening.response, P);
+    const policyRhs = (policyOpening.first * modPow(policyTarget, policyDocChallenge, P)) % P;
+    if (policyLhs !== policyRhs) {
+      return fail("POLICY_COMMITMENT_OPENING_INVALID", "policyHash does not open as limitCommitment * g^policyMeta * h^rPolicy");
+    }
+    checks.policyCommitmentOpened = true;
+
+    const receiptMeta = receiptMetaScalar(receipt);
+    const receiptDenominator = (((spend * parsedPolicyCommitment.value) % P) * modPow(G, receiptMeta, P)) % P;
+    const receiptTarget = (parsedReceiptCommitment.value * modPow(receiptDenominator, P - 2n, P)) % P;
+    const receiptDocChallenge = documentChallengeOf(statementDigest, "receipt", hex512(receiptTarget), receiptOpening.firstHex);
+    const receiptLhs = modPow(H, receiptOpening.response, P);
+    const receiptRhs = (receiptOpening.first * modPow(receiptTarget, receiptDocChallenge, P)) % P;
+    if (receiptLhs !== receiptRhs) {
+      return fail("RECEIPT_COMMITMENT_OPENING_INVALID", "receiptCommitment does not open as spendCommitment * policyHash * g^receiptMeta * h^rReceipt");
+    }
+    checks.receiptCommitmentOpened = true;
 
     const differenceHex = proof.commitmentDifference;
     const difference = parseField(differenceHex, "commitmentDifference");
@@ -892,8 +1094,9 @@ export function verifyPolicyProof(proof, publicInputs, vk = VK) {
     return Object.freeze({
       accepted: true,
       code: "PROOF_VALID",
-      reason: `PSL policy proof verified: committed spend in the receipt is <= the committed policy limit, with every value below 2^${SIGMA_PSL_RANGE_BITS}`,
+      reason: `PSL policy proof verified: committed spend in the receipt is <= the committed policy limit, with every value below 2^${SIGMA_PSL_RANGE_BITS} and both document commitments opened inside the proof`,
       system: SIGMA_PSL_SYSTEM_ID,
+      documentCommitmentScheme: PSL_DOCUMENT_COMMITMENT_SCHEME,
       circuitVersion: SIGMA_PSL_CIRCUIT_VERSION,
       checks,
       zkClaim: "NONE",

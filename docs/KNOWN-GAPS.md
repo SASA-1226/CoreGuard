@@ -7,7 +7,7 @@ This page is generated, not maintained. It answers one question before anyone el
 ## What the tree measured
 
 - Boundary audit: **3106 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **3424 tests**.
+- Suite size the documents pin: **3425 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
@@ -31,12 +31,12 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## What each gap is today, in one line
 
-- **GAP-CIRCUIT** (PARTIAL) — PARTIAL: a PSL policy circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit with committed policy limit, receipt binding and 64-bit range/order) via SIGMA_PSL_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.
+- **GAP-CIRCUIT** (PARTIAL) — PARTIAL: a PSL policy circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit with committed policy limit, in-circuit policy/receipt document commitments and 64-bit range/order) via SIGMA_PSL_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.
 - **GAP-PROVER** (PARTIAL) — PARTIAL: proveSpendingPolicy() produces real proofs for the one PSL statement; GROTH16, PLONK_HALO2 and STARK stay NOT_BUILT with null measurements.
-- **GAP-VERIFIER** (PARTIAL) — PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including committed limit and receipt binding); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.
+- **GAP-VERIFIER** (PARTIAL) — PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including in-circuit policy/receipt document-commitment openings); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.
 - **GAP-SETUP** (PARTIAL) — PARTIAL: the built PSL backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.
 - **GAP-BENCHMARK** (PARTIAL) — PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.
-- **GAP-ONCHAIN** (PARTIAL) — PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.24B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.
+- **GAP-ONCHAIN** (PARTIAL) — PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.23B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.
 - **GAP-DISCLOSURE** (CLOSED) — CLOSED: resolveDisclosure() implements default-deny resolution, exact predicates, mode caps, jurisdiction tightening and recorded denials; contract tests in test/zk/disclosure-policy.test.mjs.
 - **GAP-SECOND-IMPL** (CLOSED) — CLOSED: a clean-room Python 3 implementation (stdlib only) reproduces all 11 verify vectors and their digests; runner scripts/zk-independent-check.mjs, contract test test/zk/second-impl.test.mjs.
 - **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles and an exploratory timing side-channel characterization exist for SIGMA_PSL_MODP14; the verifier is not claimed constant-time (failure-path timing is distinguishable and exploratory witness-class medians differ; n=5), and no side-channel resistance is claimed.

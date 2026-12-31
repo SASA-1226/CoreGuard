@@ -54,6 +54,16 @@ export const ZK_PROTOCOL_STATUS = "RESEARCH";
 
 const HASH_RE = /^sha256:[0-9a-f]{64}$/;
 const HEX64_RE = /^[0-9a-f]{64}$/;
+const PSL_COMMITMENT_RE = /^pslcommit:[0-9a-f]{512}$/;
+
+/** Domain bindings are either a sha-256 reference or a PSL algebraic document commitment. */
+function normalizeBindingValue(value) {
+  const hash = normalizeHash(value);
+  if (hash) return hash;
+  if (typeof value !== "string") return null;
+  const t = value.trim().toLowerCase();
+  return PSL_COMMITMENT_RE.test(t) ? t : null;
+}
 
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 
@@ -248,10 +258,10 @@ export function domainDigestOf(domain) {
       return { ok: false, digest: null, missing: [], reason: `domain.${field} must be a non-empty string` };
     }
   }
-  const policyHash = normalizeHash(domain.policyHash);
-  const receiptCommitment = normalizeHash(domain.receiptCommitment);
-  if (!policyHash) return { ok: false, digest: null, missing: [], reason: "domain.policyHash is not a sha-256 hash" };
-  if (!receiptCommitment) return { ok: false, digest: null, missing: [], reason: "domain.receiptCommitment is not a sha-256 hash" };
+  const policyHash = normalizeBindingValue(domain.policyHash);
+  const receiptCommitment = normalizeBindingValue(domain.receiptCommitment);
+  if (!policyHash) return { ok: false, digest: null, missing: [], reason: "domain.policyHash is not a sha-256 hash or a PSL document commitment" };
+  if (!receiptCommitment) return { ok: false, digest: null, missing: [], reason: "domain.receiptCommitment is not a sha-256 hash or a PSL document commitment" };
 
   const canonical = {
     chainId,
@@ -622,13 +632,12 @@ export function verifyEnvelope(envelope, expectation = {}) {
   // never "probably fine".
   const pin = (field, expect, actual, code, label) => {
     if (expect === undefined || expect === null) return null;
-    const normalizedExpect = code === VERIFICATION_CODES.POLICY_MISMATCH || code === VERIFICATION_CODES.COMMITMENT_MISMATCH
-      ? normalizeHash(expect)
-      : expect;
-    const normalizedActual = code === VERIFICATION_CODES.POLICY_MISMATCH || code === VERIFICATION_CODES.COMMITMENT_MISMATCH
-      ? normalizeHash(actual)
-      : actual;
-    if (normalizedExpect !== normalizedActual) return fail(code, `${label} does not match the pinned expectation; replay refused`);
+    const bindingPin = code === VERIFICATION_CODES.POLICY_MISMATCH || code === VERIFICATION_CODES.COMMITMENT_MISMATCH;
+    const normalizedExpect = bindingPin ? normalizeBindingValue(expect) : expect;
+    const normalizedActual = bindingPin ? normalizeBindingValue(actual) : actual;
+    if ((bindingPin && (normalizedExpect === null || normalizedActual === null)) || normalizedExpect !== normalizedActual) {
+      return fail(code, `${label} does not match the pinned expectation; replay refused`);
+    }
     return true;
   };
 

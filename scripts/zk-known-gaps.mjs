@@ -42,7 +42,7 @@ export const GAPS = Object.freeze([
     blocks: "Every claim that a relation was proven rather than recorded",
     evidence: "spec/zk-circuit-requirements-v0.1.md",
     artifact: "packages/zk-privacy/psl-policy-circuit.mjs",
-    absence: "PARTIAL: a PSL policy circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit with committed policy limit, receipt binding and 64-bit range/order) via SIGMA_PSL_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.",
+    absence: "PARTIAL: a PSL policy circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit with committed policy limit, in-circuit policy/receipt document commitments and 64-bit range/order) via SIGMA_PSL_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.",
     next: "#189",
   },
   {
@@ -62,7 +62,7 @@ export const GAPS = Object.freeze([
     blocks: "Distinguishing a valid proof from an absent one",
     evidence: "packages/zk-privacy/index.mjs",
     artifact: "packages/zk-privacy/psl-policy-circuit.mjs",
-    absence: "PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including committed limit and receipt binding); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.",
+    absence: "PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including in-circuit policy/receipt document-commitment openings); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.",
     next: "#184",
   },
   {
@@ -92,7 +92,7 @@ export const GAPS = Object.freeze([
     blocks: "On-chain settlement gated by a proof",
     evidence: "spec/zk-proof-system-adapters.md",
     artifact: "contracts/CoreGuardRangeVerifier.sol",
-    absence: "PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.24B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.",
+    absence: "PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.23B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.",
     next: "#185",
   },
   {

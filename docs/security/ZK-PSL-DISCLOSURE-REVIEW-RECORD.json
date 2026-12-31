@@ -10,7 +10,7 @@
   "gapReview": "OPEN",
   "requestedScopeName": "SIGMA_RANGE_MODP14",
   "actualBackendReviewed": "SIGMA_PSL_MODP14",
-  "namingNote": "SIGMA_RANGE_MODP14 was removed; the current backend is SIGMA_PSL_MODP14 (cgzk1/psl-policy/modp14/0.2.0, adapter cgzk1-sigma-psl/0.1).",
+  "namingNote": "SIGMA_RANGE_MODP14 was removed; the current backend is SIGMA_PSL_MODP14 (cgzk1/psl-policy/modp14/0.3.0, adapter cgzk1-sigma-psl/0.2). The pinned hashes and findings describe the earlier 0.2.0 snapshot; circuit 0.3.0 in-circuit document commitments need a delta review.",
   "pinnedCodeCommit": "0457d6fd9f5d42c129d1e0b9834e545b2c80369c",
   "reviewPackage": "docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md",
   "selfReviewRecord": "docs/security/ZK-PSL-DISCLOSURE-SELF-REVIEW.md",
@@ -32,9 +32,9 @@
     "artifact": "research/zk/psl-policy-measurements.json",
     "runs": 30,
     "verdict": "REJECT",
-    "proofBytes": 600636,
-    "proverMsP50": 6710.6,
-    "verifierMsP50": 6792.5,
+    "proofBytes": 602840,
+    "proverMsP50": 5138.7,
+    "verifierMsP50": 5254.1,
     "thresholds": { "maxProofBytes": 4096, "maxProverMs": 10000, "maxVerifierMs": 100 }
   },
   "findings": [

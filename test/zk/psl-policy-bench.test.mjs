@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 import { PREREGISTERED_THRESHOLDS } from "../../scripts/zk-measure-harness.mjs";
+import { SIGMA_PSL_CIRCUIT_VERSION } from "../../packages/zk-privacy/psl-policy-circuit.mjs";
 
 const REPO = process.cwd();
 const ARTIFACT = join(REPO, "research", "zk", "psl-policy-measurements.json");
@@ -29,6 +30,8 @@ test("the artifact carries a complete environment block and at least the pre-reg
   const artifact = JSON.parse(readFileSync(ARTIFACT, "utf8"));
   assert.equal(artifact.system, "SIGMA_PSL_MODP14");
   assert.equal(artifact.status, "MEASURED");
+  assert.equal(artifact.rows[0].circuitVersion, SIGMA_PSL_CIRCUIT_VERSION);
+  assert.equal(artifact.rows[0].environment.circuitVersion, SIGMA_PSL_CIRCUIT_VERSION);
   assert.equal(artifact.rows.length, 1);
   const [row] = artifact.rows;
   for (const field of ["hardware", "toolchain", "circuitVersion", "command", "runs"]) {
@@ -65,5 +68,6 @@ test("the artifact keeps the claim boundary: RESEARCH, self-reviewed only, zkCla
   assert.equal(artifact.selfReviewedOnly, true);
   assert.ok(artifact.boundaries.some((b) => /independent cryptographic review/i.test(b)));
   assert.ok(artifact.boundaries.some((b) => /on-chain/i.test(b)));
-  assert.ok(artifact.boundaries.some((b) => /SHA-in-circuit/i.test(b)));
+  assert.ok(artifact.boundaries.some((b) => /algebraic commitment/i.test(b)));
+  assert.ok(artifact.boundaries.some((b) => /no verifier-side SHA-256/i.test(b)));
 });

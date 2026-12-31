@@ -107,12 +107,12 @@ export const PROOF_SYSTEMS = Object.freeze({
     adapterVersion: SIGMA_PSL_ADAPTER_VERSION,
     verificationKeyId: pslVerificationKey().id,
     proofEncoding: "CG-ZK/1/sigma-psl/proof/0.1 (JSON; points and scalars as 512-char lowercase hex)",
-    publicInputEncoding: "CG-ZK/1/sigma-psl/public-inputs/0.1 (canonical JSON; policy + receipt documents, six-field domain, commitments)",
+    publicInputEncoding: "CG-ZK/1/sigma-psl/public-inputs/0.2 (canonical JSON; policy + receipt documents, PSL document commitments, six-field domain, amount commitments)",
     measurements: null,
     verify: verifyPolicyProof,
     covers: Object.freeze(["PRIVATE_SPENDING_LIMITS/spend-within-policy-limit (committed limit, receipt binding, 64-bit range and order)"]),
-    doesNotCover: Object.freeze(["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_AGENT_AUTHORIZATION", "on-chain verification", "recursive aggregation", "SHA-in-circuit document hashing"]),
-    notes: "Transparent-setup Fiat-Shamir PSL policy circuit over RFC 3526 MODP-14: policy document commits the limit, receipt document binds the spend and context, three 64-bit range proofs enforce spend <= limit, and the domain digest is recomputed inside the statement. Real prover + verifier + verification key; self-reviewed only. Measured numbers live in research/zk/psl-policy-measurements.json, not in this registry.",
+    doesNotCover: Object.freeze(["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_AGENT_AUTHORIZATION", "on-chain verification", "recursive aggregation", "SHA-256-in-circuit document hashing (PSL uses algebraic in-circuit document commitments instead)"]),
+    notes: "Transparent-setup Fiat-Shamir PSL policy circuit over RFC 3526 MODP-14: policy and receipt documents are algebraic MODP-14 commitments opened by Schnorr proofs inside the proof (no verifier-side document SHA-256), three 64-bit range proofs enforce spend <= limit, and the domain digest is recomputed inside the statement. Real prover + verifier + verification key; self-reviewed only. Measured numbers live in research/zk/psl-policy-measurements.json, not in this registry.",
   }),
 });
 

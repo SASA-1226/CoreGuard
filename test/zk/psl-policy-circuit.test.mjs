@@ -90,6 +90,7 @@ const witness = Object.freeze({
 });
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
+const flipLastHex = (hex) => hex.slice(0, -1) + (hex.endsWith("0") ? "1" : "0");
 const blindedDomain = (over = {}) => {
   const next = { ...domain, ...over };
   return { domain: next, domainDigest: pslDomainDigest(next).digest };
@@ -111,7 +112,7 @@ test("registry: SIGMA_PSL_MODP14 is registered, conforms, and keeps the three re
   assert.equal(psl.setupModel, "TRANSPARENT_SETUP");
   assert.equal(typeof psl.verify, "function");
   assert.ok(psl.covers.some((c) => c.includes("committed limit")));
-  assert.ok(psl.doesNotCover.some((c) => c.includes("SHA-in-circuit")));
+  assert.ok(psl.doesNotCover.some((c) => c.includes("algebraic in-circuit document commitments")));
   const conformance = proofSystemConformance(SIGMA_PSL_SYSTEM_ID);
   assert.equal(conformance.registered, true);
   assert.equal(conformance.conforms, true, JSON.stringify(conformance));
@@ -133,7 +134,7 @@ test("verification key: transparent setup, pinned by id, nothing secret", () => 
   assert.equal(vk.circuit.bitCommitments, 3 * SIGMA_PSL_RANGE_BITS);
 });
 
-test("documents: policy and receipt validation, tagged digests and normalization", () => {
+test("documents: policy and receipt validation, algebraic commitments and metadata binding", () => {
   assert.equal(validatePolicyDocument(policy).ok, true);
   assert.equal(validateReceiptDocument(receipt).ok, true);
   const badPolicy = validatePolicyDocument({ ...policy, claimPredicate: "spend-below-policy-limit" });
@@ -144,11 +145,15 @@ test("documents: policy and receipt validation, tagged digests and normalization
   assert.match(badReceipt.errors[0], /chainId/);
   assert.throws(() => policyDigest({ ...policy, limitCommitment: "not-hex" }), (e) => e instanceof PslCircuitError && e.code === "POLICY_DOCUMENT_INVALID");
   assert.throws(() => receiptDigest({ ...receipt, spendCommitment: "not-hex" }), (e) => e instanceof PslCircuitError && e.code === "RECEIPT_DOCUMENT_INVALID");
-  // Canonical digests: key order cannot change them; the tag separates types.
+  // Deterministic algebraic commitments: key order cannot change them, and
+  // distinct document types/metadata produce distinct commitments.
   const reordered = { limitCommitment: policy.limitCommitment, periodId: policy.periodId, circuitVersion: policy.circuitVersion, claimPredicate: policy.claimPredicate, proofFamily: policy.proofFamily, policyVersion: policy.policyVersion, schema: policy.schema };
+  assert.match(policyDigest(policy), /^pslcommit:[0-9a-f]{512}$/);
+  assert.match(receiptDigest(receipt), /^pslcommit:[0-9a-f]{512}$/);
   assert.equal(policyDigest(reordered), policyDigest(policy));
   assert.notEqual(policyDigest(policy), receiptDigest(receipt));
-  // Receipt binds the policy digest and period; a receipt for another policy differs.
+  assert.notEqual(policyDigest(policy, { blinding: "55".repeat(32) }), policyDigest(policy));
+  // Receipt binds the policy commitment and period; a receipt for another policy differs.
   const otherPolicy = createPolicyDocument({ policyVersion: "v2", periodId: "2026-12", limitCommitment });
   assert.notEqual(policyDigest(otherPolicy), policyDigest(policy));
   const otherReceipt = createReceiptDocument({ receiptId: "receipt-1", policy: otherPolicy, spendCommitment, chainId: 1116, networkDomain: "core-dao:mainnet" });
@@ -174,7 +179,7 @@ test("completeness: an honest PSL policy proof verifies and names every check", 
   const result = verifyPolicyProof(proven.proof, inputs);
   assert.equal(result.accepted, true, result.reason);
   assert.equal(result.code, "PROOF_VALID");
-  for (const check of ["vkPinned", "familyPinned", "predicatePinned", "circuitPinned", "domainPinned", "policyDocumentValid", "receiptDocumentValid", "policyCommittedLimitBound", "receiptBound", "statementDigestMatch", "proofShapeValid", "commitmentsConsistent", "rangeProductsMatch", "challengeMatch", "bitProofsValid"]) {
+  for (const check of ["vkPinned", "familyPinned", "predicatePinned", "circuitPinned", "domainPinned", "policyDocumentValid", "receiptDocumentValid", "policyCommittedLimitBound", "receiptBound", "policyCommitmentOpened", "receiptCommitmentOpened", "statementDigestMatch", "proofShapeValid", "commitmentsConsistent", "rangeProductsMatch", "challengeMatch", "bitProofsValid"]) {
     assert.equal(result.checks[check], true, `checks.${check} must be true`);
   }
   assert.equal(result.zkClaim, "NONE", "a PSL proof does not raise the protocol claim level by itself");
@@ -235,13 +240,15 @@ test("committed limit: a proof cannot move to a policy with another limit", () =
   assert.equal(replay.code, "CONTEXT_MISMATCH");
   assert.match(replay.reason, /different statement, policy, receipt or domain/);
 
-  // Editing the policy document under the same domain breaks the policy hash.
+  // Editing the policy document under the same domain breaks the in-circuit
+  // document opening proof.
   const editedPolicy = verifyPolicyProof(proven.proof, { ...inputs, policy: { ...policy, policyVersion: "v2" } });
-  assert.equal(editedPolicy.code, "POLICY_HASH_MISMATCH");
+  assert.equal(editedPolicy.code, "POLICY_COMMITMENT_OPENING_INVALID");
 
-  // Editing the limit commitment inside the policy without re-digesting the domain.
+  // Editing the limit commitment inside the policy without opening the new
+  // commitment is refused before the document proof.
   const editedCommit = verifyPolicyProof(proven.proof, { ...inputs, policy: { ...policy, limitCommitment: smallerCommit } });
-  assert.equal(editedCommit.code, "POLICY_HASH_MISMATCH");
+  assert.equal(editedCommit.code, "LIMIT_COMMITMENT_NOT_BOUND");
 
   // Forged proof-level limit commitment: difference check still enforces ratio.
   const badDifference = clone(proven.proof);
@@ -287,13 +294,50 @@ test("receipt binding: the proof is inert for another receipt, spend or context"
   const wrongNetworkDomain = { ...domain, receiptCommitment: receiptDigest(wrongNetwork) };
   assert.equal(verifyPolicyProof(proven.proof, { ...inputs, receipt: wrongNetwork, domain: wrongNetworkDomain, domainDigest: pslDomainDigest(wrongNetworkDomain).digest }).code, "RECEIPT_NOT_BOUND");
 
-  // Editing the receipt under the same domain breaks the receipt commitment.
-  assert.equal(verifyPolicyProof(proven.proof, { ...inputs, receipt: { ...receipt, receiptId: "receipt-other" } }).code, "RECEIPT_COMMITMENT_MISMATCH");
+  // Editing the receipt under the same domain breaks the in-circuit receipt
+  // document opening proof.
+  assert.equal(verifyPolicyProof(proven.proof, { ...inputs, receipt: { ...receipt, receiptId: "receipt-other" } }).code, "RECEIPT_COMMITMENT_OPENING_INVALID");
 
   // Swapping spend and limit commitments is refused: the limit is no longer
   // the commitment named in the policy (and the spend no longer matches the receipt).
   const swapped = { ...inputs, spendCommitment: limitCommitment, limitCommitment: spendCommitment };
   assert.equal(verifyPolicyProof(proven.proof, swapped).code, "LIMIT_COMMITMENT_NOT_BOUND");
+});
+
+test("document commitments: custom blindings prove, and tampered opening proofs are refused", () => {
+  const policyBlinding = "55".repeat(32);
+  const receiptBlinding = "66".repeat(32);
+  const policyHash = policyDigest(policy, { blinding: policyBlinding });
+  const customReceipt = { ...receipt, policyHash };
+  const receiptCommitment = receiptDigest(customReceipt, { blinding: receiptBlinding });
+  const customDomain = { ...domain, policyHash, receiptCommitment };
+  const custom = proveSpendingPolicy({
+    ...witness,
+    policyBlinding,
+    receiptBlinding,
+    receipt: customReceipt,
+    domain: customDomain,
+  });
+  const customResult = verifyPolicyProof(custom.proof, custom.publicInputs);
+  assert.equal(customResult.accepted, true, customResult.reason);
+  assert.equal(customResult.checks.policyCommitmentOpened, true);
+  assert.equal(customResult.checks.receiptCommitmentOpened, true);
+
+  // The same domain with the wrong document blinding cannot be proven.
+  assert.throws(
+    () => proveSpendingPolicy({ ...witness, receipt: customReceipt, domain: customDomain, policyBlinding: "77".repeat(32), receiptBlinding }),
+    (e) => e instanceof PslCircuitError && e.code === "POLICY_HASH_MISMATCH",
+  );
+
+  const tamperedPolicyOpening = clone(custom.proof);
+  tamperedPolicyOpening.documentBinding.policy.response = flipLastHex(tamperedPolicyOpening.documentBinding.policy.response);
+  assert.equal(verifyPolicyProof(tamperedPolicyOpening, custom.publicInputs).code, "POLICY_COMMITMENT_OPENING_INVALID");
+  const tamperedReceiptOpening = clone(custom.proof);
+  tamperedReceiptOpening.documentBinding.receipt.first = flipLastHex(tamperedReceiptOpening.documentBinding.receipt.first);
+  assert.equal(verifyPolicyProof(tamperedReceiptOpening, custom.publicInputs).code, "RECEIPT_COMMITMENT_OPENING_INVALID");
+  const missingBinding = clone(custom.proof);
+  delete missingBinding.documentBinding;
+  assert.equal(verifyPolicyProof(missingBinding, custom.publicInputs).code, "DOCUMENT_BINDING_MALFORMED");
 });
 
 test("replay: another chain/network/protocol domain, version or predicate is refused", () => {
@@ -327,6 +371,9 @@ test("replay: another chain/network/protocol domain, version or predicate is ref
   const movedStatement = clone(proven.proof);
   movedStatement.statementDigest = "sha256:" + "e".repeat(64);
   assert.equal(verifyPolicyProof(movedStatement, inputs).code, "CONTEXT_MISMATCH");
+  const badScheme = clone(proven.proof);
+  badScheme.documentBinding.scheme = "not-the-scheme";
+  assert.equal(verifyPolicyProof(badScheme, inputs).code, "DOCUMENT_BINDING_MALFORMED");
 });
 
 test("soundness: a tampered bit response is rejected with the range and bit named", () => {
@@ -390,9 +437,13 @@ test("prover refusals: false statements, wrap attempts and unbound inputs", () =
   assert.throws(() => attempt({ spendBlinding: "33".repeat(32) }), (e) => e instanceof PslCircuitError && e.code === "SPEND_COMMITMENT_MISMATCH");
   assert.throws(() => attempt({ limitBlinding: "33".repeat(32) }), (e) => e instanceof PslCircuitError && e.code === "LIMIT_COMMITMENT_MISMATCH");
 
-  // Domain must bind the supplied policy and receipt documents.
-  assert.throws(() => attempt({ domain: { ...domain, policyHash: "sha256:" + "e".repeat(64) } }), (e) => e instanceof PslCircuitError && e.code === "POLICY_HASH_MISMATCH");
-  assert.throws(() => attempt({ domain: { ...domain, receiptCommitment: "sha256:" + "f".repeat(64) } }), (e) => e instanceof PslCircuitError && e.code === "RECEIPT_COMMITMENT_MISMATCH");
+  // Domain must bind the supplied policy and receipt documents. A legacy
+  // sha256 field is no longer a PSL document commitment.
+  assert.throws(() => attempt({ domain: { ...domain, policyHash: "sha256:" + "e".repeat(64) } }), (e) => e instanceof PslCircuitError && e.code === "DOMAIN_INVALID");
+  const otherPolicy = createPolicyDocument({ policyVersion: "other-v1", periodId: "2026-12", limitCommitment });
+  const otherReceipt = createReceiptDocument({ receiptId: "receipt-other", policy: otherPolicy, spendCommitment, chainId: 1116, networkDomain: "core-dao:mainnet" });
+  assert.throws(() => attempt({ domain: { ...domain, policyHash: policyDigest(otherPolicy) } }), (e) => e instanceof PslCircuitError && e.code === "POLICY_HASH_MISMATCH");
+  assert.throws(() => attempt({ domain: { ...domain, receiptCommitment: receiptDigest(otherReceipt) } }), (e) => e instanceof PslCircuitError && e.code === "RECEIPT_COMMITMENT_MISMATCH");
   assert.throws(() => attempt({ domain: { ...domain, networkDomain: "evm:ethereum" } }), (e) => e instanceof PslCircuitError && e.code === "RECEIPT_NOT_BOUND");
   assert.throws(() => attempt({ domain: { ...domain, circuitVersion: "other" } }), (e) => e instanceof PslCircuitError && e.code === "CIRCUIT_VERSION_MISMATCH");
   assert.throws(() => attempt({ domain: { ...domain, networkDomain: "" } }), (e) => e instanceof PslCircuitError && e.code === "DOMAIN_INVALID");

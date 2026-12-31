@@ -1,7 +1,7 @@
 {
   "schema": "CG-ZK-1-MEASUREMENTS/SIGMA-PSL/0.1",
   "system": "SIGMA_PSL_MODP14",
-  "statement": "PRIVATE_SPENDING_LIMITS / spend-within-policy-limit (committed policy limit, receipt binding, 64-bit range and order over Pedersen commitments)",
+  "statement": "PRIVATE_SPENDING_LIMITS / spend-within-policy-limit (committed policy limit, in-circuit policy/receipt document commitments, 64-bit range and order over Pedersen commitments)",
   "status": "MEASURED",
   "protocolStatus": "RESEARCH",
   "zkClaim": "NONE",
@@ -23,25 +23,25 @@
     "verdict": "REJECT",
     "missing": [],
     "reasons": [
-      "proofBytes 600636 exceeds the pre-registered 4096",
-      "verifierMs 6792.5 exceeds the pre-registered 100"
+      "proofBytes 602840 exceeds the pre-registered 4096",
+      "verifierMs 5254.1 exceeds the pre-registered 100"
     ],
     "checks": [
       {
         "metric": "proofBytes",
-        "value": 600636,
+        "value": 602840,
         "threshold": 4096,
         "ok": false
       },
       {
         "metric": "proverMs",
-        "value": 6710.6,
+        "value": 5138.7,
         "threshold": 10000,
         "ok": true
       },
       {
         "metric": "verifierMs",
-        "value": 6792.5,
+        "value": 5254.1,
         "threshold": 100,
         "ok": false
       }
@@ -52,7 +52,7 @@
     "No on-chain gas or instruction measurement (no verifier contract exists).",
     "No timing side-channel resistance claim: an exploratory timing characterization is published separately in research/zk/psl-timing-sidechannel.json; the verifier is not claimed constant-time.",
     "No independent cryptographic review: the protocol stays RESEARCH and no claim above RESEARCH is allowed.",
-    "Document binding uses tagged SHA-256 digests at the verifier boundary; the arithmetic relation is proven. This is not a SHA-in-circuit SNARK."
+    "Document binding is an in-circuit algebraic commitment scheme in MODP-14: policyHash and receiptCommitment are group commitments opened by Schnorr proofs inside the proof; no verifier-side SHA-256 hash of either document is computed. This is not a general SHA-in-circuit SNARK."
   ],
   "note": "The measured proof size and/or verifier time exceeds the pre-registered thresholds. The row is published as REJECT; the thresholds are not changed after the fact.",
   "rowCount": 1,
@@ -62,31 +62,31 @@
       "family": "PRIVATE_SPENDING_LIMITS",
       "chain": "core-dao-mainnet",
       "system": "SIGMA_PSL_MODP14",
-      "circuitVersion": "cgzk1/psl-policy/modp14/0.2.0",
+      "circuitVersion": "cgzk1/psl-policy/modp14/0.3.0",
       "status": "MEASURED",
       "metrics": {
         "verifyInstructions": null,
         "verifyGas": null,
-        "proofBytes": 600636,
-        "proverMs": 6710.6,
-        "verifierMs": 6792.5
+        "proofBytes": 602840,
+        "proverMs": 5138.7,
+        "verifierMs": 5254.1
       },
       "percentiles": {
-        "p50": 6710.6,
-        "p95": 7232.6
+        "p50": 5138.7,
+        "p95": 5762.1
       },
       "proverPercentiles": {
-        "p50": 6710.6,
-        "p95": 7232.6
+        "p50": 5138.7,
+        "p95": 5762.1
       },
       "verifierPercentiles": {
-        "p50": 6792.5,
-        "p95": 7393.4
+        "p50": 5254.1,
+        "p95": 6522.5
       },
       "environment": {
         "hardware": "unknown · 4.0 GiB RAM",
         "toolchain": "node v24.22.1 · linux x64",
-        "circuitVersion": "cgzk1/psl-policy/modp14/0.2.0",
+        "circuitVersion": "cgzk1/psl-policy/modp14/0.3.0",
         "command": "node scripts/zk-psl-policy-bench.mjs --write --runs 30",
         "runs": 30
       }

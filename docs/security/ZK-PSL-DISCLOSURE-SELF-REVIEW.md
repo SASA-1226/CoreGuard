@@ -14,7 +14,7 @@ This record exists so the result is written down without overclaiming. An intern
 
 ## 0. Scope correction
 
-The request named `SIGMA_RANGE_MODP14`. That backend was removed. The backend reviewed here is the current `SIGMA_PSL_MODP14` PSL policy circuit (`packages/zk-privacy/psl-policy-circuit.mjs`) plus the disclosure policy engine (`packages/zk-privacy/disclosure-policy.mjs`). The old range proof is not in the tree.
+The request named `SIGMA_RANGE_MODP14`. That backend was removed. The backend reviewed here is the `SIGMA_PSL_MODP14` PSL policy circuit (`packages/zk-privacy/psl-policy-circuit.mjs`) plus the disclosure policy engine (`packages/zk-privacy/disclosure-policy.mjs`). The old range proof is not in the tree. Circuit `0.3.0` later replaced verifier-side document SHA-256 binding with in-circuit algebraic document commitments (DEC-ZK-034); this historical self-review does not cover that delta.
 
 ## 1. What was done in this pass
 
@@ -30,7 +30,7 @@ The request named `SIGMA_RANGE_MODP14`. That backend was removed. The backend re
 | `npm run boundary:audit` | PASS, 0 violations |
 | `npm run claims:audit` | PASS |
 
-The benchmark artifact was read, not re-timed in this pass: `research/zk/psl-policy-measurements.json` records 30 runs, proofBytes 600636, prover p50 6710.6 ms, verifier p50 6792.5 ms, verdict `REJECT` against pre-registered 4096 bytes / 100 ms. A `REJECT` row is not changed or hidden.
+The benchmark artifact was read, not re-timed in this pass: `research/zk/psl-policy-measurements.json` records 30 runs, proofBytes 602840, prover p50 5138.7 ms, verifier p50 5254.1 ms, verdict `REJECT` against pre-registered 4096 bytes / 100 ms. A `REJECT` row is not changed or hidden.
 
 ## 2. Findings register
 

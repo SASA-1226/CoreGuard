@@ -28,11 +28,13 @@ pragma solidity ^0.8.24;
  *   Range order: spendAmount, limitValue, difference.
  *
  * BOUNDARY
- *   - The contract does not recompute the PSL policy/receipt canonical JSON
- *     digests or the statementDigest. The caller must pin statementDigest to
- *     the authorized policy/receipt/domain context (the off-chain binding
- *     layer, or a future on-chain binder). This verifier binds the range proof
- *     to that statement digest and to the supplied commitments.
+ *   - The contract verifies only the range/order part. The off-chain PSL proof
+ *     carries in-circuit algebraic policy/receipt document-commitment opening
+ *     proofs; this Solidity verifier does not check those openings, so the
+ *     caller must pin statementDigest to the authorized policy/receipt/domain
+ *     context (the off-chain proof layer, or a future on-chain binder). This
+ *     verifier binds the range proof to that statement digest and to the
+ *     supplied commitments.
  *   - Protocol status stays RESEARCH; this is self-reviewed only, not an
  *     independent audit. A valid range proof is not a legal, tax or safety
  *     opinion. VERIFIED != SAFE.
@@ -57,7 +59,7 @@ contract CoreGuardRangeVerifier {
     string internal constant RANGE_DIFFERENCE = "difference";
 
     string internal constant PREFIX_HEAD = "CoreGuard/CG-ZK-1/SIGMA-PSL/challenge/v1|RFC3526-2048-MODP-14|";
-    string internal constant PREFIX_TAIL = "|cgzk1-sigma-psl/0.1|cgzk1/psl-policy/modp14/0.2.0|sha256:";
+    string internal constant PREFIX_TAIL = "|cgzk1-sigma-psl/0.2|cgzk1/psl-policy/modp14/0.3.0|sha256:";
 
     struct Big {
         uint256[8] w;

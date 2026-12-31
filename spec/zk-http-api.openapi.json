@@ -188,8 +188,8 @@
           "chainId": { "type": "integer", "minimum": 1 },
           "networkDomain": { "type": "string", "example": "core-dao:mainnet" },
           "protocolVersion": { "type": "string", "example": "CGEP/1" },
-          "policyHash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-          "receiptCommitment": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "policyHash": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|pslcommit:[0-9a-f]{512})$" },
+          "receiptCommitment": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|pslcommit:[0-9a-f]{512})$" },
           "circuitVersion": { "type": "string", "example": "cgzk1/execution/0.0.0-unimplemented" }
         }
       },
