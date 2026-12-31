@@ -102,11 +102,11 @@
   ],
   "engineering": {
     "testsTotal": 3378,
-    "filesScanned": 3168,
+    "filesScanned": 3074,
     "violations": 0,
     "docsNode": {
-      "executed": 271,
-      "skipListed": 136,
+      "executed": 167,
+      "skipListed": 92,
       "docsCovered": 57
     }
   }
