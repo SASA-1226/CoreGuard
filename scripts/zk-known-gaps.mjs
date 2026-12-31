@@ -82,7 +82,7 @@ export const GAPS = Object.freeze([
     blocks: "Choosing between systems on evidence rather than folklore",
     evidence: "research/zk/circuit-benchmark-plan.md",
     artifact: "research/zk/psl-policy-measurements.json",
-    absence: "PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.",
+    absence: "PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); a verifier breakdown (30 runs, same thresholds) measures fixed-base exponentiation as 52.0% of verifier p50 (390/777 modular exponentiations) and supports the DEC-ZK-035 next choice PLONK_HALO2 (NOT_BUILT); no candidate system is measured.",
     next: "#185",
   },
   {
@@ -132,7 +132,7 @@ export const GAPS = Object.freeze([
     blocks: "Economic on-chain verification for high-volume agent traffic",
     evidence: "research/zk/proof-system-comparison.md",
     artifact: null,
-    absence: "Aggregation is an open research question with no design chosen.",
+    absence: "Aggregation is an open research question with no design chosen; DEC-ZK-035 selects a PLONK/Halo2-class system as the next prototype candidate (NOT_BUILT), and its aggregation path is unmeasured.",
     next: "#194",
   },
   {

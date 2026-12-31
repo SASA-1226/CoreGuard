@@ -135,6 +135,12 @@
 **Ground**: the earlier binding was a verifier-side SHA-256 comparison of the supplied documents while only the arithmetic relation was proof-enforced. Algebraic document commitments with opening proofs move the binding claim into the proof and remove the stale "tagged digest" language; policy/receipt documents are public metadata, so hiding is not claimed.
 **Not decided**: SHA-256 inside a general circuit, a succinct proving system, on-chain verification of the document openings, recursive aggregation, the other two families, and any claim above RESEARCH — all still need an external cryptographic review.
 
+### DEC-ZK-035 — Next proving-system prototype chosen from the verifier cost breakdown
+**Status**: ACCEPTED · 2026-12-31
+**Decision**: choose a PLONK/Halo2-class system (`PLONK_HALO2`) as the first next proving-system prototype, with `GROTH16` as the proof-size and verifier-time comparator if a per-circuit ceremony can be published, and `STARK` deferred to a post-quantum requirement. Keep all three `NOT_BUILT` with `null` measurements; do not mark any system supported or conforming until it implements the adapter contract and produces its own measured row under the same pre-registered thresholds.
+**Ground**: the 30-run verifier breakdown for `SIGMA_PSL_MODP14` (circuit `cgzk1/psl-policy/modp14/0.3.0`, `research/zk/psl-verifier-breakdown.json`) measures verifier p50 `4,751.914 ms` (p95 `5,087.659 ms`) and proof `602,840` bytes, judged `REJECT` against the same `100 ms` and `4,096`-byte thresholds. Fixed-base exponentiation is `390/777` modular exponentiations and `52.0%` of verifier p50 (`fixed_base_h` `51.7%`, `fixed_base_g` `0.3%`); variable-base exponentiation is `46.7%`; inverses `1.1%`; other `0.3%`. The cost scales with 3 × 64 = 192 bit checks, so a fixed-base table cannot close the gap to `100 ms` or shrink the proof. The next system must make verifier work succinct. PLONK/Halo2 gives a universal/updatable setup for the three small circuits and an aggregation path; Groth16 trades ceremony risk for smaller proofs; STARK has the largest proofs.
+**Not decided**: implementation, recursion, setup artifacts, any measured result for a candidate system, on-chain verification, and any claim above RESEARCH — all still need an external cryptographic review.
+
 ---
 
 ## Open review requests

@@ -35,7 +35,7 @@ Why `verify()` must return a code: a bare `false` cannot distinguish "invalid pr
 | `GROTH16` | SNARK | per-circuit trusted setup | `NOT_BUILT` | `null` |
 | `PLONK_HALO2` | SNARK | universal/updatable setup | `NOT_BUILT` | `null` |
 | `STARK` | STARK | transparent setup | `NOT_BUILT` | `null` |
-| `SIGMA_PSL_MODP14` | SIGMA_NIZK | transparent setup | `BUILT` (scoped: `PRIVATE_SPENDING_LIMITS` / `spend <= limit` with committed policy limit and receipt binding, self-reviewed) | `research/zk/psl-policy-measurements.json` (judged `REJECT` on proof size / verifier time) |
+| `SIGMA_PSL_MODP14` | SIGMA_NIZK | transparent setup | `BUILT` (scoped: `PRIVATE_SPENDING_LIMITS` / `spend <= limit` with committed policy limit and receipt binding, self-reviewed) | `research/zk/psl-policy-measurements.json` (judged `REJECT` on proof size / verifier time); verifier breakdown in `research/zk/psl-verifier-breakdown.json` (fixed-base exponentiation `52.0%` of verifier p50; same thresholds) |
 
 `conforms: false` for the three research names, with the missing contract fields named. A future adapter flips that by implementing the fields — not by adding a flag. `SIGMA_PSL_MODP14` implements all contract fields and conforms; it raises no protocol claim above RESEARCH and covers no other family or chain.
 

@@ -1,6 +1,6 @@
 # Measurement pre-registration v0.1 — CG-ZK/1
 
-**Status:** pre-registered · **Measurements taken:** none · **zkClaim:** NONE
+**Status:** pre-registered · **Scoped measurements published:** PSL policy row and verifier breakdown · **zkClaim:** NONE
 
 A benchmark published after the design is chosen is a justification, not a measurement. This page exists so that our numbers, when they exist, cannot move the goalposts that judge them.
 
@@ -51,3 +51,7 @@ Because the value of a pre-registration is entirely in its timing. After the fac
 This document did not pre-register a timing side-channel acceptance threshold, a jitter budget or a statistical test. An exploratory characterization of the existing `SIGMA_PSL_MODP14` verifier is published separately in `research/zk/psl-timing-sidechannel.json` (`scripts/zk-psl-timing-sidechannel.mjs`). It records raw wall-clock samples for valid witness classes and early/late refusal paths on one host. It is **not** a pass/fail row, does **not** change the thresholds above, and does **not** support a side-channel resistance claim. `GAP-TIMING` stays `PARTIAL`; `TIMING` stays `NOT_MEASURED` for side-channel resistance; `GAP-REVIEW` stays `OPEN`.
 
 None of this changes the original scope of the benchmark table: the only accepted ZK protocol status is `RESEARCH`, `zkClaim` is `NONE`, and **L4 remains RESEARCH and not claimable**.
+
+## Verifier breakdown addendum (2026-12-31)
+
+The verifier-cost breakdown in `research/zk/psl-verifier-breakdown.json` (`scripts/zk-psl-verifier-breakdown.mjs`, 30 runs) uses the **same pre-registered thresholds** above and adds no new threshold. It profiles where the existing `SIGMA_PSL_MODP14` verifier spends its time and carries the judged row: proof size `602,840` bytes and verifier p50 `4,751.914 ms` both exceed the pre-registered limits, so the verdict stays `REJECT`. Fixed-base exponentiation is `52.0%` of verifier p50 (`390/777` modular exponentiations). The breakdown is decision input for the next proving-system choice (`DEC-ZK-035`); it is not a new acceptance test, does not change any threshold, and does not raise the protocol claim.

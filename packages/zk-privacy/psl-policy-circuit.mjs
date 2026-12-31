@@ -139,6 +139,8 @@ const Q = (P - 1n) / 2n;
 const G = 4n;
 const H_SEED = "CoreGuard/CG-ZK-1/SIGMA-PSL/Pedersen/h/v1";
 
+let activeVerifierProfile = null;
+
 /** G_i = g^(2^i): the base that makes a bit commitment compose into g^value. */
 const BIT_BASE = Array.from({ length: SIGMA_PSL_RANGE_BITS }, (_, i) => modPow(G, 1n << BigInt(i), P));
 const BIT_BASE_INV = BIT_BASE.map((base) => modPow(base, P - 2n, P));
@@ -156,7 +158,7 @@ export class PslCircuitError extends Error {
   }
 }
 
-function modPow(base, exp, mod) {
+function modPowRaw(base, exp, mod) {
   let result = 1n;
   let b = ((base % mod) + mod) % mod;
   let e = exp;
@@ -165,6 +167,16 @@ function modPow(base, exp, mod) {
     b = (b * b) % mod;
     e >>= 1n;
   }
+  return result;
+}
+
+function modPow(base, exp, mod) {
+  if (activeVerifierProfile === null) return modPowRaw(base, exp, mod);
+  const started = globalThis.performance.now();
+  const result = modPowRaw(base, exp, mod);
+  const ms = globalThis.performance.now() - started;
+  const category = exp === P - 2n ? "modular_inverse" : base === G ? "fixed_base_g" : base === H ? "fixed_base_h" : "variable_base";
+  activeVerifierProfile.push({ category, ms });
   return result;
 }
 
@@ -882,7 +894,7 @@ function parseRangeBits(bits, name) {
  * Adapter-contract verify(proof, publicInputs, vk) -> { accepted, code }.
  * Never returns a bare boolean and never throws on hostile input.
  */
-export function verifyPolicyProof(proof, publicInputs, vk = VK) {
+function verifyPolicyProofCore(proof, publicInputs, vk) {
   const checks = {
     vkPinned: false,
     familyPinned: false,
@@ -1106,5 +1118,20 @@ export function verifyPolicyProof(proof, publicInputs, vk = VK) {
   } catch (error) {
     if (error instanceof PslCircuitError) return fail(error.code, error.message);
     return fail("PROOF_MALFORMED", `malformed proof input: ${error.message}`);
+  }
+}
+
+/**
+ * Adapter-contract verify(proof, publicInputs, vk) -> { accepted, code }.
+ * `options.profile` is an optional array used only by the measurement harness:
+ * each modular exponentiation appends `{ category, ms }` while verifying.
+ */
+export function verifyPolicyProof(proof, publicInputs, vk = VK, options = {}) {
+  const previous = activeVerifierProfile;
+  if (options && Array.isArray(options.profile)) activeVerifierProfile = options.profile;
+  try {
+    return verifyPolicyProofCore(proof, publicInputs, vk);
+  } finally {
+    activeVerifierProfile = previous;
   }
 }

@@ -6,8 +6,8 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## What the tree measured
 
-- Boundary audit: **3106 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **3425 tests**.
+- Boundary audit: **3109 files, 0 violations** (pinned in the state snapshot).
+- Suite size the documents pin: **3430 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
@@ -35,12 +35,12 @@ This page is generated, not maintained. It answers one question before anyone el
 - **GAP-PROVER** (PARTIAL) — PARTIAL: proveSpendingPolicy() produces real proofs for the one PSL statement; GROTH16, PLONK_HALO2 and STARK stay NOT_BUILT with null measurements.
 - **GAP-VERIFIER** (PARTIAL) — PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including in-circuit policy/receipt document-commitment openings); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.
 - **GAP-SETUP** (PARTIAL) — PARTIAL: the built PSL backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.
-- **GAP-BENCHMARK** (PARTIAL) — PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.
+- **GAP-BENCHMARK** (PARTIAL) — PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); a verifier breakdown (30 runs, same thresholds) measures fixed-base exponentiation as 52.0% of verifier p50 (390/777 modular exponentiations) and supports the DEC-ZK-035 next choice PLONK_HALO2 (NOT_BUILT); no candidate system is measured.
 - **GAP-ONCHAIN** (PARTIAL) — PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.23B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.
 - **GAP-DISCLOSURE** (CLOSED) — CLOSED: resolveDisclosure() implements default-deny resolution, exact predicates, mode caps, jurisdiction tightening and recorded denials; contract tests in test/zk/disclosure-policy.test.mjs.
 - **GAP-SECOND-IMPL** (CLOSED) — CLOSED: a clean-room Python 3 implementation (stdlib only) reproduces all 11 verify vectors and their digests; runner scripts/zk-independent-check.mjs, contract test test/zk/second-impl.test.mjs.
 - **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles and an exploratory timing side-channel characterization exist for SIGMA_PSL_MODP14; the verifier is not claimed constant-time (failure-path timing is distinguishable and exploratory witness-class medians differ; n=5), and no side-channel resistance is claimed.
-- **GAP-AGGREGATION** (OPEN) — Aggregation is an open research question with no design chosen.
+- **GAP-AGGREGATION** (OPEN) — Aggregation is an open research question with no design chosen; DEC-ZK-035 selects a PLONK/Halo2-class system as the next prototype candidate (NOT_BUILT), and its aggregation path is unmeasured.
 - **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built PSL backend is self-reviewed only. An internal pre-audit pass and an external review request package exist (docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md), but no independent reviewer has been engaged and no third-party review has been performed.
 - **GAP-API** (CLOSED) — CLOSED: reference HTTP surface with hashed bearer API keys (scopes, expiry, revocation), SQLite persistence with retention and subject deletion, per-key rate limits and auth-failure throttling; zkClaim stays NONE and proofBackend NOT_BUILT until independent review (GAP-REVIEW).
 

@@ -3,7 +3,7 @@
 **Status**: RESEARCH · **Parent**: [`spec/CG-ZK-1.md`](../../spec/CG-ZK-1.md)
 **Registry**: [`packages/zk-privacy/proof-systems.mjs`](../../packages/zk-privacy/proof-systems.mjs)
 
-**Reading rule**: this file contains **no measured number of ours**. Where a number is missing it says `NOT MEASURED`. Quoting a library's README into a customer deck is how a benchmark becomes a lie; the benchmark plan (`circuit-benchmark-plan.md`) exists to replace every blank cell with our own measurement.
+**Reading rule**: this file contains one measured result of ours, the verifier-cost breakdown in [`psl-verifier-breakdown.json`](psl-verifier-breakdown.json). It contains no measured result for any of the three candidate systems; where a number is missing it says `NOT MEASURED`. Quoting a library's README into a customer deck is how a benchmark becomes a lie; the benchmark plan (`circuit-benchmark-plan.md`) exists to replace every blank cell with our own measurement.
 
 ---
 
@@ -20,7 +20,7 @@
 | Post-quantum posture | depends on curve (not PQ by default) | depends on curve (not PQ by default) | plausible with a PQ-safe hash/field choice — a property of the instantiation, never of the acronym |
 | Tooling maturity (our assessment) | mature, narrow | mature, more flexible | maturing quickly |
 | Ceremony risk | highest (per circuit) | lower (one setup, many circuits) | lowest (none) |
-| Our measurement | `NOT MEASURED` | `NOT MEASURED` | `NOT MEASURED` |
+| Our measurement of the three candidates | `NOT MEASURED` | `NOT MEASURED` | `NOT MEASURED` |
 
 None of the qualitative cells above is a benchmark. They are selection criteria, and every one of them must be re-checked against our own circuit.
 
@@ -39,7 +39,32 @@ The decision is not "which is fastest". It is ordered by what the protocol needs
 
 ---
 
-## 3. Cost model (what we will measure, in what units)
+## 3. Measured verifier breakdown for the built SIGMA backend
+
+The built `SIGMA_PSL_MODP14` backend (circuit `cgzk1/psl-policy/modp14/0.3.0`) was profiled on one host over the pre-registered minimum of 30 verifier runs. Source: [`research/zk/psl-verifier-breakdown.json`](psl-verifier-breakdown.json), command `node scripts/zk-psl-verifier-breakdown.mjs --write --runs 30`, node `v24.22.1`, proof `602,840` bytes, same proof verified 30 times.
+
+| Verifier cost category | Calls | p50 ms | p95 ms | Share of verifier p50 |
+|---|---:|---:|---:|---:|
+| Fixed-base `H` exponentiation | 388 | 2,456.333 | 2,640.110 | 51.7% |
+| Fixed-base `G` exponentiation | 2 | 15.986 | 20.566 | 0.3% |
+| Variable-base exponentiation | 384 | 2,217.216 | 2,360.295 | 46.7% |
+| Modular inverse (`x^(p-2)`) | 3 | 51.289 | 60.207 | 1.1% |
+| Hashing, parsing and products | — | 14.578 | 17.010 | 0.3% |
+| **Total verifier** | **777 modpows** | **4,751.914** | **5,087.659** | **100%** |
+
+Fixed-base exponentiation is the largest cost: `390` of `777` modular exponentiations, `2,472.319 ms` p50 combined, `52.0%` of verifier p50. Fixed-base `H` alone is the dominant category at `51.7%`. The same pre-registered thresholds apply with no new threshold: proof size `602,840 > 4,096` bytes and verifier time `4,751.914 > 100` ms, so the judged verdict is `REJECT`.
+
+The count is structural: three ranges × 64 bits = 192 bit checks, each with two fixed-base `H` powers and two variable-base powers. A precomputed fixed-base table can reduce the constant cost of the 390 fixed-base powers, but it cannot remove the linear bit checks or the 384 variable-base powers. Even a three-fold cut of fixed-base cost leaves the verifier well above `100 ms` and leaves the proof above `4,096` bytes. This is why the next step is a succinct proof system, not a constant-factor speedup of the sigma verifier.
+
+## 4. Next proving-system choice (DEC-ZK-035)
+
+**Choice**: evaluate a PLONK/Halo2-class system (`PLONK_HALO2`) as the first next prototype. Keep `GROTH16` as the proof-size and verifier-time comparator if a per-circuit ceremony can be published. Defer `STARK` to a post-quantum requirement. All three stay `NOT_BUILT` with `null` measurements.
+
+**Why this choice follows from the breakdown**: the verifier misses the `100 ms` and `4,096`-byte thresholds because sigma verification is linear in the 192 bit checks, not because one constant can be tuned. A succinct system makes verifier work depend on the circuit, not on the number of range bits. PLONK/Halo2 also offers a universal/updatable setup for the three focused circuits (`PEV`, `PSL`, `PAA`) and a credible aggregation path, which are decision criteria above. Groth16 has smaller proofs and lower verifier cost but needs a separate trusted ceremony per circuit. STARK has transparent setup but the largest proofs, which is the wrong trade against a `4,096`-byte threshold unless post-quantum safety becomes a requirement.
+
+This is a choice of what to prototype next, not a support or acceptance claim. Each candidate must still produce its own 30-run row under the same pre-registered thresholds.
+
+## 5. Cost model (what we will measure, in what units)
 
 | Metric | Unit | Why it decides something |
 |---|---|---|
@@ -55,16 +80,16 @@ Every number is published with: hardware, node/toolchain version, circuit versio
 
 ---
 
-## 4. Provisional posture (revisable, recorded as `DEC-ZK-001..003`)
+## 6. Provisional posture (revisable, recorded as `DEC-ZK-001..003` and `DEC-ZK-035`)
 
-- **Do not choose now.** Build the envelope and the adapter contract first (done), then benchmark on real circuits.
-- **Default candidate for the first prototype**: a transparent-setup or universal-setup system, because ceremony risk is the one risk we cannot test our way out of.
+- **No system is named in the protocol.** The envelope and adapter contract keep every system behind a versioned adapter.
+- **Next prototype**: `PLONK_HALO2` first, `GROTH16` comparator, `STARK` deferred (`DEC-ZK-035`, based on the measured breakdown above).
 - **Keep Groth16 in the registry** for deployments where proof size dominates and the ceremony can be published properly.
-- **Never present the choice as "supporting" a system.** Registration is a reserved name; support means `conforms: true`, which no entry has.
+- **Never present the choice as "supporting" a system.** Registration is a reserved name; support means `conforms: true`, which no unbuilt entry has.
 
 ---
 
-## 5. What would change this posture
+## 7. What would change this posture
 
 | Signal | Effect |
 |---|---|
@@ -73,4 +98,4 @@ Every number is published with: hardware, node/toolchain version, circuit versio
 | recursion becomes a hard requirement from a real integrator | systems with weak aggregation lose |
 | a PQ requirement appears in a regulated deployment | hash/field choice becomes the deciding axis |
 
-*End of proof-system comparison — RESEARCH, nothing measured.*
+*End of proof-system comparison — RESEARCH; one built-backend verifier breakdown is measured, no candidate system is measured.*

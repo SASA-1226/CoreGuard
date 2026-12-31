@@ -1,6 +1,6 @@
 # CG-ZK/1 — Circuit Benchmark Plan
 
-**Status**: RESEARCH (plan only, nothing measured) · **Parent**: [`spec/CG-ZK-1.md`](../../spec/CG-ZK-1.md)
+**Status**: RESEARCH (plan; one scoped backend measured) · **Parent**: [`spec/CG-ZK-1.md`](../../spec/CG-ZK-1.md)
 **Comparison inputs**: [`proof-system-comparison.md`](proof-system-comparison.md)
 
 A benchmark plan is a promise about evidence. This one is written so that a reviewer can tell, from the output alone, whether the numbers are real.
@@ -44,6 +44,8 @@ Sizes: PEV 3 field counts; PSL 3 amount magnitudes and 3 limits; PAA depth 1, 3,
 | public-input count | count | per circuit version |
 
 N must be at least 30 for p95 to mean anything; the plan fixes N in the harness, not in prose.
+
+A verifier-cost breakdown for the built `SIGMA_PSL_MODP14` backend is published in [`research/zk/psl-verifier-breakdown.json`](psl-verifier-breakdown.json) (`scripts/zk-psl-verifier-breakdown.mjs`, 30 verifier runs). It profiles each modular-exponentiation category and judges proof size and verifier time against the same pre-registered thresholds; it adds no threshold. It is decision input for `DEC-ZK-035`, not a replacement for a full row for any candidate system.
 
 ---
 
@@ -116,4 +118,4 @@ The prototype is "measured" only when:
 
 Until then, CG-ZK/1 remains a binding protocol with a research programme attached to it — which is exactly what the status table says.
 
-*End of benchmark plan — plan only, no measurements.*
+*End of benchmark plan — one scoped backend row and verifier breakdown are measured; the three candidate systems remain unmeasured.*

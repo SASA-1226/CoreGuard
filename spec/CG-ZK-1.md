@@ -22,7 +22,7 @@ CG-ZK/1 is a **specification-first** protocol. The repository is explicit about 
 | Real ZK circuit | **PARTIAL** — PSL policy circuit (committed limit, receipt binding, 64-bit range and order) for `PRIVATE_SPENDING_LIMITS` only; other two families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
 | Real prover | **PARTIAL** — prover for the PSL policy statement only; other families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
 | Real verifier | **PARTIAL** — verifier for the PSL policy statement only; the envelope gate stays binding-only | `packages/zk-privacy/psl-policy-circuit.mjs` |
-| Benchmarks / conformance vectors | **PARTIAL** — PSL policy backend measured (judged `REJECT` on proof size and verifier time); other systems unmeasured | `research/zk/psl-policy-measurements.json` |
+| Benchmarks / conformance vectors | **PARTIAL** — PSL policy backend measured (judged `REJECT` on proof size and verifier time); verifier breakdown measured and used for `DEC-ZK-035` (next prototype `PLONK_HALO2`, `NOT_BUILT`); other systems unmeasured | `research/zk/psl-policy-measurements.json` · `research/zk/psl-verifier-breakdown.json` |
 | Verification level L4 | **RESEARCH · NOT CLAIMABLE** | `scripts/ladder/verification-levels.mjs` |
 
 Two consequences, stated once and enforced everywhere:
