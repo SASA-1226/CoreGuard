@@ -50,7 +50,7 @@ function sha256Hex(buf) { return "sha256:" + createHash("sha256").update(buf).di
 function fail(code) { const e = new Error(code); e.code = code; throw e; }
 
 /* ---------- Strict JSON parser (restricted profile) ---------- */
-function strictParseBuffer(buf) {
+export function strictParseBuffer(buf) {
   let text;
   try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
   catch { fail("INVALID_UTF8"); }
@@ -727,4 +727,4 @@ function mainEval() {
   process.exitCode = 0;
 }
 
-mainEval();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) mainEval();

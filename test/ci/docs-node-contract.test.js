@@ -181,6 +181,7 @@ const SKIP = [
   { re: /node examples\/vaultfire-model-a\/verify\.mjs --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (21 tests) and the verifier's own fail-closed manifest checks" },
   { re: /python3 examples\/vaultfire-model-a\/verify\.py --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (21 tests) and the verifier's own fail-closed manifest checks" },
   { re: /go run examples\/vaultfire-model-a\/verify\.go --dir examples\/vaultfire-model-a --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument and a Go toolchain; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (21 tests, including Go parity and byte-identical report) and the verifier's own fail-closed manifest checks" },
+  { re: /node examples\/vaultfire-model-a-eval-v1\/pipeline\.mjs (intake|evaluate|verify)\b/, reason: "requires out-of-band SHA-256 pins, a new output directory or a freeze pin argument; the intake/evaluate/freeze/verify contract is covered by test/integrations/vaultfire-model-a-eval-v1-pipeline.test.mjs (4 tests: deterministic freeze, base64 hash-before-parse, NOT_EVALUATED accounting, tamper rejection)" },
 ];
 
 /**

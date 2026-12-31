@@ -87,6 +87,27 @@ Comparison exit codes: `0` = all mapped cases `MATCH`; `1` = at least one
 mismatch, missing case or `NOT_EVALUATED`; `2` = invalid schema or expected
 table bound to a different receiver fixture digest.
 
+Run the evidence pipeline and its independent verification:
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs evaluate \
+  --receiver <receiver-expectations.json> --receiver-sha256 <pin> \
+  --evidence <evidence-package.json> --evidence-sha256 <pin> \
+  --expected-revision-manifest-sha256 <evaluation manifest pin> \
+  --out-dir <new freeze directory>
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs verify \
+  --freeze-dir <freeze directory> \
+  --expected-freeze-sha256 <printed freeze pin> --rerun
+```
+
+Intake a raw or base64-transported receiver fixture before parsing:
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
+  --role receiver-expectations --input <file> [--encoding base64] \
+  --sha256 <out-of-band receiver pin> --out-dir <intake directory>
+```
+
 ## Required regression matrix (covered by `run.mjs`)
 
 | Regression | Requirement | Expected |
@@ -113,6 +134,11 @@ table bound to a different receiver fixture digest.
 | Replay store restart | `--replay-store` persists accepted digests; second run on same store | 34 `HOLD`, accepted cases `REPLAY_CONSUMED`, parity |
 | Schema validation | Validate synthetic fixtures, expected table, case mapping and example report against the external/report JSON Schemas; reject DER key and malformed report constraints | pass / rejected as expected |
 | Cross-language parity | JS, Python and Go produce byte-identical reports for every scenario | byte equality |
+| Pipeline deterministic freeze | Same inputs produce the same freeze manifest and freeze pin across runs | identical freeze pin |
+| Pipeline base64 intake | Wrapped canonical base64 decodes to exact bytes; pin checked before JSON parse; bad base64 rejected | exit 0 / `INTAKE_PIN_MISMATCH` / `BASE64_INVALID` |
+| Pipeline schema rejection | Schema-invalid receiver with matching raw-byte pin rejected before evaluation and before creating output | exit 2, `RECEIVER_SCHEMA_INVALID` |
+| Pipeline NOT_EVALUATED freeze | Missing evidence case frozen as `NOT_EVALUATED`, `decision: null`; counts recorded | 1 `NOT_EVALUATED`, verify passes |
+| Pipeline freeze tamper | Wrong freeze pin, altered report, extra file or wrong sidecar fails closed | exit 2, matching `FREEZE_*` code |
 
 ## What is not covered here
 

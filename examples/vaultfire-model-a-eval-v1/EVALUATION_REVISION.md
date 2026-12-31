@@ -52,6 +52,7 @@ delivery authority. `REVIEW_ONLY` is presentation-for-review only.
 | `build-synthetic-fixture.mjs` | Builds the CoreGuard-side synthetic fixture for regression (derived from frozen baseline data; not Vaultfire's fictional invoice). |
 | `synthetic-fixture/` | CoreGuard regression fixture and its pins, clearly marked synthetic. |
 | `run.mjs` | Offline regression driver for the whole matrix. |
+| `pipeline.mjs` | Evaluation evidence pipeline: raw/base64 intake, hash-before-parse, schema validation, deterministic evaluator parity, evidence freeze manifest and verify/reproduce. |
 | `schema-validate.mjs` | Offline JSON Schema (draft 2020-12 subset) validator used to check fixtures, the report example and every generated report against the contract schemas. It fails closed on unknown or malformed schema keywords (including `$ref`, `$defs`, `prefixItems` and typos) so an unsupported keyword can never be silently ignored. |
 
 `manifest.json` lists the revision code, contracts and fixtures. Generated
@@ -151,6 +152,56 @@ The report schema requires exactly 34 unique pinned case IDs, consistent
 `input_status` / `input_error` (and non-null input digests plus 12 conformance
 vectors when ACCEPTED; `INPUT_REJECTED` rows and empty vectors when REJECTED),
 non-empty reason codes, and non-null evidence fields on EXECUTED rows.
+
+## Evaluation evidence pipeline
+
+`pipeline.mjs` closes the intake, schema, freeze and reproduction gaps without
+altering the frozen v0.7 baseline or the evaluator semantics:
+
+- **Intake:** `pipeline.mjs intake --role <receiver-expectations|evidence-package|case-mapping|expected-outcomes> --input <path> --sha256 <pin> --out-dir <dir> [--encoding raw|base64]`.
+  For base64 transport, ASCII whitespace (wrapped lines) is tolerated; standard
+  canonical base64 is required and the SHA-256 pin is checked over the decoded
+  raw bytes **before** JSON parsing or schema validation. Exact bytes are
+  stored unchanged; an existing frozen file with different bytes fails with
+  `INTAKE_CONFLICT`.
+- **Evaluate and freeze:** `pipeline.mjs evaluate --receiver ... --receiver-sha256 ... --evidence ... --evidence-sha256 ... --expected-revision-manifest-sha256 ... --out-dir <new dir>`.
+  It verifies the revision manifest pin and listed-file integrity first. It
+  then decodes the external inputs, checks their raw-byte SHA-256 pins, strict
+  parses, and validates each against `external-input-schema-v1.json`. On
+  success it writes the exact input bytes under `inputs/`, runs JavaScript,
+  Python and (when available) Go evaluators, requires byte-identical reports,
+  validates the report against `report-schema-v1.json`, writes
+  `outputs/report.json`, and freezes `freeze-manifest.json` with SHA-256 and
+  byte length for every listed file. The freeze pin is the SHA-256 of
+  `freeze-manifest.json` and is printed as `FREEZE: sha256:...`; a sidecar
+  `freeze-manifest.sha256` carries the same pin. Same inputs produce the same
+  freeze pin in every environment.
+- **Verify and reproduce:** `pipeline.mjs verify --freeze-dir <dir> --expected-freeze-sha256 <pin> [--rerun]`.
+  It verifies the freeze pin, sidecar, exact file set, every digest and byte
+  length, input/report bindings, schemas, and the 34-case accounting. With
+  `--rerun`, it re-runs the evaluators on the frozen input bytes and requires
+  the report to be byte-identical. Any missing, extra, altered or mismatched
+  file fails closed (`FREEZE_PIN_MISMATCH`, `FREEZE_FILE_DIGEST_MISMATCH`,
+  `FREEZE_FILE_SET_MISMATCH`, `FREEZE_SIDECAR_MISMATCH`, `REPRODUCTION_MISMATCH`).
+- **NOT_EVALUATED accounting:** a missing evidence case stays
+  `NOT_EVALUATED` with `decision: null`; the freeze manifest records the
+  `review_only`, `hold` and `not_evaluated` counts, and verify recomputes them
+  from the frozen report.
+- **Schema conformance:** external inputs are validated against the published
+  `external-input-schema-v1.json` before evaluation; schema-invalid files fail
+  closed even if they carry a matching pin. Original bytes are never
+  rewritten, reformatted or normalized.
+
+Vaultfire's communicated frozen receiver fixture pin
+`sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6`
+is not accompanied by the fixture bytes in this repository. No intake,
+validation or evidence freeze against that pin is claimed here; run
+`pipeline.mjs intake` on the supplied bytes first, then prepare and freeze the
+CoreGuard evidence package bound to the resulting receiver digest.
+
+The pipeline remains synthetic/offline and proposed; it does not prove that
+supplied inputs are truthful, does not read expected outcomes, and grants no
+payment, approval, escrow, settlement or delivery authority.
 
 ## Run the revision offline
 

@@ -19,6 +19,10 @@ Start here:
 - `report-schema-v1.json` and `report-example-v1.json` — actual report shape
   and synthetic example.
 - `REGRESSION.md` — reproducible commands and required regressions.
+- `pipeline.mjs` — evaluation evidence pipeline: raw/base64 intake with
+  SHA-256 checked before parsing, published-schema validation without
+  editing bytes, deterministic JS/Python/Go parity evaluation, evidence
+  freeze manifest, and freeze verify/reproduce.
 
 The evaluator CLI also takes `--expected-revision-manifest-sha256 <pin>`
 (required; verifies the pinned evaluation manifest) and optional
@@ -26,6 +30,33 @@ The evaluator CLI also takes `--expected-revision-manifest-sha256 <pin>`
 Ed25519 issuer keys use one strict format in all three implementations: base64
 of exactly 32 raw public-key bytes. Invalid keys, small-order points and
 malformed signatures are rejected with the same codes in JS, Python and Go.
+
+Run the evaluation evidence pipeline on the committed synthetic fixture:
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs evaluate \
+  --receiver examples/vaultfire-model-a-eval-v1/synthetic-fixture/receiver-expectations.json \
+  --receiver-sha256 <receiver fixture pin> \
+  --evidence examples/vaultfire-model-a-eval-v1/synthetic-fixture/evidence-package.json \
+  --evidence-sha256 <evidence package pin> \
+  --expected-revision-manifest-sha256 <evaluation manifest pin> \
+  --out-dir <new output directory>
+```
+
+It prints `FREEZE: sha256:...` and writes `freeze-manifest.json` plus
+`freeze-manifest.sha256`. Verify and reproduce a frozen package with:
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs verify \
+  --freeze-dir <freeze directory> \
+  --expected-freeze-sha256 <freeze pin> --rerun
+```
+
+`pipeline.mjs intake --role receiver-expectations --input <file> --encoding base64 --sha256 <pin> --out-dir <dir>`
+decodes strict base64, verifies the SHA-256 of the decoded bytes before JSON
+parsing, validates the published schema without modifying the bytes, and
+stores the exact original bytes. See `EVALUATION_REVISION.md` and
+`REGRESSION.md` for all modes and failure rules.
 
 Run the offline regression:
 
