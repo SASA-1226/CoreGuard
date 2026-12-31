@@ -7,7 +7,7 @@ This page is generated, not maintained. It answers one question before anyone el
 ## What the tree measured
 
 - Boundary audit: **3040 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **3336 tests**.
+- Suite size the documents pin: **3338 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
@@ -41,7 +41,7 @@ This page is generated, not maintained. It answers one question before anyone el
 - **GAP-SECOND-IMPL** (CLOSED) — CLOSED: a clean-room Python 3 implementation (stdlib only) reproduces all 11 verify vectors and their digests; runner scripts/zk-independent-check.mjs, contract test test/zk/second-impl.test.mjs.
 - **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.
 - **GAP-AGGREGATION** (OPEN) — Aggregation is an open research question with no design chosen.
-- **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built PSL backend is self-reviewed only and no external review has been performed.
+- **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built PSL backend is self-reviewed only. An internal pre-audit pass and an external review request package exist (docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md), but no independent reviewer has been engaged and no third-party review has been performed.
 - **GAP-API** (CLOSED) — CLOSED: reference HTTP surface with hashed bearer API keys (scopes, expiry, revocation), SQLite persistence with retention and subject deletion, per-key rate limits and auth-failure throttling; zkClaim stays NONE and proofBackend NOT_BUILT until independent review (GAP-REVIEW).
 
 ## Status counts

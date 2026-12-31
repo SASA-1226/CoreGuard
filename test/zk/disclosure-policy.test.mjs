@@ -194,3 +194,63 @@ test("negative controls: unknown family/mode, bound policy family mismatch, and 
   assert.equal(json.includes("918273"), false);
   assert.equal(/\b(amount|spend)\s*[:=]\s*\d/.test(json), false);
 });
+
+test("scope: a scoped rule fails closed when operation.scope is missing or differs", () => {
+  const scoped = {
+    ...POLICY,
+    roles: {
+      ...POLICY.roles,
+      ACCOUNTANT: [{ field: "amount", form: "PREDICATE", predicate: "amount <= limit", scope: "per-period" }],
+    },
+  };
+  assert.equal(validatePolicy(scoped).ok, true);
+  for (const operation of [{ fields: ["amount"] }, { fields: ["amount"], scope: "per-operation" }]) {
+    const r = resolve({ policy: scoped, operation });
+    assert.deepEqual(r.disclosures, [], "a scoped rule must not disclose when the scope is missing or different");
+    assert.ok(r.denials.some((d) => d.code === "SCOPE_MISMATCH" && d.field === "amount"));
+  }
+  const matching = resolve({ policy: scoped, operation: { fields: ["amount"], scope: "per-period" } });
+  assert.deepEqual(matching.disclosures.map((d) => [d.field, d.form, d.scope]), [["amount", "PREDICATE", "per-period"]]);
+});
+
+test("jurisdictions: same-form predicate changes and scope widening are refused; duplicate role keys are invalid", () => {
+  const policy = {
+    ...POLICY,
+    jurisdictions: {
+      EU: {
+        ACCOUNTANT: [
+          { field: "amount", form: "PREDICATE", predicate: "amount <= limit" },
+          { field: "counterparty", form: "PREDICATE", predicate: "counterparty in approved-allow-list", scope: "per-period" },
+        ],
+      },
+    },
+  };
+  const eu = resolve({ policy, operation: { fields: ["amount", "counterparty"], jurisdiction: "EU", scope: "per-period" } });
+  assert.deepEqual(eu.disclosures.map((d) => [d.field, d.form, d.predicate ?? null]), [
+    ["amount", "PREDICATE", "amount <= limit"],
+    ["counterparty", "PREDICATE", "counterparty in approved-allow-list"],
+  ], "base scope is per-period? no: base rules are unscoped, so adding a scope tightens; equal predicate is kept");
+
+  const weaker = {
+    ...POLICY,
+    roles: { ...POLICY.roles, ACCOUNTANT: [{ field: "amount", form: "PREDICATE", predicate: "amount < limit" }] },
+    jurisdictions: { EU: { ACCOUNTANT: [{ field: "amount", form: "PREDICATE", predicate: "amount <= limit" }] } },
+  };
+  const refused = resolve({ policy: weaker, operation: { fields: ["amount"], jurisdiction: "EU" } });
+  assert.deepEqual(refused.disclosures.map((d) => [d.field, d.predicate]), [["amount", "amount < limit"]], "a different same-form predicate must not silently replace the base predicate");
+  assert.ok(refused.denials.some((d) => d.code === "JURISDICTION_WIDENING_REFUSED" && d.field === "amount"));
+
+  const scopedBase = {
+    ...POLICY,
+    roles: { ...POLICY.roles, ACCOUNTANT: [{ field: "amount", form: "PREDICATE", predicate: "amount <= limit", scope: "per-period" }] },
+    jurisdictions: { EU: { ACCOUNTANT: [{ field: "amount", form: "PREDICATE", predicate: "amount <= limit" }] } },
+  };
+  const droppedScope = resolve({ policy: scopedBase, operation: { fields: ["amount"], jurisdiction: "EU", scope: "per-period" } });
+  assert.deepEqual(droppedScope.disclosures.map((d) => [d.field, d.scope]), [["amount", "per-period"]], "dropping the base scope restriction is a widening and is refused");
+  assert.ok(droppedScope.denials.some((d) => d.code === "JURISDICTION_WIDENING_REFUSED"));
+
+  const duplicateRoles = { ...POLICY, roles: { ...POLICY.roles, owner: [{ field: "amount", form: "RAW" }] } };
+  assert.equal(validatePolicy(duplicateRoles).ok, false, "case-variant keys for the same role are ambiguous");
+  const duplicateJurisdiction = { ...POLICY, jurisdictions: { EU: { ACCOUNTANT: [], accountant: [] } } };
+  assert.equal(validatePolicy(duplicateJurisdiction).ok, false, "case-variant role keys inside a jurisdiction are ambiguous");
+});

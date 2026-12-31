@@ -130,12 +130,26 @@ export function validatePolicy(policy) {
     });
   };
 
+  const checkRoleKeys = (roles, where) => {
+    const seenRoles = new Map();
+    for (const role of Object.keys(roles)) {
+      const normalized = String(role).toUpperCase();
+      if (!DISCLOSURE_ROLES.includes(normalized)) {
+        errors.push(`${where}: unknown role: ${role}`);
+        continue;
+      }
+      if (seenRoles.has(normalized)) {
+        errors.push(`${where} defines role ${normalized} more than once (keys "${seenRoles.get(normalized)}" and "${role}"); two role keys for one role are ambiguous`);
+      } else {
+        seenRoles.set(normalized, role);
+      }
+    }
+  };
+
+  checkRoleKeys(policy.roles, "roles");
   for (const [role, rules] of Object.entries(policy.roles)) {
     const normalized = String(role).toUpperCase();
-    if (!DISCLOSURE_ROLES.includes(normalized)) {
-      errors.push(`unknown role: ${role}`);
-      continue;
-    }
+    if (!DISCLOSURE_ROLES.includes(normalized)) continue;
     checkRuleList(rules, `roles.${normalized}`);
   }
 
@@ -152,12 +166,10 @@ export function validatePolicy(policy) {
           errors.push(`jurisdictions.${code} must be an object keyed by role`);
           continue;
         }
+        checkRoleKeys(roles, `jurisdictions.${code}`);
         for (const [role, rules] of Object.entries(roles)) {
           const normalized = String(role).toUpperCase();
-          if (!DISCLOSURE_ROLES.includes(normalized)) {
-            errors.push(`jurisdictions.${code}: unknown role: ${role}`);
-            continue;
-          }
+          if (!DISCLOSURE_ROLES.includes(normalized)) continue;
           checkRuleList(rules, `jurisdictions.${code}.${normalized}`);
         }
       }
@@ -236,7 +248,17 @@ export function resolveDisclosure({ policy, role, family, mode, operation } = {}
         const existing = resolved.get(rule.field);
         if (!existing) {
           resolved.set(rule.field, rule);
-        } else if (FORM_RANK[rule.form] <= FORM_RANK[existing.form]) {
+          continue;
+        }
+        // Equal form is not automatically equal or tighter: a PREDICATE string
+        // is opaque, so a different predicate must not silently replace the
+        // base one, and a rule that drops an existing scope restriction is a
+        // widening even when its form is unchanged.
+        const formTightens = FORM_RANK[rule.form] < FORM_RANK[existing.form];
+        const formSame = FORM_RANK[rule.form] === FORM_RANK[existing.form];
+        const predicateSame = rule.form !== "PREDICATE" || rule.predicate === existing.predicate;
+        const scopeTightens = existing.scope === undefined || rule.scope === existing.scope;
+        if ((formTightens || (formSame && predicateSame)) && scopeTightens) {
           resolved.set(rule.field, rule);
         } else {
           // A jurisdiction rule may not widen what the base policy already limited.
@@ -244,7 +266,7 @@ export function resolveDisclosure({ policy, role, family, mode, operation } = {}
             field: rule.field,
             ruleId: rule.ruleId,
             code: "JURISDICTION_WIDENING_REFUSED",
-            reason: `jurisdiction rule would widen ${existing.form} to ${rule.form}`,
+            reason: `jurisdiction rule ${rule.form}${rule.scope ? ` scope ${rule.scope}` : ""} would widen ${existing.form}${existing.scope ? ` scope ${existing.scope}` : ""}`,
           });
         }
       }
@@ -276,8 +298,8 @@ export function resolveDisclosure({ policy, role, family, mode, operation } = {}
       denials.push({ field, ruleId: `policy.roles.${normalizedRole}.${field}`, code: "DEFAULT_DENY", reason: "no rule grants this field to this role" });
       continue;
     }
-    if (rule.scope !== undefined && operation.scope !== undefined && rule.scope !== operation.scope) {
-      denials.push({ field, ruleId: rule.ruleId, code: "SCOPE_MISMATCH", reason: `rule scope ${rule.scope} does not cover operation scope ${operation.scope}` });
+    if (rule.scope !== undefined && rule.scope !== operation.scope) {
+      denials.push({ field, ruleId: rule.ruleId, code: "SCOPE_MISMATCH", reason: `rule scope ${rule.scope} does not cover operation scope ${operation.scope ?? "(missing)"}` });
       continue;
     }
     if (rule.form === "ABSENT") {

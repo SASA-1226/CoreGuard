@@ -142,7 +142,7 @@ export const GAPS = Object.freeze([
     blocks: "Any statement stronger than RESEARCH, whatever the code does",
     evidence: "spec/zk-threat-model-v0.1.md",
     artifact: null,
-    absence: "The threat model is published for attack; the built PSL backend is self-reviewed only and no external review has been performed.",
+    absence: "The threat model is published for attack; the built PSL backend is self-reviewed only. An internal pre-audit pass and an external review request package exist (docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md), but no independent reviewer has been engaged and no third-party review has been performed.",
     next: "#187",
   },
   {
