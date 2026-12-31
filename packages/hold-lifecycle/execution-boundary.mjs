@@ -569,7 +569,6 @@ export function createExecutionBoundary({
       const execution = Promise.resolve().then(() => executor(payload));
       const timeout = new Promise((resolve) => {
         timer = setTimeout(() => { timedOut = true; resolve({ __timeout: true }); }, effectiveTimeout);
-        if (typeof timer.unref === "function") timer.unref();
       });
       rawResult = await Promise.race([execution, timeout]);
     } catch {
