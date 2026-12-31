@@ -8,8 +8,7 @@ Status: synthetic/local reference path. **NOT a production authorization service
 - `emit.mjs` — the emitter. Builds the record from a validated request, writes `decision.json`, then writes `manifest.json`.
 - `manifest.json` — lists every file in this directory with its raw-byte SHA-256 and byte length; it does not list itself. Its SHA-256 is the external pin.
 - `verify_pair.py` — Brennan Zambo's poc-v2 pair verifier (nine checks) plus the four Milestone 1 changes. Python standard library only.
-- `prove.mjs` — runs the emitter, checks it against the committed `decision.json` and manifest entry, builds a pair pack in a temp directory, runs `verify_pair.py`, and prints its output.
-- `fixtures.mjs` — shared synthetic fixture builder used by both `prove.mjs` and the integration test: labelled synthetic execution receipt (fresh Ed25519 key, five-member attribution commitment), zambo_execution wrapper, and pair record. Never a real execution or real receipt.
+- `prove.mjs` — runs the emitter, checks it against the committed `decision.json` and manifest entry, builds a pair pack around a caller-supplied receipt in a temp directory, runs `verify_pair.py`, and prints its output. A receipt path is required (`--zambo-execution <path>`); the receipt is read in place and never copied into the repository.
 - `cases.json` + `cases.mjs` — 34-case emitter conformance fixture and runner (26 valid emissions, 8 rejections).
 
 ## Decision record
@@ -31,7 +30,7 @@ Status: synthetic/local reference path. **NOT a production authorization service
 
 - `output_hash` is not stored inside the record; it is `sha256:` + SHA-256 of the file bytes. The pair record and the manifest carry it.
 - `created_at` is a fixed synthetic clock (`2026-12-29T00:00:00Z`); `--created-at <rfc3339>` overrides it. It is not a trusted time.
-- `emit.mjs` rejects non-UUID `id`, invalid `created_at`, bad `subject`/`policy`/`scope`, bad `tool_call`, verdict other than `allow`/`hold`, unsafe integers, non-integer numbers, and lone surrogates. It exports `DEFAULT_REQUEST`, `buildDecision`, `decide`, `canonicalJson`, `sha256`, `DecisionError`.
+- `emit.mjs` does basic shape checks only: non-UUID `id`, malformed `created_at`, and bad `tool_call` fail, and `canonicalJson` rejects unsafe integers and non-integer numbers. Other fields are not validated. It exports `DEFAULT_REQUEST`, `buildDecision`, `decide`, `canonicalJson`, `sha256`.
 
 ## The four changes in `verify_pair.py`
 
@@ -52,11 +51,10 @@ python3 examples/aer1-decision-binding/verify_pair.py <pack_dir> --expected-mani
 Build a pack and run the verifier end to end (temp directory, the manifest pin is computed from the package manifest and passed explicitly):
 
 ```text
-node examples/aer1-decision-binding/prove.mjs
 node examples/aer1-decision-binding/prove.mjs --zambo-execution <path/to/zambo_execution.json>
 ```
 
-Default receipt: a clearly labelled synthetic fixture generated in the temp directory with a fresh Ed25519 key. With `--zambo-execution`: a real receipt file read in place and never copied into the repository; the pair record generated in the temp directory is synthetic and labelled `DEMO_PAIR_OVER_PROVIDED_RECEIPT`. The printed `pack dir` can be re-verified with `verify_pair.py`.
+The receipt file is the caller's; the pair record generated in the temp directory is synthetic and labelled `DEMO_PAIR_OVER_PROVIDED_RECEIPT`. The printed `pack dir` can be re-verified with `verify_pair.py`. Synthetic execution receipts used by the integration test are built inside `test/integrations/aer1-decision-binding.test.mjs` only and never ship in this folder.
 
 `--unpinned-synthetic` is a labelled local demo only: it skips the pin comparison, keeps every other check, prints `[DEMO] UNPINNED SYNTHETIC`, and never prints a plain `PAIR VERIFIED`. Do not use it for review.
 
@@ -73,12 +71,12 @@ node --test test/integrations/aer1-decision-binding.test.mjs
 `cases.json` (`coreguard.aer1-decision-binding.cases/1`) pins 34 cases in the Model A acceptance style:
 
 - **26 valid cases (C01–C26):** the default request plus string escaping (quotes, backslash, newline, tab, CR, U+0001, non-ASCII), UTF-16 key order for ASCII and non-ASCII keys, nested objects/arrays/null/booleans, max/min safe integers, `-0` → `0`, multiple and empty arguments, `hold` verdict, leap-day / fractional / epoch timestamps, alternate UUID and Unicode subject, long policy. Each pins canonical byte length and `output_hash`.
-- **8 rejection cases (C27–C34):** unsafe integers (direct and nested), non-integer number, numeric-offset timestamp, impossible calendar date, unknown verdict, missing tool name. Each pins the `DecisionError` code.
+- **8 rejection cases (C27–C34):** unsafe integers (direct and nested), non-integer number, numeric-offset timestamp, non-UUID id, `tool_call.arguments` not an object, missing tool name. Each must throw.
 
 `cases.mjs` prints `AER1-DECISION-EMITTER: OK (34 cases: 26 emitted, 8 rejected)`.
 
 ## Boundary
 
-Synthetic fixture IDs are reserved and clearly synthetic: receipt `5a17e71c-0000-4000-8000-000000000001`, pair `5a17e71c-0000-4000-8000-000000000002` (exported as `SYNTHETIC_RECEIPT_ID` and `SYNTHETIC_PAIR_ID` from `fixtures.mjs`). They never reuse a real Zambo receipt or pair ID.
+Synthetic fixture IDs in the integration test are reserved and clearly synthetic: receipt `5a17e71c-0000-4000-8000-000000000001`, pair `5a17e71c-0000-4000-8000-000000000002`. They never reuse a real Zambo receipt or pair ID.
 
 Model A v0.7 (`examples/vaultfire-model-a`) is an evidence bundle, not a decision/execution pair pack: it has no `decision.json`, `zambo_execution.json` or `pair.json`. `verify_pair.py` fails closed on the Model A folder (`DECISION_NOT_IN_MANIFEST`); it never fakes a pass there. Not claimed: production authorization service, trusted time, expiry, replay consumption, issuer signature, production key custody, independent audit, payment authority.

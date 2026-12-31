@@ -1,7 +1,7 @@
 {
   "schema": "coreguard.aer1-decision-binding.cases/1",
   "suiteId": "CG-AER1-DECISION-BINDING",
-  "note": "Emitter conformance cases. Valid cases pin canonical byte length and output_hash; rejection cases pin the DecisionError code. Synthetic/local reference path.",
+  "note": "Emitter conformance cases. Valid cases pin canonical byte length and output_hash; rejection cases must throw. Synthetic/local reference path.",
   "cases": [
     {
       "id": "C01",
@@ -414,8 +414,7 @@
         }
       },
       "expect": {
-        "ok": false,
-        "error": "UNSAFE_INTEGER"
+        "ok": false
       }
     },
     {
@@ -431,8 +430,7 @@
         }
       },
       "expect": {
-        "ok": false,
-        "error": "UNSAFE_INTEGER"
+        "ok": false
       }
     },
     {
@@ -448,8 +446,7 @@
         }
       },
       "expect": {
-        "ok": false,
-        "error": "NON_INTEGER_NUMBER"
+        "ok": false
       }
     },
     {
@@ -459,30 +456,30 @@
         "created_at": "2026-12-29T00:00:00+01:00"
       },
       "expect": {
-        "ok": false,
-        "error": "INVALID_CREATED_AT"
+        "ok": false
       }
     },
     {
       "id": "C31",
-      "title": "impossible calendar date",
-      "request": {
-        "created_at": "2026-02-30T00:00:00Z"
-      },
+      "title": "non-UUID id",
       "expect": {
-        "ok": false,
-        "error": "INVALID_CREATED_AT"
+        "ok": false
+      },
+      "request": {
+        "id": "not-a-uuid"
       }
     },
     {
       "id": "C32",
-      "title": "unknown verdict",
+      "title": "tool_call arguments not an object",
       "request": {
-        "verdict": "deny"
+        "tool_call": {
+          "name": "live_price",
+          "arguments": "BTC"
+        }
       },
       "expect": {
-        "ok": false,
-        "error": "INVALID_VERDICT"
+        "ok": false
       }
     },
     {
@@ -496,8 +493,7 @@
         }
       },
       "expect": {
-        "ok": false,
-        "error": "INVALID_TOOL_CALL"
+        "ok": false
       }
     },
     {
@@ -518,8 +514,7 @@
         }
       },
       "expect": {
-        "ok": false,
-        "error": "UNSAFE_INTEGER"
+        "ok": false
       }
     }
   ]

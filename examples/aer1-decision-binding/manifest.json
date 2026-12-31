@@ -9,32 +9,28 @@
   "trustAnchor": "External manifest SHA-256 pin supplied out-of-package (e.g. the commit reference or the reviewer message). A pin computed from this same directory is self-referential and is NOT independent verification.",
   "files": {
     "README.md": {
-      "sha256": "sha256:47834af506ddb968593233452eabd4c67f764d50df82811546f39b0db4f80e6a",
-      "bytes": 6909
+      "sha256": "sha256:081f194c5c2909ac328bc6b0e08f53322978d789fb49d94dcc9d097de75fccbb",
+      "bytes": 6647
     },
     "cases.json": {
-      "sha256": "sha256:975d3937cd3c94755c2349317ee7e6a9ccc2bd71da67f8bb338eb7bcbabd4c5f",
-      "bytes": 12862
+      "sha256": "sha256:e3c08edde0d6964f0063ed6f0fc46e1f8b117d33b2f3deec62df99d826f202e9",
+      "bytes": 12605
     },
     "cases.mjs": {
-      "sha256": "sha256:cd827fe54ce4079314187cc78e2a7d2fc64ff0784f239b45d73f82c09bd67b9a",
-      "bytes": 2144
+      "sha256": "sha256:3777874043a6ee6dab7aec001b95b0ab124d31384d6e4bbb870f90d329474f3b",
+      "bytes": 2028
     },
     "decision.json": {
       "sha256": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
       "bytes": 420
     },
     "emit.mjs": {
-      "sha256": "sha256:1c564dc8caa5157fa7dbde300e23d8d8dd00f822088352aa1f71be090240b5aa",
-      "bytes": 10451
-    },
-    "fixtures.mjs": {
-      "sha256": "sha256:08313e87fa089476b85a550390a1f66a5d384e43d68e3606d9e4c80ea6541ede",
-      "bytes": 5064
+      "sha256": "sha256:5d222e5e31186e3cbcb0377addb1df6233ec7afe573fcf78ce44efc44cccafe6",
+      "bytes": 6963
     },
     "prove.mjs": {
-      "sha256": "sha256:56b38bcf73a65d5537fdcac753e4f25768f4856c47a6986add6e4ae3a207561f",
-      "bytes": 4247
+      "sha256": "sha256:4a1f99470db81110b702c79a026deaf41b84fda55394fe57cc835ecd0a50b05d",
+      "bytes": 5334
     },
     "verify_pair.py": {
       "sha256": "sha256:106497d39a259d5f74871c508693208f8f12cfc3cb0be710438d8d12e0710bc9",

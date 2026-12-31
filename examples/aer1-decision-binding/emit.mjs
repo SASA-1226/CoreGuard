@@ -20,14 +20,6 @@ const DEFAULT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const RFC3339_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
 
-export class DecisionError extends Error {
-  constructor(code, message) {
-    super(message || code);
-    this.name = "DecisionError";
-    this.code = code;
-  }
-}
-
 // Fixed synthetic decision input. Swapping in another authorized action is a code
 // change here, not a hand edit of decision.json.
 export const DEFAULT_REQUEST = Object.freeze({
@@ -45,127 +37,50 @@ function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function assertValidString(value, code) {
-  if (typeof value !== "string") throw new DecisionError(code, `${code}: expected a string`);
-  for (let i = 0; i < value.length; i++) {
-    const c = value.charCodeAt(i);
-    if (c >= 0xd800 && c <= 0xdbff) {
-      const next = value.charCodeAt(i + 1);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) {
-        throw new DecisionError("UNPAIRED_SURROGATE", "UNPAIRED_SURROGATE: lone high surrogate is not valid Unicode");
-      }
-      i++;
-    } else if (c >= 0xdc00 && c <= 0xdfff) {
-      throw new DecisionError("UNPAIRED_SURROGATE", "UNPAIRED_SURROGATE: lone low surrogate is not valid Unicode");
-    }
-  }
-  return value;
-}
-
 // RFC 8785 (JCS) for the subset this record uses: strings, booleans, null, arrays,
 // objects, and safe integers. Integer tokens outside +/-9007199254740991 are rejected.
 export function canonicalJson(value) {
   if (value === null) return "null";
   const t = typeof value;
   if (t === "boolean") return value ? "true" : "false";
-  if (t === "string") {
-    assertValidString(value, "UNPAIRED_SURROGATE");
-    return JSON.stringify(value);
-  }
+  if (t === "string") return JSON.stringify(value);
   if (t === "number") {
     if (!Number.isFinite(value) || !Number.isInteger(value)) {
-      throw new DecisionError("NON_INTEGER_NUMBER", "NON_INTEGER_NUMBER: only safe integers are allowed");
+      throw new Error("only safe integers are allowed");
     }
     if (!Number.isSafeInteger(value)) {
-      throw new DecisionError("UNSAFE_INTEGER", "UNSAFE_INTEGER: integer token outside the safe range");
+      throw new Error("integer outside the safe range");
     }
     return Object.is(value, -0) ? "0" : String(value);
   }
   if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
   if (t === "object") {
     const keys = Object.keys(value).sort(); // UTF-16 code unit order (RFC 8785)
-    return (
-      "{" +
-      keys
-        .map((k) => {
-          assertValidString(k, "UNPAIRED_SURROGATE");
-          return JSON.stringify(k) + ":" + canonicalJson(value[k]);
-        })
-        .join(",") +
-      "}"
-    );
+    return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
   }
-  throw new DecisionError("UNSUPPORTED_TYPE", `UNSUPPORTED_TYPE: ${t} is not a JSON value`);
+  throw new Error(`${t} is not a JSON value`);
 }
 
 export function sha256(buf) {
   return "sha256:" + createHash("sha256").update(buf).digest("hex");
 }
 
-function isRealUtcTimestamp(ts) {
-  if (typeof ts !== "string" || !RFC3339_UTC_RE.test(ts)) return false;
-  const [y, mo, da, h, mi, s] = ts.slice(0, 19).split(/[-T:]/).map(Number);
-  if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59 || s > 59) return false;
-  const d = new Date(0);
-  d.setUTCFullYear(y, mo - 1, da);
-  d.setUTCHours(h, mi, s, 0);
-  return (
-    d.getUTCFullYear() === y && d.getUTCMonth() === mo - 1 && d.getUTCDate() === da &&
-    d.getUTCHours() === h && d.getUTCMinutes() === mi && d.getUTCSeconds() === s
-  );
-}
-
-function validateToolCall(tc) {
-  if (!isPlainObject(tc)) throw new DecisionError("INVALID_TOOL_CALL", "INVALID_TOOL_CALL: tool_call must be an object");
-  const keys = Object.keys(tc).sort();
-  if (keys.length !== 2 || keys[0] !== "arguments" || keys[1] !== "name") {
-    throw new DecisionError("INVALID_TOOL_CALL", "INVALID_TOOL_CALL: tool_call must have exactly name and arguments");
-  }
-  if (typeof tc.name !== "string" || tc.name.length === 0) {
-    throw new DecisionError("INVALID_TOOL_CALL", "INVALID_TOOL_CALL: tool_call.name must be a non-empty string");
-  }
-  assertValidString(tc.name, "INVALID_TOOL_CALL");
-  if (!isPlainObject(tc.arguments)) {
-    throw new DecisionError("INVALID_TOOL_CALL", "INVALID_TOOL_CALL: tool_call.arguments must be an object");
-  }
-  canonicalJson(tc.arguments); // rejects non-JSON values, unsafe integers, unpaired surrogates
-  return tc;
-}
-
+// Basic shape checks only: UUID id, UTC timestamp format, and tool_call name/arguments.
 function validateDecision(record) {
-  if (typeof record.id !== "string" || !UUID_RE.test(record.id)) {
-    throw new DecisionError("INVALID_ID", "INVALID_ID: id must be a lowercase UUID");
+  if (typeof record.id !== "string" || !UUID_RE.test(record.id)) throw new Error("id must be a lowercase UUID");
+  if (typeof record.created_at !== "string" || !RFC3339_UTC_RE.test(record.created_at)) {
+    throw new Error("created_at must be an RFC 3339 UTC timestamp (Z)");
   }
-  if (typeof record.issuer !== "string" || record.issuer.length === 0) {
-    throw new DecisionError("INVALID_ISSUER", "INVALID_ISSUER: issuer must be a non-empty string");
-  }
-  assertValidString(record.issuer, "INVALID_ISSUER");
-  if (!isRealUtcTimestamp(record.created_at)) {
-    throw new DecisionError("INVALID_CREATED_AT", "INVALID_CREATED_AT: created_at must be a real RFC 3339 UTC timestamp (Z)");
-  }
-  if (typeof record.subject !== "string" || !record.subject.startsWith("agent:") || record.subject.length <= 6) {
-    throw new DecisionError("INVALID_SUBJECT", "INVALID_SUBJECT: subject must be agent:<id>");
-  }
-  assertValidString(record.subject, "INVALID_SUBJECT");
-  if (typeof record.policy !== "string" || record.policy.length === 0) {
-    throw new DecisionError("INVALID_POLICY", "INVALID_POLICY: policy must be a non-empty string");
-  }
-  assertValidString(record.policy, "INVALID_POLICY");
-  if (typeof record.scope !== "string" || record.scope.length === 0) {
-    throw new DecisionError("INVALID_SCOPE", "INVALID_SCOPE: scope must be a non-empty string");
-  }
-  assertValidString(record.scope, "INVALID_SCOPE");
-  validateToolCall(record.tool_call);
-  if (record.verdict !== "allow" && record.verdict !== "hold") {
-    throw new DecisionError("INVALID_VERDICT", "INVALID_VERDICT: verdict must be allow or hold");
-  }
-  canonicalJson(record);
+  const tc = record.tool_call;
+  if (!isPlainObject(tc)) throw new Error("tool_call must be an object");
+  if (typeof tc.name !== "string" || tc.name.length === 0) throw new Error("tool_call.name must be a non-empty string");
+  if (!isPlainObject(tc.arguments)) throw new Error("tool_call.arguments must be an object");
+  canonicalJson(record); // rejects non-JSON values and unsafe integers
 }
 
 // Builds the decision record from the default synthetic request with optional overrides.
 // Field order here is irrelevant: canonicalJson sorts keys before writing bytes.
 export function buildDecision(request = {}) {
-  if (!isPlainObject(request)) throw new DecisionError("INVALID_REQUEST", "INVALID_REQUEST: request must be an object");
   const r = { ...DEFAULT_REQUEST, ...request };
   const record = {
     schema: "coreguard.authorization-decision/1",

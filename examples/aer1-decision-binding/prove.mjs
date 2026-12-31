@@ -1,31 +1,25 @@
-// End-to-end proof for the CoreGuard decision record:
+// End-to-end proof for the CoreGuard decision record over a real execution receipt:
 //   1. run the emitter and check its bytes equal the committed decision.json;
-//   2. build a pair pack (decision.json + manifest.json + execution receipt + pair record)
+//   2. build a pair pack (decision.json + manifest.json + provided receipt + pair record)
 //      in a temp directory, pinned with the manifest SHA-256;
 //   3. run verify_pair.py with the pin and show its output and exit code.
 //
-// By default the execution receipt is a clearly labelled synthetic fixture generated
-// by the shared fixture builder (fixtures.mjs; fresh Ed25519 key, not a real execution).
-// Pass --zambo-execution <path> to pair the emitted decision with a real receipt file
-// instead; the receipt file is read in place and never written into the repository.
+// The execution receipt is supplied by the caller (--zambo-execution <path>), read in
+// place and never written into the repository. The pair record generated in the temp
+// directory is synthetic and labelled DEMO_PAIR_OVER_PROVIDED_RECEIPT.
 //
-// Usage: node examples/aer1-decision-binding/prove.mjs [--zambo-execution <path>] [--pack-out <dir>]
+// Usage: node examples/aer1-decision-binding/prove.mjs --zambo-execution <path> [--pack-out <dir>] [--python <bin>]
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { decide, sha256 } from "./emit.mjs";
-import {
-  DEMO_PROVENANCE_CLASS,
-  RESULT_TEXT,
-  SYNTHETIC_PROVENANCE_CLASS,
-  pairRecord,
-  syntheticZamboExecution,
-} from "./fixtures.mjs";
+import { canonicalJson, decide, sha256 } from "./emit.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PAIR_TOOL = "bind_authorization_decision_to_execution_receipt";
+const DEMO_PROVENANCE_CLASS = "DEMO_PAIR_OVER_PROVIDED_RECEIPT";
 
 function parseArgs(argv) {
   const out = { zamboExecution: null, packOut: null, python: process.env.PYTHON || "python3" };
@@ -38,7 +32,47 @@ function parseArgs(argv) {
       process.exit(2);
     }
   }
+  if (!out.zamboExecution) {
+    console.error("PROVE: FAIL — --zambo-execution <path> is required (real receipt only)");
+    process.exit(2);
+  }
   return out;
+}
+
+// Pair record citing {id, output_hash} for the decision and the provided receipt.
+function pairRecord({ decision, decisionHash, receipt, resultText }) {
+  const inputs = {
+    decision: { id: decision.id, output_hash: decisionHash },
+    execution_receipt: { id: receipt.id, output_hash: receipt.output_hash },
+    tool_call: decision.tool_call,
+  };
+  const outputs = {
+    decision: { id: decision.id, output_hash: decisionHash },
+    execution_receipt: { id: receipt.id, output_hash: receipt.output_hash },
+    result_text: resultText,
+    verdict: "pair_bound",
+  };
+  const payload = { inputs, outputs, tool: PAIR_TOOL };
+  const payloadBytes = Buffer.from(canonicalJson(payload), "utf8");
+  const meta = {
+    created_at: "2026-12-29T00:00:01Z",
+    id: "5a17e71c-0000-4000-8000-000000000002",
+    provenance_class: DEMO_PROVENANCE_CLASS,
+    tool: PAIR_TOOL,
+  };
+  return {
+    id: meta.id,
+    receipt_schema_version: "0.4",
+    receipt_type: "execution",
+    created_at: meta.created_at,
+    provenance_class: meta.provenance_class,
+    tool: meta.tool,
+    hash_algorithm: "sha256",
+    canonical_bytes: payloadBytes.toString("base64"),
+    canonical_byte_length: payloadBytes.length,
+    output_hash: sha256(payloadBytes),
+    metadata_hash: sha256(Buffer.from(canonicalJson(meta), "utf8")),
+  };
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -62,28 +96,20 @@ fs.mkdirSync(packDir, { recursive: true });
 fs.writeFileSync(path.join(packDir, "decision.json"), bytes);
 fs.writeFileSync(path.join(packDir, "manifest.json"), manifestBytes);
 
-let zexec;
-let provenanceClass;
-if (args.zamboExecution) {
-  zexec = JSON.parse(fs.readFileSync(path.resolve(args.zamboExecution), "utf8"));
-  provenanceClass = DEMO_PROVENANCE_CLASS;
-} else {
-  zexec = syntheticZamboExecution(decision, { resultText: RESULT_TEXT });
-  provenanceClass = SYNTHETIC_PROVENANCE_CLASS;
-}
+const receiptPath = path.resolve(args.zamboExecution);
+const zexec = JSON.parse(fs.readFileSync(receiptPath, "utf8"));
 const pair = pairRecord({
   decision,
   decisionHash: outputHash,
   receipt: zexec.receipt,
   resultText: zexec.result_text,
-  provenanceClass,
 });
 fs.writeFileSync(path.join(packDir, "zambo_execution.json"), JSON.stringify(zexec, null, 2) + "\n");
 fs.writeFileSync(path.join(packDir, "pair.json"), JSON.stringify(pair, null, 2) + "\n");
 
 console.log(`emitter decision.json: ${bytes.length} bytes, output_hash ${outputHash}`);
 console.log(`manifest pin (external, SHA-256 of manifest.json): ${pin}`);
-console.log(`receipt source: ${args.zamboExecution ? path.resolve(args.zamboExecution) : "synthetic fixture generated by prove.mjs (fixtures.mjs)"}`);
+console.log(`receipt source: ${receiptPath}`);
 console.log(`pack dir: ${packDir}`);
 console.log("");
 

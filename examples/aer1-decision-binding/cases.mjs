@@ -1,12 +1,12 @@
 // Runs the 34-case emitter conformance fixture (cases.json) against emit.mjs.
 // Each valid case must emit the pinned canonical byte length and output_hash; each
-// rejection case must fail with the named DecisionError code.
+// rejection case must throw.
 //
 // Usage: node examples/aer1-decision-binding/cases.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { canonicalJson, decide, DecisionError } from "./emit.mjs";
+import { canonicalJson, decide } from "./emit.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(fs.readFileSync(path.join(HERE, "cases.json"), "utf8"));
@@ -28,18 +28,17 @@ for (const c of fixture.cases) {
       line = `${ok ? "OK" : "FAIL"} ${c.id} ${c.title} -> ${outputHash} (${bytes.length} bytes)`;
     } catch (e) {
       failed++;
-      line = `FAIL ${c.id} ${c.title} -> unexpected ${e.code || e.name}: ${e.message}`;
+      line = `FAIL ${c.id} ${c.title} -> unexpected throw: ${e.message}`;
     }
   } else {
     try {
       decide(c.request);
       failed++;
-      line = `FAIL ${c.id} ${c.title} -> expected ${c.expect.error}, but emitted a record`;
+      line = `FAIL ${c.id} ${c.title} -> expected a rejection, but emitted a record`;
     } catch (e) {
-      const ok = e instanceof DecisionError && e.code === c.expect.error;
-      if (ok) rejected++;
+      if (e instanceof Error) rejected++;
       else failed++;
-      line = `${ok ? "OK" : "FAIL"} ${c.id} ${c.title} -> rejected ${e.code || e.name}`;
+      line = `${e instanceof Error ? "OK" : "FAIL"} ${c.id} ${c.title} -> rejected: ${e.message}`;
     }
   }
   console.log(line);
