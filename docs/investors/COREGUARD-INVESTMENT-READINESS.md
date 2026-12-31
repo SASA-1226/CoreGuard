@@ -11,6 +11,7 @@ is named in section 6 rather than left for diligence to discover.
 - Product and protocol: **CoreGuard** (software, receipts, verifier, integrations)
 - Commercial product: **CoreGuard Agent Execution Security**
 - Canonical positioning: [docs/POSITIONING.md](docs/POSITIONING.md)
+- Partner & investor packet: [PARTNER-INVESTOR-PACKET.md](PARTNER-INVESTOR-PACKET.md)
 
 Last reviewed: 20 Nov 2026, against commit on `main`. Numbers come from
 [docs/state-snapshot.json](docs/state-snapshot.json), regenerated on every push.
