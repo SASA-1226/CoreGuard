@@ -31,11 +31,24 @@ replay state across the 34 cases (with optional `--replay-store` persistence),
 verify the explicitly pinned evaluation revision manifest, and are validated
 against the report schema; Go is mandatory in the dedicated CI job.
 
-The receiver fixture pin communicated by Vaultfire
-(`sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6`)
-has no accompanying bytes in this repository. Run `pipeline.mjs intake` and
-`pipeline.mjs evaluate` on the supplied fixture bytes before claiming any
-intake, validation, evaluation or evidence freeze against that pin.
+The receiver fixture received from Vaultfire as base64 transport is stored
+byte-for-byte at `examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json`
+with its intake record at
+`examples/vaultfire-model-a-receiver-fixture/receiver-expectations.intake.json`.
+It is 1,996 bytes and its computed SHA-256 matches Vaultfire's stated pin:
+`sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6`.
+The pipeline `intake` stage accepted the strict base64 transport, verified the
+decoded-byte SHA-256 before parsing, validated it against the published
+`coreguard.vf-model-a.receiver-expectations/4` schema (`schema_valid: true`),
+and preserved the exact bytes. Regression coverage lives in
+`test/integrations/vaultfire-receiver-fixture.test.mjs`.
+
+This is intake and schema validation only. CoreGuard has not executed the
+evaluators on this receiver fixture, produced a 34-case evidence package,
+frozen evidence, or compared decisions against Vaultfire's expected table.
+Those steps require the signed fictional attestation bytes from Vaultfire's
+locally held synthetic signer; expected decisions remain outside the
+evaluator.
 
 Status: synthetic/offline, PROPOSED, NOT JOINTLY APPROVED. No partnership,
 investment, approval, payment or publication is claimed or agreed.

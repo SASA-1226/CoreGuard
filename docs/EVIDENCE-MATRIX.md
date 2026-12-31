@@ -102,7 +102,7 @@ today and cannot adopt the latter today.
 
 ## Totals
 
-Suite total: **3399 / 3399 pass**, machine-pinned in
+Suite total: **3400 / 3400 pass**, machine-pinned in
 `docs/state-snapshot.json` (the only authoritative count in the repo).
 Boundary audit: **0 violations**; file count lives in the same snapshot.
 
