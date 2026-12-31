@@ -301,7 +301,7 @@
     },
     {
       "file": "../docs/GOVERNANCE-DASHBOARD.html",
-      "commit": "2e371bdd75f0bab1c83e21ceb6b5e46d53ca15cf",
+      "commit": "4a8595eb24148bde0dcde8beb8867342e0fa4564",
       "reason": "re-pinned to the repository-organization + ZK-gap state: this pinned page was regenerated after the freeze and its bytes are what main serves now (frozenAtUtc unchanged)"
     },
     {
