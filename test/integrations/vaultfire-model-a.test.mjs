@@ -573,6 +573,11 @@ test("Model A evaluation revision v1 (synthetic): external-input contract files 
   assert.match(run.stdout, /OK   duplicate replay identity within one run is held REPLAY_CONSUMED/);
   assert.match(run.stdout, /OK   replay store restart:/);
   assert.match(run.stdout, /OK   schema validation:/);
-  if (HAS_GO) assert.match(run.stdout, /valid synthetic external fixture: javascript\+python\+go parity/);
-  else assert.match(run.stdout, /SKIP go evaluator in this environment/);
+  if (HAS_GO) {
+    assert.match(run.stdout, /valid synthetic external fixture: javascript\+python\+go parity/);
+    assert.match(run.stdout, /OK   pipeline evaluate\+verify rerun: javascript\+python\+go parity/);
+  } else {
+    assert.match(run.stdout, /SKIP go evaluator in this environment/);
+    assert.match(run.stdout, /OK   pipeline evaluate\+verify rerun: javascript\+python parity/);
+  }
 });

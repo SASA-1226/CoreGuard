@@ -66,4 +66,6 @@ REQUIRE_GO=1 GO=go node examples/vaultfire-model-a-eval-v1/run.mjs
 
 Expected final line: `EVAL-V1-REGRESSION: OK (0 failure(s))`. Omit
 `REQUIRE_GO=1` only for a local run without Go; the dedicated CI jobs require
-Go and fail instead of skipping it.
+Go and fail instead of skipping it. `run.mjs` also runs `pipeline.mjs evaluate`
+and `verify --rerun` under the same Go requirement, so Go parity is mandatory
+for the pipeline itself in CI, not only for direct evaluator calls.

@@ -113,6 +113,7 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
 | Regression | Requirement | Expected |
 |---|---|---|
 | Valid synthetic external fixture | Both positive controls `A01` and `A07b` evaluate as `REVIEW_ONLY`; 32 controls `HOLD`; 34 rows; JS/Python/Go reports byte-identical | exit 0, `input_status: ACCEPTED` |
+| Pipeline Go parity under `REQUIRE_GO=1` | `pipeline.mjs evaluate` records Go in `parity.required` and `parity.executed`; `verify --rerun` reproduces the report with `javascript+python+go` parity | exit 0, `FREEZE`+`REPRODUCED` |
 | Missing receiver file | Fail closed; never fall back to baseline `receiver-expectations.json` | exit 2, `RECEIVER_UNREADABLE`, 34 `NOT_EVALUATED` |
 | Receiver pin mismatch | Fail closed | exit 2, `RECEIVER_PIN_MISMATCH` |
 | Evidence pin mismatch | Fail closed | exit 2, `EVIDENCE_PIN_MISMATCH` |

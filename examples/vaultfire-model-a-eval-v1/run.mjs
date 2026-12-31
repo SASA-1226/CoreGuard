@@ -180,6 +180,66 @@ function caseById(report, id) {
   }
 }
 
+// 1b. Pipeline evaluate + verify --rerun must include Go parity when Go is
+// required, so CI makes Go mandatory for the pipeline itself, not only for
+// direct evaluator invocations.
+function runPipelineCli(args, env = {}) {
+  const r = spawnSync(process.execPath, [path.join(HERE, "pipeline.mjs"), ...args], {
+    cwd: HERE,
+    encoding: "utf8",
+    timeout: 180000,
+    env: { ...process.env, ...env },
+  });
+  return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" };
+}
+{
+  const opts = makeBaseOpts();
+  const outDir = path.join(tmpRoot, "pipeline-eval");
+  const pipelineEnv = { REQUIRE_GO: REQUIRE_GO ? "1" : "0", GO };
+  const expectedParity = hasGo ? "javascript+python+go" : "javascript+python";
+  const evalRun = runPipelineCli([
+    "evaluate",
+    "--receiver", opts.receiverPath,
+    "--receiver-sha256", opts.receiverPin,
+    "--evidence", opts.evidencePath,
+    "--evidence-sha256", opts.evidencePin,
+    "--case-mapping", opts.mappingPath,
+    "--case-mapping-sha256", opts.mappingPin,
+    "--expected-baseline-manifest-sha256", opts.baselinePin,
+    "--expected-revision-manifest-sha256", REVISION_PIN,
+    "--revision-manifest", MANIFEST,
+    "--out-dir", outDir,
+  ], pipelineEnv);
+  if (evalRun.status !== 0) {
+    fail(`pipeline evaluate failed: exit ${evalRun.status} ${evalRun.stdout}${evalRun.stderr}`);
+  } else {
+    const freezePath = path.join(outDir, "freeze-manifest.json");
+    const freeze = fs.existsSync(freezePath) ? readJson(freezePath) : null;
+    const pinLine = /FREEZE: (sha256:[0-9a-f]{64})/.exec(evalRun.stdout);
+    if (!freeze || !pinLine) {
+      fail("pipeline evaluate did not write a frozen manifest with a pin");
+    } else if (!evalRun.stdout.includes(`parity ${expectedParity}`)) {
+      fail(`pipeline evaluate parity mismatch: expected ${expectedParity}, got: ${evalRun.stdout.trim().slice(-240)}`);
+    } else if (hasGo && !freeze.parity?.executed?.includes("go")) {
+      fail("pipeline freeze manifest does not record Go execution");
+    } else if (REQUIRE_GO && (!freeze.parity?.required?.includes("go") || freeze.parity?.optional?.includes("go"))) {
+      fail("pipeline freeze manifest does not mark Go as required under REQUIRE_GO=1");
+    } else {
+      const verifyRun = runPipelineCli([
+        "verify",
+        "--freeze-dir", outDir,
+        "--expected-freeze-sha256", pinLine[1],
+        "--rerun",
+      ], pipelineEnv);
+      if (verifyRun.status !== 0 || !verifyRun.stdout.includes(`REPRODUCED: report bytes identical (parity ${expectedParity})`)) {
+        fail(`pipeline verify --rerun failed or lost parity: exit ${verifyRun.status} ${verifyRun.stdout}${verifyRun.stderr}`);
+      } else {
+        pass(`pipeline evaluate+verify rerun: ${expectedParity} parity`);
+      }
+    }
+  }
+}
+
 // 2. Missing receiver input fails closed, no fallback to baseline receiver.
 {
   const opts = makeBaseOpts();

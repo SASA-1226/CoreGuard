@@ -323,6 +323,7 @@ function modeEvaluate(args) {
       files[rel] = { sha256: sha256Hex(buf), bytes: buf.length, role: FROZEN_FILES[rel] };
     }
     const counts = countCases(report);
+    const requireGo = process.env.REQUIRE_GO === "1";
     const freeze = {
       schema: FREEZE_SCHEMA,
       evaluation_revision: EVAL_REVISION,
@@ -345,7 +346,11 @@ function modeEvaluate(args) {
         hold: counts.HOLD,
         not_evaluated: counts.NOT_EVALUATED,
       },
-      parity: { required: ["javascript", "python"], optional: ["go"] },
+      parity: {
+        required: requireGo ? ["javascript", "python", "go"] : ["javascript", "python"],
+        optional: requireGo ? [] : ["go"],
+        executed: run.languages,
+      },
       files,
       boundary: BOUNDARY,
     };
