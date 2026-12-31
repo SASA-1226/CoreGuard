@@ -7,7 +7,7 @@ This page is generated, not maintained. It answers one question before anyone el
 ## What the tree measured
 
 - Boundary audit: **3025 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **3317 tests**.
+- Suite size the documents pin: **3326 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
@@ -27,7 +27,7 @@ This page is generated, not maintained. It answers one question before anyone el
 | `GAP-TIMING` | PARTIAL | Any timing measurement, and any timing harness run | Any statement about side-channel resistance | research/zk/privacy-leakage-analysis.md | `research/zk/psl-policy-measurements.json` | #192 |
 | `GAP-AGGREGATION` | OPEN | Recursive aggregation of many operations into one short proof | Economic on-chain verification for high-volume agent traffic | research/zk/proof-system-comparison.md | — | #194 |
 | `GAP-REVIEW` | OPEN | An independent cryptographic review | Any statement stronger than RESEARCH, whatever the code does | spec/zk-threat-model-v0.1.md | — | #187 |
-| `GAP-API` | OPEN | A production service surface | Integration without reading the module | scripts/zk-api-stub.mjs | — | #195 |
+| `GAP-API` | CLOSED | A production service surface | Integration without reading the module | packages/zk-privacy/service/api.mjs | `packages/zk-privacy/service/api.mjs` | #195 |
 
 ## What each gap is today, in one line
 
@@ -42,13 +42,13 @@ This page is generated, not maintained. It answers one question before anyone el
 - **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.
 - **GAP-AGGREGATION** (OPEN) — Aggregation is an open research question with no design chosen.
 - **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built PSL backend is self-reviewed only and no external review has been performed.
-- **GAP-API** (OPEN) — The HTTP surface is a local stub with no persistence, no auth and no keys.
+- **GAP-API** (CLOSED) — CLOSED: reference HTTP surface with hashed bearer API keys (scopes, expiry, revocation), SQLite persistence with retention and subject deletion, per-key rate limits and auth-failure throttling; zkClaim stays NONE and proofBackend NOT_BUILT until independent review (GAP-REVIEW).
 
 ## Status counts
 
-- OPEN: **4**
+- OPEN: **3**
 - PARTIAL: **6**
-- CLOSED: **2**
+- CLOSED: **3**
 
 ## How this page stays true
 

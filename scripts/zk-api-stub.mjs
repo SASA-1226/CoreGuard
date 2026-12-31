@@ -1,173 +1,94 @@
 #!/usr/bin/env node
 /**
- * zk-api-stub.mjs — the smallest honest wire surface for CG-ZK/1.
+ * zk-api-stub.mjs — CLI entry for the CG-ZK/1 HTTP surface.
  *
- * An integrator should be able to start from something that answers, not from a
- * document. This server exposes exactly two operations and one health probe,
- * and it is the same gate behind all three:
+ * The implementation lives in packages/zk-privacy/service/api.mjs (reference
+ * production surface: bearer API keys hashed at rest, SQLite persistence,
+ * per-key rate limits, retention and subject deletion). This file keeps the
+ * historical script path and adds the operational CLI.
  *
- *   GET  /v1/health   → what protocol this is, that no backend exists
- *   POST /v1/seal     → canonical envelope, or the code that refused it
- *   POST /v1/verify   → bindingVerdict / verdict / code / l4Verdict / zkClaim
- *
- * What it cannot do, by construction: produce a proof, accept a proof, or return
- * a verdict other than NOT_PROVEN. A request that would need a backend gets
- * `PROOF_BACKEND_ABSENT` rather than a fabricated success.
+ * Boundary: zkClaim=NONE, proofBackend=NOT_BUILT, l4Claimable=false until an
+ * independent review exists (GAP-REVIEW). Keys are API authentication keys,
+ * not signing keys: sealing binds a claim, it does not sign or prove one.
  *
  * Usage:
- *   node scripts/zk-api-stub.mjs --listen 8788     # local stub, prints its origin
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --create-key --label ops [--scopes seal,verify,read,delete] [--rate-limit 60] [--expires-days 90]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --list-keys
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --revoke-key <keyId> [--reason ...]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 [--host 127.0.0.1]
  *   node scripts/zk-api-stub.mjs --self-check      # in-process round trip, exit 1 on drift
  *
- * No network egress, no persistence, no keys. Binds 127.0.0.1 by default.
+ * When serving, ZK_API_KEY (if set) is hashed and registered idempotently; the
+ * plaintext is never printed or persisted. Binds 127.0.0.1 by default.
  */
 
-import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS, sealEnvelope, verifyEnvelope } from "../packages/zk-privacy/index.mjs";
+import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS } from "../packages/zk-privacy/index.mjs";
 import { PROOF_SYSTEM_IDS } from "../packages/zk-privacy/proof-systems.mjs";
+import {
+  ZK_API_REVIEW_STATUS,
+  ZK_API_SCOPES,
+  createZkApiService,
+  healthOf,
+  startZkApi,
+} from "../packages/zk-privacy/service/api.mjs";
 
-const MAX_BODY_BYTES = 64 * 1024;
+export {
+  createZkApiServer,
+  createZkApiService,
+  healthOf,
+  sealRequest,
+  verifyRequest,
+  startZkApi,
+  hashApiKey,
+  ZK_API_REVIEW_STATUS,
+  ZK_API_ZK_CLAIM,
+  ZK_API_PROOF_BACKEND,
+} from "../packages/zk-privacy/service/api.mjs";
 
-const json = (res, status, payload) => {
-  const body = `${JSON.stringify(payload, null, 2)}\n`;
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(body), "cache-control": "no-store" });
-  res.end(body);
+const flag = (args, name, fallback = undefined) => {
+  const i = args.indexOf(name);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
 };
 
-const readBody = (req) =>
-  new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error("request body too large"), { code: "REQUEST_TOO_LARGE" }));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      const text = Buffer.concat(chunks).toString("utf8");
-      if (text.trim() === "") return resolve({});
-      try {
-        resolve(JSON.parse(text));
-      } catch {
-        reject(Object.assign(new Error("body is not JSON"), { code: "ENVELOPE_INVALID" }));
-      }
-    });
-    req.on("error", reject);
-  });
-
-/** Health is the whole claim, stated once. */
-export const healthOf = () => ({
-  protocol: "CG-ZK/1",
-  protocolVersion: "0.1",
-  status: "RESEARCH",
-  zkClaim: "NONE",
-  proofBackend: "NOT_BUILT",
-  l4Claimable: false,
-  operations: ["POST /v1/seal", "POST /v1/verify"],
-  families: [...PROOF_FAMILY_IDS],
-  privacyModes: [...PRIVACY_MODE_IDS],
-  proofSystems: [...PROOF_SYSTEM_IDS],
-  limits: [
-    "The envelope gate consumes no proof backend; every verdict is NOT_PROVEN. A scoped PSL policy circuit (SIGMA_PSL_MODP14) exists separately and is not exposed by this stub.",
-    "Sealing binds a claim; it does not prove one.",
-    "This stub holds no keys and reaches no network.",
-  ],
-});
-
-/** Seal one envelope. A refusal is returned as 400 plus the code, never as 500. */
-export function sealRequest(body) {
-  try {
-    const envelope = sealEnvelope({
-      proofFamily: body.proofFamily,
-      privacyMode: body.privacyMode,
-      proofSystemId: body.proofSystemId,
-      domain: body.domain,
-      publicInputs: body.publicInputs,
-      disclosures: body.disclosures ?? [],
-    });
-    return { status: 201, payload: { ok: true, envelope, zkClaim: "NONE", proofBackend: "NOT_BUILT" } };
-  } catch (error) {
-    return { status: 400, payload: { ok: false, code: error.code ?? "ENVELOPE_INVALID", reason: error.message, zkClaim: "NONE", proofBackend: "NOT_BUILT" } };
+const requireFlag = (args, name) => {
+  const value = flag(args, name);
+  if (value === undefined || value === "") {
+    process.stderr.write(`ZK-API: ERROR  ${name} is required\n`);
+    process.exit(2);
   }
-}
+  return value;
+};
 
-/** Verify one envelope against an expectation. The verdict is never upgraded. */
-export function verifyRequest(body) {
-  if (!body || typeof body.envelope !== "object" || body.envelope === null) {
-    return { status: 400, payload: { ok: false, code: "ENVELOPE_INVALID", reason: "body.envelope is required", zkClaim: "NONE", proofBackend: "NOT_BUILT" } };
-  }
-  const result = verifyEnvelope(body.envelope, body.expectation ?? {});
-  return {
-    status: 200,
-    payload: {
-      bindingVerdict: result.bindingVerdict,
-      verdict: result.verdict,
-      code: result.code ?? null,
-      l4Verdict: result.l4Verdict,
-      zkClaim: result.zkClaim,
-      proofBackend: result.proofBackend,
-      checks: result.checks,
-      envelopeDigest: result.envelopeDigest ?? null,
-    },
-  };
-}
-
-export function createZkApiServer() {
-  return createServer(async (req, res) => {
-    const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/v1/health") return json(res, 200, healthOf());
-    if (req.method !== "POST" || (url.pathname !== "/v1/seal" && url.pathname !== "/v1/verify")) {
-      return json(res, 404, { ok: false, code: "NOT_FOUND", operations: ["GET /v1/health", "POST /v1/seal", "POST /v1/verify"] });
-    }
-    let body;
-    try {
-      body = await readBody(req);
-    } catch (error) {
-      return json(res, error.code === "REQUEST_TOO_LARGE" ? 413 : 400, { ok: false, code: error.code, reason: error.message });
-    }
-    const routed = url.pathname === "/v1/seal" ? sealRequest(body) : verifyRequest(body);
-    return json(res, routed.status, routed.payload);
-  });
-}
-
-export async function startZkApi({ port = 0, host = "127.0.0.1" } = {}) {
-  const server = createZkApiServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, host, resolve);
-  });
-  const address = server.address();
-  return {
-    server,
-    origin: `http://${host}:${address.port}`,
-    close: () => new Promise((resolve) => server.close(resolve)),
-  };
-}
-
-/** Only a direct invocation serves or self-checks; importing this file is inert. */
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 const args = isMain ? process.argv.slice(2) : [];
+
 if (isMain && args.includes("--self-check")) {
-  const app = await startZkApi();
-  const call = async (path, body) => {
+  const app = await startZkApi({ bootstrapKey: true });
+  const token = app.bootstrapApiKey;
+  const call = async (path, body, { token: t = token, rawBody = undefined } = {}) => {
+    const headers = {};
+    if (body !== undefined || rawBody !== undefined) headers["content-type"] = "application/json";
+    if (t !== null) headers.authorization = `Bearer ${t}`;
     const response = await fetch(`${app.origin}${path}`, {
-      method: body === undefined ? "GET" : "POST",
-      headers: body === undefined ? undefined : { "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      method: body === undefined && rawBody === undefined ? "GET" : "POST",
+      headers,
+      body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: await response.json(), headers: response.headers };
   };
   const checks = [];
   const expect = (label, actual, wanted) => checks.push({ label, ok: actual === wanted, actual, wanted });
 
-  const health = await call("/v1/health");
+  const health = await call("/v1/health", undefined, { token: null });
   expect("health 200", health.status, 200);
   expect("health zkClaim", health.body.zkClaim, "NONE");
   expect("health backend", health.body.proofBackend, "NOT_BUILT");
+  expect("health review", health.body.reviewStatus, "ABSENT");
+
+  const unauthenticated = await call("/v1/seal", { proofFamily: PROOF_FAMILY_IDS[0] }, { token: null });
+  expect("seal requires key", unauthenticated.status, 401);
+  expect("401 keeps zkClaim", unauthenticated.body.zkClaim, "NONE");
 
   const domain = {
     chainId: 1116,
@@ -186,12 +107,18 @@ if (isMain && args.includes("--self-check")) {
   });
   expect("seal 201", sealed.status, 201);
   expect("seal has envelope", typeof sealed.body.envelope, "object");
+  expect("seal persists record", typeof sealed.body.record?.recordId, "string");
 
   const verified = await call("/v1/verify", { envelope: sealed.body.envelope, expectation: { receiptCommitment: domain.receiptCommitment } });
   expect("verify 200", verified.status, 200);
   expect("binding", verified.body.bindingVerdict, "VERIFIED");
   expect("never proven", verified.body.verdict, "NOT_PROVEN");
   expect("l4", verified.body.l4Verdict, "INCONCLUSIVE");
+  expect("verify persisted", typeof verified.body.verificationId, "string");
+
+  const record = await call(`/v1/records/${sealed.body.record.recordId}`);
+  expect("record readable", record.status, 200);
+  expect("record keeps zkClaim", record.body.zkClaim, "NONE");
 
   const refused = await call("/v1/verify", { envelope: sealed.body.envelope, expectation: { chainId: 1, networkDomain: "evm:ethereum" } });
   expect("cross-chain refusal code", refused.body.code, "DOMAIN_MISMATCH");
@@ -207,14 +134,74 @@ if (isMain && args.includes("--self-check")) {
 
   await app.close();
   const failed = checks.filter((check) => !check.ok);
-  for (const check of checks) process.stdout.write(`${check.ok ? "ok  " : "FAIL"} ${check.label}${check.ok ? "" : ` (got ${JSON.stringify(check.actual)}, wanted ${JSON.stringify(check.wanted)})`}\n`);
+  for (const check of checks) {
+    process.stdout.write(
+      `${check.ok ? "ok  " : "FAIL"} ${check.label}${check.ok ? "" : ` (got ${JSON.stringify(check.actual)}, wanted ${JSON.stringify(check.wanted)})`}\n`,
+    );
+  }
   process.stdout.write(`ZK-API-STUB: ${failed.length === 0 ? "PASS" : "FAIL"} (${checks.length - failed.length}/${checks.length} checks)\n`);
   process.exitCode = failed.length === 0 ? 0 : 1;
+} else if (isMain && args.includes("--create-key")) {
+  const storePath = requireFlag(args, "--store");
+  const svc = createZkApiService({ storePath });
+  try {
+    const scopes = flag(args, "--scopes") ? String(flag(args, "--scopes")).split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+    const rateLimit = flag(args, "--rate-limit");
+    const expiresDays = flag(args, "--expires-days");
+    const expiresAt = expiresDays !== undefined ? new Date(Date.now() + Number(expiresDays) * 86400000).toISOString() : undefined;
+    const issued = svc.issueKey({
+      label: flag(args, "--label", null),
+      scopes,
+      rateLimit: rateLimit !== undefined ? Number(rateLimit) : undefined,
+      expiresAt,
+    });
+    process.stdout.write(`${JSON.stringify({ keyId: issued.keyId, apiKey: issued.apiKey, record: issued.record, notice: "Store this apiKey now; only its SHA-256 hash is kept." }, null, 2)}\n`);
+  } finally {
+    svc.close();
+  }
+} else if (isMain && args.includes("--list-keys")) {
+  const storePath = requireFlag(args, "--store");
+  const svc = createZkApiService({ storePath });
+  try {
+    process.stdout.write(`${JSON.stringify({ keys: svc.listKeys() }, null, 2)}\n`);
+  } finally {
+    svc.close();
+  }
+} else if (isMain && args.includes("--revoke-key")) {
+  const storePath = requireFlag(args, "--store");
+  const keyId = requireFlag(args, "--revoke-key");
+  const svc = createZkApiService({ storePath });
+  try {
+    const record = svc.revokeKey(keyId, flag(args, "--reason", "revoked"));
+    process.stdout.write(`${JSON.stringify({ revoked: record }, null, 2)}\n`);
+  } catch (error) {
+    process.stderr.write(`ZK-API: ERROR  ${error.code ?? "ERROR"}: ${error.message}\n`);
+    process.exitCode = 1;
+  } finally {
+    svc.close();
+  }
 } else if (isMain && args.includes("--listen")) {
-  const port = Number(args[args.indexOf("--listen") + 1] ?? 8788);
-  const app = await startZkApi({ port });
-  process.stdout.write(`ZK-API-STUB: listening on ${app.origin} (zkClaim NONE, proofBackend NOT_BUILT)\n`);
+  const port = Number(flag(args, "--listen", "8788"));
+  const host = String(flag(args, "--host", "127.0.0.1"));
+  const storePath = requireFlag(args, "--store");
+  try {
+    const app = await startZkApi({
+      port,
+      host,
+      storePath,
+      bootstrapKey: process.env.ZK_API_KEY || undefined,
+    });
+    process.stdout.write(
+      `ZK-API: listening on ${app.origin} (zkClaim ${healthOf().zkClaim}, proofBackend ${healthOf().proofBackend}, auth bearer-api-key, store ${storePath})\n`,
+    );
+  } catch (error) {
+    process.stderr.write(`ZK-API: ERROR  ${error.code ?? "ERROR"}: ${error.message}\n`);
+    process.exitCode = 1;
+  }
 } else if (isMain) {
   process.stdout.write(`${JSON.stringify(healthOf(), null, 2)}\n`);
-  process.stdout.write("ZK-API-STUB: pass --listen <port> to serve, or --self-check to verify the round trip\n");
+  process.stdout.write(
+    `ZK-API: status RESEARCH · zkClaim NONE · proofBackend NOT_BUILT · reviewStatus ${ZK_API_REVIEW_STATUS}\n` +
+      `Pass --listen <port> --store <path> to serve, --create-key --store <path> to issue a key, or --self-check to verify the round trip. Scopes: ${ZK_API_SCOPES.join(", ")}.\n`,
+  );
 }

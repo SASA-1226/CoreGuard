@@ -147,12 +147,12 @@ export const GAPS = Object.freeze([
   },
   {
     id: "GAP-API",
-    state: "OPEN",
+    state: "CLOSED",
     missing: "A production service surface",
     blocks: "Integration without reading the module",
-    evidence: "scripts/zk-api-stub.mjs",
-    artifact: null,
-    absence: "The HTTP surface is a local stub with no persistence, no auth and no keys.",
+    evidence: "packages/zk-privacy/service/api.mjs",
+    artifact: "packages/zk-privacy/service/api.mjs",
+    absence: "CLOSED: reference HTTP surface with hashed bearer API keys (scopes, expiry, revocation), SQLite persistence with retention and subject deletion, per-key rate limits and auth-failure throttling; zkClaim stays NONE and proofBackend NOT_BUILT until independent review (GAP-REVIEW).",
     next: "#195",
   },
 ]);

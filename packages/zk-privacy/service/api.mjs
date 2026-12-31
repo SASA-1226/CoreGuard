@@ -1,0 +1,702 @@
+/**
+ * CG-ZK/1 HTTP surface — reference production server.
+ *
+ * Operations: seal an envelope, verify binding against an expectation, read
+ * persisted records/verifications, delete a subject's records, and read the
+ * scope on /v1/health. Every response keeps the honest boundary:
+ *
+ *   status: RESEARCH · zkClaim: NONE · proofBackend: NOT_BUILT · l4Claimable: false
+ *
+ * The review gate is explicit: zkClaim stays NONE while independent review is
+ * ABSENT (GAP-REVIEW). No code path here can return another value.
+ *
+ * Production properties:
+ *   - auth: Bearer API keys, stored only as tagged SHA-256 hashes, scoped,
+ *     revocable and optionally expiring; /v1/health and unknown-route 404 are
+ *     public. Authentication failures are throttled per IP.
+ *   - persistence: SQLite (node:sqlite) for keys, sealed envelopes,
+ *     verification results, rate windows and auth-failure counters. Records
+ *     carry a retention expiry and subject deletion tombstones them.
+ *   - keys: keys are API authentication keys, NOT signing keys. Sealing binds
+ *     a claim; it does not sign one and does not prove one.
+ *   - rate limits: per-key fixed window (default 60 requests / 60 s), 429 with
+ *     Retry-After.
+ *
+ * Not claimed: TLS (terminate at a reverse proxy), proof generation or
+ * verification (the envelope gate consumes no proof backend), independent
+ * review, or multi-tenant auth isolation beyond the storage partition label.
+ */
+
+import { createServer } from "node:http";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS, sealEnvelope, verifyEnvelope } from "../index.mjs";
+import { PROOF_SYSTEM_IDS } from "../proof-systems.mjs";
+import { openZkApiStore } from "./api-store.mjs";
+
+export const ZK_API_PROTOCOL = "CG-ZK/1";
+export const ZK_API_PROTOCOL_VERSION = "0.1";
+export const ZK_API_STATUS = "RESEARCH";
+/** Pinned to NONE while ZK_API_REVIEW_STATUS is ABSENT; see GAP-REVIEW. */
+export const ZK_API_ZK_CLAIM = "NONE";
+export const ZK_API_PROOF_BACKEND = "NOT_BUILT";
+export const ZK_API_REVIEW_STATUS = "ABSENT";
+
+export const ZK_API_SCOPES = Object.freeze(["seal", "verify", "read", "delete"]);
+export const DEFAULT_RATE_LIMIT = Object.freeze({ windowMs: 60_000, maxRequests: 60 });
+export const DEFAULT_RETENTION_DAYS = 30;
+export const MAX_RETENTION_DAYS = 365;
+export const DEFAULT_AUTH_FAILURE_LIMIT = 30;
+export const DEFAULT_AUTH_FAILURE_WINDOW_MS = 60_000;
+
+const MAX_BODY_BYTES = 64 * 1024;
+const KEY_HASH_TAG = "CG-ZK/1/api-key";
+
+export const OPERATIONS = Object.freeze([
+  "GET /v1/health",
+  "POST /v1/seal",
+  "POST /v1/verify",
+  "GET /v1/records/:id",
+  "GET /v1/verifications/:id",
+  "POST /v1/subjects/:id/delete",
+]);
+
+const apiError = (code, message) => Object.assign(new Error(message), { code });
+
+const sha256Hex = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+export const hashApiKey = (apiKey) => `sha256:${sha256Hex(`${KEY_HASH_TAG}\u0000${apiKey}`)}`;
+
+function newApiKey() {
+  const keyId = `key_${randomBytes(8).toString("hex")}`;
+  const apiKey = `cgzk_${randomBytes(32).toString("base64url")}`;
+  return { keyId, apiKey };
+}
+
+const iso = (ms) => new Date(ms).toISOString();
+
+function normalizeScopes(scopes) {
+  const list = scopes === undefined ? [...ZK_API_SCOPES] : Array.isArray(scopes) ? scopes : null;
+  if (!list || list.length === 0) throw apiError("SCOPE_INVALID", `scopes must be a non-empty subset of ${ZK_API_SCOPES.join(", ")}`);
+  const out = [...new Set(list.map((s) => String(s)))];
+  for (const scope of out) {
+    if (!ZK_API_SCOPES.includes(scope)) throw apiError("SCOPE_INVALID", `unknown scope: ${scope}`);
+  }
+  return out;
+}
+
+function normalizeRateLimit(value, fallback) {
+  const n = value === undefined || value === null ? fallback : Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 1_000_000) throw apiError("RATE_LIMIT_INVALID", "rateLimit must be an integer 1..1000000");
+  return n;
+}
+
+function normalizeExpiresAt(value) {
+  if (value === undefined || value === null) return null;
+  const t = Date.parse(String(value));
+  if (!Number.isFinite(t)) throw apiError("EXPIRES_INVALID", "expiresAt must be an ISO timestamp");
+  return new Date(t).toISOString();
+}
+
+function normalizeRetentionDays(value, fallback, max) {
+  if (value === undefined || value === null) return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > max) {
+    throw apiError("RETENTION_INVALID", `retentionDays must be integer 1..${max}`);
+  }
+  return n;
+}
+
+function normalizeSubjectId(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > 200) {
+    throw apiError("SUBJECT_INVALID", "subjectId must be a non-empty string of at most 200 characters");
+  }
+  return value;
+}
+
+/* ------------------------------------------------------------------ store */
+
+export function createZkApiService({
+  storePath = ":memory:",
+  tenantId = "default",
+  defaultRateLimit = DEFAULT_RATE_LIMIT,
+  defaultRetentionDays = DEFAULT_RETENTION_DAYS,
+  maxRetentionDays = MAX_RETENTION_DAYS,
+  authFailureLimit = DEFAULT_AUTH_FAILURE_LIMIT,
+  authFailureWindowMs = DEFAULT_AUTH_FAILURE_WINDOW_MS,
+  now = () => Date.now(),
+} = {}) {
+  const store = openZkApiStore(storePath);
+  const rateWindowMs = Math.max(1000, Number(defaultRateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs));
+  const defaultMaxRequests = normalizeRateLimit(defaultRateLimit.maxRequests, DEFAULT_RATE_LIMIT.maxRequests);
+
+  const publicKey = (rec) => ({
+    keyId: rec.keyId,
+    tenantId: rec.tenantId,
+    label: rec.label,
+    scopes: [...rec.scopes],
+    rateLimit: rec.rateLimit,
+    createdAt: rec.createdAt,
+    expiresAt: rec.expiresAt,
+    revokedAt: rec.revokedAt,
+    revocationReason: rec.revocationReason,
+    lastUsedAt: rec.lastUsedAt,
+  });
+
+  const publicEnvelopeRecord = (rec, { withEnvelope = false } = {}) => ({
+    id: rec.id,
+    kind: "sealed_envelope",
+    envelopeDigest: rec.envelopeDigest,
+    proofFamily: rec.proofFamily,
+    privacyMode: rec.privacyMode,
+    subjectId: rec.subjectId,
+    createdAt: rec.createdAt,
+    expiresAt: rec.expiresAt,
+    retentionDays: rec.retentionDays,
+    zkClaim: ZK_API_ZK_CLAIM,
+    proofBackend: ZK_API_PROOF_BACKEND,
+    ...(withEnvelope ? { envelope: JSON.parse(rec.envelopeJson) } : {}),
+  });
+
+  const publicVerificationRecord = (rec) => ({
+    id: rec.id,
+    kind: "verification_result",
+    envelopeDigest: rec.envelopeDigest,
+    bindingVerdict: rec.bindingVerdict,
+    verdict: rec.verdict,
+    code: rec.code ?? null,
+    l4Verdict: rec.l4Verdict,
+    zkClaim: rec.zkClaim,
+    proofBackend: rec.proofBackend,
+    checks: rec.checks,
+    createdAt: rec.createdAt,
+    expiresAt: rec.expiresAt,
+    retentionDays: rec.retentionDays,
+  });
+
+  const insertKey = (apiKey, opts = {}) => {
+    const scopes = normalizeScopes(opts.scopes);
+    const rateLimit = normalizeRateLimit(opts.rateLimit, defaultMaxRequests);
+    const expiresAt = normalizeExpiresAt(opts.expiresAt);
+    const keyId = opts.keyId ?? `key_${randomBytes(8).toString("hex")}`;
+    const rec = store.insertKey({
+      keyId,
+      tenantId: opts.tenantId ?? tenantId,
+      keyHash: hashApiKey(apiKey),
+      label: opts.label ?? null,
+      scopes,
+      rateLimit,
+      createdAt: iso(now()),
+      expiresAt,
+    });
+    return { keyId: rec.keyId, apiKey, record: publicKey(rec) };
+  };
+
+  return {
+    store,
+    tenantId,
+    now,
+    close() {
+      store.close();
+    },
+    issueKey({ label = null, scopes, rateLimit, expiresAt, tenantId: keyTenant } = {}) {
+      const { keyId, apiKey } = newApiKey();
+      const issued = insertKey(apiKey, { keyId, label, scopes, rateLimit, expiresAt, tenantId: keyTenant });
+      return { ...issued, apiKey };
+    },
+    /** Register an externally supplied key (for example from ZK_API_KEY); idempotent by hash. */
+    ensureKey(apiKey, opts = {}) {
+      if (typeof apiKey !== "string" || apiKey.length < 16) throw apiError("API_KEY_INVALID", "apiKey must be a string of at least 16 characters");
+      const existing = store.getKeyByHash(hashApiKey(apiKey));
+      if (existing) return { keyId: existing.keyId, record: publicKey(existing), created: false };
+      const issued = insertKey(apiKey, opts);
+      return { ...issued, created: true };
+    },
+    revokeKey(keyId, reason = "revoked") {
+      const rec = store.getKeyById(keyId);
+      if (!rec || rec.tenantId !== tenantId) throw apiError("KEY_NOT_FOUND", "api key not found");
+      const updated = store.revokeKey(keyId, iso(now()), reason);
+      return publicKey(updated);
+    },
+    listKeys({ tenantId: keyTenant = tenantId } = {}) {
+      return store.listKeys(keyTenant).map(publicKey);
+    },
+    activeKeyCount() {
+      return store.countActiveKeys(tenantId, iso(now()));
+    },
+    authenticate(apiKey) {
+      if (typeof apiKey !== "string" || apiKey.length === 0) {
+        return { ok: false, code: "UNAUTHORIZED", reason: "a bearer API key is required" };
+      }
+      const rec = store.getKeyByHash(hashApiKey(apiKey));
+      if (!rec) return { ok: false, code: "UNAUTHORIZED", reason: "API key is not recognized" };
+      if (rec.revokedAt) return { ok: false, code: "UNAUTHORIZED", reason: "API key is revoked" };
+      if (rec.expiresAt && Date.parse(rec.expiresAt) <= now()) {
+        return { ok: false, code: "UNAUTHORIZED", reason: "API key is expired" };
+      }
+      store.touchKey(rec.keyId, iso(now()));
+      return { ok: true, key: publicKey(rec) };
+    },
+    authThrottle(ip) {
+      const windowMs = Math.max(1000, Number(authFailureWindowMs));
+      const windowStart = Math.floor(now() / windowMs) * windowMs;
+      const count = store.getAuthFailureCount(ip, windowStart);
+      return {
+        throttled: count >= authFailureLimit,
+        count,
+        limit: authFailureLimit,
+        windowStart,
+        retryAfterSeconds: Math.max(1, Math.ceil((windowStart + windowMs - now()) / 1000)),
+      };
+    },
+    recordAuthFailure(ip) {
+      const windowMs = Math.max(1000, Number(authFailureWindowMs));
+      const windowStart = Math.floor(now() / windowMs) * windowMs;
+      return store.recordAuthFailure(ip, windowStart);
+    },
+    consumeRateLimit(key) {
+      const windowStart = Math.floor(now() / rateWindowMs) * rateWindowMs;
+      const limit = key.rateLimit ?? defaultMaxRequests;
+      const result = store.consumeRateLimit(key.keyId, windowStart, limit);
+      return {
+        allowed: result.allowed,
+        limit,
+        remaining: result.remaining,
+        windowSeconds: Math.ceil(rateWindowMs / 1000),
+        retryAfterSeconds: Math.max(1, Math.ceil((windowStart + rateWindowMs - now()) / 1000)),
+      };
+    },
+    seal(body, key, requestId = null) {
+      let retentionDays;
+      let subjectId;
+      try {
+        retentionDays = normalizeRetentionDays(body?.retentionDays, defaultRetentionDays, maxRetentionDays);
+        subjectId = normalizeSubjectId(body?.subjectId);
+      } catch (error) {
+        return {
+          status: 400,
+          payload: { ok: false, code: error.code ?? "RETENTION_INVALID", reason: error.message },
+        };
+      }
+      const sealed = sealRequest(body);
+      if (sealed.status !== 201) return sealed;
+      const ts = now();
+      const rec = store.insertEnvelope({
+        id: `rec_${randomUUID()}`,
+        tenantId,
+        keyId: key.keyId,
+        envelopeDigest: sealed.payload.envelope.envelopeDigest,
+        proofFamily: sealed.payload.envelope.proofFamily,
+        privacyMode: sealed.payload.envelope.privacyMode,
+        subjectId,
+        envelopeJson: JSON.stringify(sealed.payload.envelope),
+        createdAt: iso(ts),
+        expiresAt: iso(ts + retentionDays * 24 * 60 * 60 * 1000),
+        retentionDays,
+        metadata: { requestId },
+      });
+      return {
+        status: 201,
+        payload: {
+          ...sealed.payload,
+          record: { ...publicEnvelopeRecord(rec), recordId: rec.id },
+        },
+      };
+    },
+    verify(body, key, requestId = null) {
+      if (!body || typeof body.envelope !== "object" || body.envelope === null) {
+        return {
+          status: 400,
+          payload: { ok: false, code: "ENVELOPE_INVALID", reason: "body.envelope is required" },
+        };
+      }
+      const result = verifyEnvelope(body.envelope, body.expectation ?? {});
+      const ts = now();
+      const retentionDays = defaultRetentionDays;
+      const rec = store.insertVerification({
+        id: `ver_${randomUUID()}`,
+        tenantId,
+        keyId: key.keyId,
+        envelopeDigest: result.envelopeDigest ?? null,
+        bindingVerdict: result.bindingVerdict,
+        verdict: result.verdict,
+        code: result.code ?? null,
+        l4Verdict: result.l4Verdict,
+        zkClaim: result.zkClaim,
+        proofBackend: result.proofBackend,
+        checks: result.checks,
+        createdAt: iso(ts),
+        expiresAt: iso(ts + retentionDays * 24 * 60 * 60 * 1000),
+        retentionDays,
+      });
+      return {
+        status: 200,
+        payload: {
+          verificationId: rec.id,
+          bindingVerdict: result.bindingVerdict,
+          verdict: result.verdict,
+          code: result.code ?? null,
+          l4Verdict: result.l4Verdict,
+          zkClaim: result.zkClaim,
+          proofBackend: result.proofBackend,
+          checks: result.checks,
+          envelopeDigest: result.envelopeDigest ?? null,
+        },
+      };
+    },
+    getRecord(id) {
+      const rec = store.getEnvelope(tenantId, String(id));
+      if (!rec) return null;
+      if (rec.tombstone) return null;
+      if (Date.parse(rec.expiresAt) <= now()) return null;
+      return publicEnvelopeRecord(rec, { withEnvelope: true });
+    },
+    getVerification(id) {
+      const rec = store.getVerification(tenantId, String(id));
+      if (!rec) return null;
+      if (Date.parse(rec.expiresAt) <= now()) return null;
+      return publicVerificationRecord(rec);
+    },
+    deleteSubject(subjectId, reason = "subject_request") {
+      const id = normalizeSubjectId(subjectId);
+      if (id === null) throw apiError("SUBJECT_INVALID", "subjectId is required");
+      return store.deleteSubjectEnvelopes(tenantId, id, iso(now()), reason);
+    },
+  };
+}
+
+/* ------------------------------------------------------------- pure routes */
+
+const json = (res, status, payload, extraHeaders = {}) => {
+  const body = `${JSON.stringify(payload, null, 2)}\n`;
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "content-length": Buffer.byteLength(body),
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    ...extraHeaders,
+  });
+  res.end(body);
+};
+
+const readBody = (req) =>
+  new Promise((resolve, reject) => {
+    let size = 0;
+    let tooLarge = false;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        // Keep draining so the client can read the 413 instead of seeing a
+        // reset socket; stop buffering and reject at end of stream.
+        tooLarge = true;
+        chunks.length = 0;
+        return;
+      }
+      if (tooLarge) return;
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (tooLarge) {
+        reject(Object.assign(new Error("request body too large"), { code: "REQUEST_TOO_LARGE" }));
+        return;
+      }
+      const text = Buffer.concat(chunks).toString("utf8");
+      if (text.trim() === "") return resolve({});
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        return reject(Object.assign(new Error("body is not JSON"), { code: "ENVELOPE_INVALID" }));
+      }
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return reject(Object.assign(new Error("body must be a JSON object"), { code: "ENVELOPE_INVALID" }));
+      }
+      return resolve(parsed);
+    });
+    req.on("error", reject);
+  });
+
+/** Health is the whole claim, stated once. */
+export const healthOf = ({
+  persistence = "in-memory",
+  rateLimit = DEFAULT_RATE_LIMIT,
+  reviewStatus = ZK_API_REVIEW_STATUS,
+} = {}) => ({
+  protocol: ZK_API_PROTOCOL,
+  protocolVersion: ZK_API_PROTOCOL_VERSION,
+  status: ZK_API_STATUS,
+  zkClaim: ZK_API_ZK_CLAIM,
+  proofBackend: ZK_API_PROOF_BACKEND,
+  l4Claimable: false,
+  reviewStatus,
+  auth: "bearer-api-key",
+  persistence,
+  rateLimit: {
+    windowSeconds: Math.ceil(Number(rateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs) / 1000),
+    maxRequestsPerKey: Number(rateLimit.maxRequests ?? DEFAULT_RATE_LIMIT.maxRequests),
+  },
+  operations: ["POST /v1/seal", "POST /v1/verify"],
+  families: [...PROOF_FAMILY_IDS],
+  privacyModes: [...PRIVACY_MODE_IDS],
+  proofSystems: [...PROOF_SYSTEM_IDS],
+  limits: [
+    "The envelope gate consumes no proof backend; every verdict is NOT_PROVEN. A scoped PSL policy circuit (SIGMA_PSL_MODP14) exists separately and is not exposed by this API.",
+    "Sealing binds a claim; it does not prove one.",
+    "zkClaim stays NONE and proofBackend stays NOT_BUILT until an independent review exists; this service cannot change either.",
+    "API keys authenticate callers; they do not sign envelopes or prove authorship. Keys are stored only as SHA-256 hashes.",
+    "Persistence stores envelopes and verdicts; storage does not raise a binding into a proof.",
+  ],
+});
+
+/** Seal one envelope. A refusal is returned as 400 plus the code, never as 500. */
+export function sealRequest(body) {
+  try {
+    const envelope = sealEnvelope({
+      proofFamily: body.proofFamily,
+      privacyMode: body.privacyMode,
+      proofSystemId: body.proofSystemId,
+      domain: body.domain,
+      publicInputs: body.publicInputs,
+      disclosures: body.disclosures ?? [],
+    });
+    return {
+      status: 201,
+      payload: { ok: true, envelope, zkClaim: ZK_API_ZK_CLAIM, proofBackend: ZK_API_PROOF_BACKEND },
+    };
+  } catch (error) {
+    return {
+      status: 400,
+      payload: {
+        ok: false,
+        code: error.code ?? "ENVELOPE_INVALID",
+        reason: error.message,
+        zkClaim: ZK_API_ZK_CLAIM,
+        proofBackend: ZK_API_PROOF_BACKEND,
+      },
+    };
+  }
+}
+
+/** Verify one envelope against an expectation. The verdict is never upgraded. */
+export function verifyRequest(body) {
+  if (!body || typeof body.envelope !== "object" || body.envelope === null) {
+    return {
+      status: 400,
+      payload: {
+        ok: false,
+        code: "ENVELOPE_INVALID",
+        reason: "body.envelope is required",
+        zkClaim: ZK_API_ZK_CLAIM,
+        proofBackend: ZK_API_PROOF_BACKEND,
+      },
+    };
+  }
+  const result = verifyEnvelope(body.envelope, body.expectation ?? {});
+  return {
+    status: 200,
+    payload: {
+      bindingVerdict: result.bindingVerdict,
+      verdict: result.verdict,
+      code: result.code ?? null,
+      l4Verdict: result.l4Verdict,
+      zkClaim: result.zkClaim,
+      proofBackend: result.proofBackend,
+      checks: result.checks,
+      envelopeDigest: result.envelopeDigest ?? null,
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ server */
+
+function bearerOf(header) {
+  if (typeof header !== "string") return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+}
+
+function routeScope(method, pathname) {
+  if (method === "POST" && pathname === "/v1/seal") return "seal";
+  if (method === "POST" && pathname === "/v1/verify") return "verify";
+  if (method === "GET" && /^\/v1\/records\/[^/]+$/.test(pathname)) return "read";
+  if (method === "GET" && /^\/v1\/verifications\/[^/]+$/.test(pathname)) return "read";
+  if (method === "POST" && /^\/v1\/subjects\/[^/]+\/delete$/.test(pathname)) return "delete";
+  return null;
+}
+
+export function createZkApiServer(options = {}) {
+  const service = createZkApiService(options);
+  const persistence = options.storePath && options.storePath !== ":memory:" ? "sqlite" : "in-memory";
+  let bootstrapApiKey = null;
+  try {
+    if (typeof options.bootstrapKey === "string" && options.bootstrapKey.length > 0) {
+      service.ensureKey(options.bootstrapKey, { label: "bootstrap", scopes: [...ZK_API_SCOPES] });
+    } else if (options.bootstrapKey === true && service.activeKeyCount() === 0) {
+      const issued = service.issueKey({ label: "bootstrap", scopes: [...ZK_API_SCOPES] });
+      bootstrapApiKey = issued.apiKey;
+    }
+    if (service.activeKeyCount() === 0) {
+      throw apiError("API_KEY_REQUIRED", "no active API key exists; issue one first (--create-key) or pass bootstrapKey");
+    }
+  } catch (error) {
+    service.close();
+    throw error;
+  }
+
+  const deny = (res, status, code, reason, extraHeaders = {}) =>
+    json(
+      res,
+      status,
+      {
+        ok: false,
+        code,
+        reason,
+        zkClaim: ZK_API_ZK_CLAIM,
+        proofBackend: ZK_API_PROOF_BACKEND,
+        l4Claimable: false,
+      },
+      extraHeaders,
+    );
+
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    const pathname = url.pathname;
+    const method = req.method ?? "GET";
+
+    if (method === "GET" && pathname === "/v1/health") {
+      return json(res, 200, healthOf({ persistence, rateLimit: options.defaultRateLimit ?? DEFAULT_RATE_LIMIT }));
+    }
+
+    const scope = routeScope(method, pathname);
+    if (!scope) {
+      return json(res, 404, {
+        ok: false,
+        code: "NOT_FOUND",
+        operations: [...OPERATIONS],
+        zkClaim: ZK_API_ZK_CLAIM,
+        proofBackend: ZK_API_PROOF_BACKEND,
+        l4Claimable: false,
+      });
+    }
+
+    const ip = req.socket?.remoteAddress ?? "unknown";
+    const throttle = service.authThrottle(ip);
+    if (throttle.throttled) {
+      return deny(res, 429, "RATE_LIMITED", "too many authentication failures", {
+        "retry-after": String(throttle.retryAfterSeconds),
+      });
+    }
+
+    const auth = service.authenticate(bearerOf(req.headers.authorization));
+    if (!auth.ok) {
+      service.recordAuthFailure(ip);
+      return deny(res, 401, "UNAUTHORIZED", auth.reason);
+    }
+
+    const rate = service.consumeRateLimit(auth.key);
+    if (rate.allowed !== true) {
+      return json(
+        res,
+        429,
+        {
+          ok: false,
+          code: "RATE_LIMITED",
+          reason: "rate limit exceeded for this API key",
+          limit: rate.limit,
+          windowSeconds: rate.windowSeconds,
+          retryAfterSeconds: rate.retryAfterSeconds,
+          remaining: 0,
+          zkClaim: ZK_API_ZK_CLAIM,
+          proofBackend: ZK_API_PROOF_BACKEND,
+          l4Claimable: false,
+        },
+        { "retry-after": String(rate.retryAfterSeconds) },
+      );
+    }
+
+    if (!auth.key.scopes.includes(scope)) {
+      return deny(res, 403, "FORBIDDEN", `API key lacks required scope: ${scope}`);
+    }
+
+    const requestId = typeof req.headers["x-request-id"] === "string" ? req.headers["x-request-id"].slice(0, 128) : randomUUID();
+    const finish = (routed) =>
+      json(
+        res,
+        routed.status,
+        {
+          ...routed.payload,
+          zkClaim: ZK_API_ZK_CLAIM,
+          proofBackend: ZK_API_PROOF_BACKEND,
+          l4Claimable: false,
+        },
+        { "x-request-id": requestId, "ratelimit-remaining": String(rate.remaining) },
+      );
+
+    try {
+      if (method === "POST" && pathname === "/v1/seal") {
+        const body = await readBody(req);
+        return finish(service.seal(body, auth.key, requestId));
+      }
+      if (method === "POST" && pathname === "/v1/verify") {
+        const body = await readBody(req);
+        return finish(service.verify(body, auth.key, requestId));
+      }
+      const recordMatch = /^\/v1\/records\/([^/]+)$/.exec(pathname);
+      if (method === "GET" && recordMatch) {
+        const record = service.getRecord(decodeURIComponent(recordMatch[1]));
+        if (!record) return deny(res, 404, "NOT_FOUND", "record not found, expired, or deleted");
+        return finish({ status: 200, payload: { ok: true, record } });
+      }
+      const verificationMatch = /^\/v1\/verifications\/([^/]+)$/.exec(pathname);
+      if (method === "GET" && verificationMatch) {
+        const verification = service.getVerification(decodeURIComponent(verificationMatch[1]));
+        if (!verification) return deny(res, 404, "NOT_FOUND", "verification not found or expired");
+        return finish({ status: 200, payload: { ok: true, verification } });
+      }
+      const deleteMatch = /^\/v1\/subjects\/([^/]+)\/delete$/.exec(pathname);
+      if (method === "POST" && deleteMatch) {
+        const body = await readBody(req);
+        const deletedCount = service.deleteSubject(decodeURIComponent(deleteMatch[1]), body.reason ?? "subject_request");
+        return finish({ status: 200, payload: { ok: true, subjectId: decodeURIComponent(deleteMatch[1]), deletedCount } });
+      }
+      return deny(res, 404, "NOT_FOUND", "route not found");
+    } catch (error) {
+      if (error.code === "REQUEST_TOO_LARGE") return deny(res, 413, "REQUEST_TOO_LARGE", error.message);
+      if (error.code === "ENVELOPE_INVALID" || error.code === "SUBJECT_INVALID") {
+        return deny(res, 400, error.code, error.message);
+      }
+      return deny(res, 500, "INTERNAL_ERROR", "internal error");
+    }
+  });
+
+  server.zkService = service;
+  server.bootstrapApiKey = bootstrapApiKey;
+  return server;
+}
+
+export async function startZkApi({ port = 0, host = "127.0.0.1", ...options } = {}) {
+  const server = createZkApiServer(options);
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, resolve);
+  });
+  const address = server.address();
+  return {
+    server,
+    origin: `http://${host}:${address.port}`,
+    service: server.zkService,
+    bootstrapApiKey: server.bootstrapApiKey,
+    storePath: options.storePath ?? ":memory:",
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          try {
+            server.zkService.close();
+          } catch {
+            // already closed
+          }
+          resolve();
+        });
+      }),
+  };
+}

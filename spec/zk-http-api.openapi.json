@@ -3,22 +3,25 @@
   "info": {
     "title": "CG-ZK/1 wire surface",
     "version": "0.1.0",
-    "description": "The minimal HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, and read the scope. Reference implementation: scripts/zk-api-stub.mjs — a local stub with no persistence, no auth, no keys and no network egress. zkClaim is NONE and proofBackend is NOT_BUILT on every response; no operation can raise a verdict above NOT_PROVEN for a proof.",
+    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, and read retained records/verifications. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry, per-key rate limits and subject deletion. zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
     "x-protocol": "CG-ZK/1",
     "x-status": "RESEARCH",
     "x-zkClaim": "NONE",
     "x-proofBackend": "NOT_BUILT",
-    "x-l4Claimable": false
+    "x-l4Claimable": false,
+    "x-reviewStatus": "ABSENT"
   },
-  "servers": [{ "url": "http://127.0.0.1:8788", "description": "Local stub (loopback, ephemeral)" }],
+  "servers": [{ "url": "http://127.0.0.1:8788", "description": "Local reference server (loopback by default; terminate TLS at a reverse proxy)" }],
+  "security": [{ "bearerAuth": [] }],
   "paths": {
     "/v1/health": {
       "get": {
         "operationId": "health",
+        "security": [],
         "summary": "Scope of the deployment, including what it cannot do",
         "responses": {
           "200": {
-            "description": "Scope and limits",
+            "description": "Scope, auth, persistence, rate limit and explicit limits",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
           }
         }
@@ -27,22 +30,35 @@
     "/v1/seal": {
       "post": {
         "operationId": "seal",
-        "summary": "Produce a canonical envelope, or the code that refused it",
+        "summary": "Produce a canonical envelope, persist it, or return the code that refused it",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SealRequest" } } }
         },
         "responses": {
           "201": {
-            "description": "Envelope sealed. This is a binding, not a proof.",
+            "description": "Envelope sealed and recorded. This is a binding, not a proof.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SealResponse" } } }
           },
           "400": {
             "description": "Refused before an envelope existed",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           },
+          "401": {
+            "description": "Missing, invalid, revoked or expired bearer API key",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
+          "403": {
+            "description": "API key lacks the seal scope",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
           "413": {
             "description": "Request body over the 64 KiB cap",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
+          "429": {
+            "description": "Per-key rate limit or per-IP authentication-failure throttle exceeded",
+            "headers": { "Retry-After": { "schema": { "type": "integer" }, "description": "Seconds until the window resets" } },
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           }
         }
@@ -51,7 +67,7 @@
     "/v1/verify": {
       "post": {
         "operationId": "verify",
-        "summary": "Check binding against an expectation; the proof axis stays NOT_PROVEN",
+        "summary": "Check binding against an expectation and persist the verdict; the proof axis stays NOT_PROVEN",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerifyRequest" } } }
@@ -64,12 +80,105 @@
           "400": {
             "description": "Malformed request: no envelope, or not JSON",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
+          "401": {
+            "description": "Missing, invalid, revoked or expired bearer API key",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
+          "403": {
+            "description": "API key lacks the verify scope",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
+          "413": {
+            "description": "Request body over the 64 KiB cap",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
+          },
+          "429": {
+            "description": "Per-key rate limit or per-IP authentication-failure throttle exceeded",
+            "headers": { "Retry-After": { "schema": { "type": "integer" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           }
+        }
+      }
+    },
+    "/v1/records/{id}": {
+      "get": {
+        "operationId": "getRecord",
+        "summary": "Read a retained sealed-envelope record (requires read scope)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Record with envelope while within retention and not tombstoned",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecordResponse" } } }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "404": { "description": "Not found, expired or deleted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+        }
+      }
+    },
+    "/v1/verifications/{id}": {
+      "get": {
+        "operationId": "getVerification",
+        "summary": "Read a retained verification result (requires read scope)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Verification result while within retention",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerificationResponse" } } }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "404": { "description": "Not found or expired", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+        }
+      }
+    },
+    "/v1/subjects/{id}/delete": {
+      "post": {
+        "operationId": "deleteSubject",
+        "summary": "Tombstone all sealed-envelope records for a subject (requires delete scope)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "reason": { "type": "string" } } } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Deletion count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok", "subjectId", "deletedCount", "zkClaim", "proofBackend", "l4Claimable"],
+                  "properties": {
+                    "ok": { "type": "boolean", "enum": [true] },
+                    "subjectId": { "type": "string" },
+                    "deletedCount": { "type": "integer" },
+                    "zkClaim": { "type": "string", "enum": ["NONE"] },
+                    "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+                    "l4Claimable": { "type": "boolean", "enum": [false] }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
         }
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key issued by the key CLI or ZK_API_KEY. Stored only as a tagged SHA-256 hash; scoped, revocable and optionally expiring. Not a signing key."
+      }
+    },
     "schemas": {
       "Domain": {
         "type": "object",
@@ -90,22 +199,23 @@
         "properties": {
           "proofFamily": { "type": "string", "enum": ["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_SPENDING_LIMITS", "PRIVATE_AGENT_AUTHORIZATION"] },
           "privacyMode": { "type": "string", "enum": ["SELECTIVE_PRIVACY", "FULL_PRIVATE_EXECUTION", "ADAPTIVE_PRIVACY"] },
-          "proofSystemId": { "type": "string", "enum": ["GROTH16", "PLONK_HALO2", "STARK"] },
+          "proofSystemId": { "type": "string", "enum": ["GROTH16", "PLONK_HALO2", "STARK", "SIGMA_PSL_MODP14"] },
           "domain": { "$ref": "#/components/schemas/Domain" },
           "publicInputs": { "type": "object", "additionalProperties": true, "description": "Public by definition. Witness-class names are refused: PUBLIC_INPUTS_LEAK." },
-          "disclosures": { "type": "array", "items": { "type": "string" } }
+          "disclosures": { "type": "array", "items": { "type": "string" } },
+          "subjectId": { "type": "string", "description": "Optional deletion subject for the persisted record." },
+          "retentionDays": { "type": "integer", "minimum": 1, "maximum": 365, "description": "Retention for the persisted record; default 30." }
         }
       },
       "Envelope": {
         "type": "object",
-        "description": "Canonical sealed envelope: body plus three tagged digests.",
-        "required": ["schema", "protocol", "proofFamily", "privacyMode", "proofSystem", "domain", "domainDigest", "publicInputs", "publicInputsDigest", "envelopeDigest", "zkClaim", "proofBackend"],
+        "description": "Canonical sealed envelope: body plus tagged digests.",
+        "required": ["protocol", "proofFamily", "privacyMode", "proofSystem", "domain", "domainDigest", "publicInputs", "publicInputsDigest", "envelopeDigest", "zkClaim", "proofBackend"],
         "properties": {
-          "schema": { "type": "string" },
           "protocol": { "type": "string", "example": "CG-ZK/1" },
           "proofFamily": { "type": "string" },
           "privacyMode": { "type": "string" },
-          "proofSystem": { "type": "object", "properties": { "id": { "type": "string" }, "status": { "type": "string", "enum": ["NOT_BUILT"] } } },
+          "proofSystem": { "type": "object", "properties": { "id": { "type": "string" }, "adapterVersion": { "type": "string" } } },
           "domain": { "$ref": "#/components/schemas/Domain" },
           "domainDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
           "publicInputs": { "type": "object" },
@@ -118,12 +228,29 @@
       },
       "SealResponse": {
         "type": "object",
-        "required": ["ok", "envelope", "zkClaim", "proofBackend"],
+        "required": ["ok", "envelope", "record", "zkClaim", "proofBackend", "l4Claimable"],
         "properties": {
           "ok": { "type": "boolean", "enum": [true] },
           "envelope": { "$ref": "#/components/schemas/Envelope" },
+          "record": {
+            "type": "object",
+            "required": ["recordId", "kind", "envelopeDigest", "zkClaim", "proofBackend"],
+            "properties": {
+              "recordId": { "type": "string" },
+              "id": { "type": "string" },
+              "kind": { "type": "string", "enum": ["sealed_envelope"] },
+              "envelopeDigest": { "type": "string" },
+              "subjectId": { "type": "string", "nullable": true },
+              "createdAt": { "type": "string" },
+              "expiresAt": { "type": "string" },
+              "retentionDays": { "type": "integer" },
+              "zkClaim": { "type": "string", "enum": ["NONE"] },
+              "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] }
+            }
+          },
           "zkClaim": { "type": "string", "enum": ["NONE"] },
-          "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] }
+          "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+          "l4Claimable": { "type": "boolean", "enum": [false] }
         }
       },
       "VerifyRequest": {
@@ -133,47 +260,66 @@
           "envelope": { "$ref": "#/components/schemas/Envelope" },
           "expectation": {
             "type": "object",
-            "additionalProperties": false,
-            "description": "Fields that must match the envelope's domain. A mismatch is INVALID with a named code.",
-            "properties": {
-              "chainId": { "type": "integer" },
-              "networkDomain": { "type": "string" },
-              "protocolVersion": { "type": "string" },
-              "policyHash": { "type": "string" },
-              "receiptCommitment": { "type": "string" },
-              "circuitVersion": { "type": "string" }
-            }
+            "additionalProperties": true,
+            "description": "Fields that must match the envelope's domain. A mismatch is INVALID with a named code."
           }
         }
       },
       "VerifyResponse": {
         "type": "object",
-        "required": ["bindingVerdict", "verdict", "code", "l4Verdict", "zkClaim", "proofBackend"],
+        "required": ["verificationId", "bindingVerdict", "verdict", "code", "l4Verdict", "zkClaim", "proofBackend", "l4Claimable"],
         "properties": {
+          "verificationId": { "type": "string" },
           "bindingVerdict": { "type": "string", "enum": ["VERIFIED", "INVALID"] },
-          "verdict": { "type": "string", "enum": ["NOT_PROVEN", "INVALID"], "description": "Never VERIFIED: no verifier exists." },
-          "code": { "type": "string", "nullable": true, "enum": ["PROOF_BACKEND_ABSENT", "DOMAIN_MISMATCH", "COMMITMENT_MISMATCH", "POLICY_MISMATCH", "CIRCUIT_VERSION_MISMATCH", "ENVELOPE_INVALID", "PROOF_SYSTEM_UNKNOWN", "PROOF_FAMILY_UNKNOWN", "PRIVACY_MODE_UNKNOWN", "L4_CLAIM_UNSUPPORTED", null] },
+          "verdict": { "type": "string", "enum": ["NOT_PROVEN", "INVALID"], "description": "Never VERIFIED: no proof backend exists on this surface." },
+          "code": { "type": "string", "nullable": true, "enum": ["PROOF_BACKEND_ABSENT", "DOMAIN_MISMATCH", "COMMITMENT_MISMATCH", "POLICY_MISMATCH", "CIRCUIT_VERSION_MISMATCH", "ENVELOPE_INVALID", "PROOF_SYSTEM_UNKNOWN", "PROOF_FAMILY_UNKNOWN", "PRIVACY_MODE_UNKNOWN", "PUBLIC_INPUTS_LEAK", "PUBLIC_INPUTS_MISMATCH", "DISCLOSURE_DIGEST_MISMATCH", "GRANULARITY_INVALID", "PROTOCOL_MISMATCH", "PROTOCOL_VERSION_MISMATCH", "DOMAIN_INVALID", "L4_CLAIM_UNSUPPORTED", null] },
           "l4Verdict": { "type": "string", "enum": ["INCONCLUSIVE"] },
           "zkClaim": { "type": "string", "enum": ["NONE"] },
           "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+          "l4Claimable": { "type": "boolean", "enum": [false] },
           "checks": { "type": "object", "additionalProperties": { "type": "boolean" } },
           "envelopeDigest": { "type": "string", "nullable": true }
         }
       },
+      "RecordResponse": {
+        "type": "object",
+        "required": ["ok", "record", "zkClaim", "proofBackend", "l4Claimable"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "record": { "type": "object" },
+          "zkClaim": { "type": "string", "enum": ["NONE"] },
+          "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+          "l4Claimable": { "type": "boolean", "enum": [false] }
+        }
+      },
+      "VerificationResponse": {
+        "type": "object",
+        "required": ["ok", "verification", "zkClaim", "proofBackend", "l4Claimable"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "verification": { "type": "object" },
+          "zkClaim": { "type": "string", "enum": ["NONE"] },
+          "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+          "l4Claimable": { "type": "boolean", "enum": [false] }
+        }
+      },
       "Refusal": {
         "type": "object",
-        "required": ["ok", "code"],
+        "required": ["ok", "code", "zkClaim", "proofBackend", "l4Claimable"],
         "properties": {
           "ok": { "type": "boolean", "enum": [false] },
-          "code": { "type": "string" },
+          "code": { "type": "string", "enum": ["ENVELOPE_INVALID", "PUBLIC_INPUTS_LEAK", "FAMILY_UNKNOWN", "PRIVACY_MODE_UNKNOWN", "PROOF_SYSTEM_UNKNOWN", "DOMAIN_INVALID", "RETENTION_INVALID", "SUBJECT_INVALID", "UNAUTHORIZED", "FORBIDDEN", "RATE_LIMITED", "REQUEST_TOO_LARGE", "NOT_FOUND", "INTERNAL_ERROR"] },
           "reason": { "type": "string" },
+          "retryAfterSeconds": { "type": "integer" },
+          "operations": { "type": "array", "items": { "type": "string" } },
           "zkClaim": { "type": "string", "enum": ["NONE"] },
-          "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] }
+          "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+          "l4Claimable": { "type": "boolean", "enum": [false] }
         }
       },
       "Health": {
         "type": "object",
-        "required": ["protocol", "status", "zkClaim", "proofBackend", "l4Claimable", "operations", "limits"],
+        "required": ["protocol", "status", "zkClaim", "proofBackend", "l4Claimable", "reviewStatus", "auth", "persistence", "operations", "limits"],
         "properties": {
           "protocol": { "type": "string", "enum": ["CG-ZK/1"] },
           "protocolVersion": { "type": "string" },
@@ -181,6 +327,16 @@
           "zkClaim": { "type": "string", "enum": ["NONE"] },
           "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
           "l4Claimable": { "type": "boolean", "enum": [false] },
+          "reviewStatus": { "type": "string", "enum": ["ABSENT"] },
+          "auth": { "type": "string", "enum": ["bearer-api-key"] },
+          "persistence": { "type": "string", "enum": ["sqlite", "in-memory"] },
+          "rateLimit": {
+            "type": "object",
+            "properties": {
+              "windowSeconds": { "type": "integer" },
+              "maxRequestsPerKey": { "type": "integer" }
+            }
+          },
           "operations": { "type": "array", "items": { "type": "string" } },
           "families": { "type": "array", "items": { "type": "string" } },
           "privacyModes": { "type": "array", "items": { "type": "string" } },
