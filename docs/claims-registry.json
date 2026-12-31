@@ -50,7 +50,7 @@
       "recheck": "npm test",
       "external": false,
       "derived": {
-        "testsTotal": 3400
+        "testsTotal": 3410
       },
       "deriveError": null,
       "downgraded": null,

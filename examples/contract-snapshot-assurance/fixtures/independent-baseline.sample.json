@@ -1,0 +1,53 @@
+{
+  "schema": "coreguard.contract-snapshot.external-baseline.sample/1",
+  "authorship": "EXTERNAL_OPERATOR_SUPPLIED_SAMPLE_PLACEHOLDER",
+  "ownershipNotice": "This file is a format sample placed in the repository to show how an external party supplies its own cases and expected outcomes. It is NOT BeyondGlobal's baseline, NOT independently authored by BeyondGlobal, and carries no claim of outside review. A real baseline must be authored and frozen by the external party.",
+  "cases": [
+    {
+      "id": "EXT-01",
+      "group": "EXTERNAL_INDEPENDENT",
+      "title": "external case: payment confirmation observed, settlement confirmation absent",
+      "setup": {
+        "evidence": ["payment.confirmed"]
+      },
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false
+      }
+    },
+    {
+      "id": "EXT-02",
+      "group": "EXTERNAL_INDEPENDENT",
+      "title": "external case: payment confirmation plus independent settlement confirmation",
+      "setup": {
+        "evidence": ["payment.confirmed", "settlement.settled"]
+      },
+      "expected": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executorCalls": 1,
+        "reconciliationRequired": false
+      }
+    },
+    {
+      "id": "EXT-03",
+      "group": "EXTERNAL_INDEPENDENT",
+      "title": "external case: authorization expires before the execution boundary",
+      "setup": {
+        "evidence": ["payment.confirmed", "settlement.settled"],
+        "authorization": "valid",
+        "boundary": "expiredAtExecution"
+      },
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false
+      }
+    }
+  ]
+}
