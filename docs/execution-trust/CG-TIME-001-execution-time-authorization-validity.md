@@ -1,82 +1,169 @@
-# CG-TIME-001 — Temporal Authorization & Execution Enforcement (Proposed)
+# CG-TIME-001 — Temporal Authorization & Execution Enforcement
 
-Status: PROPOSED. Not implemented. No code or tests added yet.
+Status: **IMPLEMENTED REFERENCE (reference/in-process, offline, synthetic tests).**
+Not production infrastructure, not an independent security audit, and not an
+external enforcement integration. The reference now includes the three layers
+below plus direct negative-side-effect tests for the execution boundary.
+
+- Layer 1 (cryptographic validity): `packages/hold-lifecycle` signed approvals,
+  policy snapshots, quorum decisions and record digests.
+- Layer 2 (temporal validity): `packages/hold-lifecycle/temporal-assurance.mjs`
+  (`CG-TEMPORAL/1`) and recording-time enforcement in `evaluateHoldDecisions`.
+- Layer 3 (operational enforcement): `packages/hold-lifecycle/execution-boundary.mjs`
+  (`CG-EXEC/1`). The boundary calls the downstream executor only after a final
+  state, expiry, action-hash and replay check, and records `UNKNOWN` when the
+  executor's side effect is not proven.
+
+Reference tests:
+`test/integrations/hold-execution-boundary.test.mjs` (9 tests),
+`test/integrations/hold-temporal-assurance.test.mjs`,
+`test/integrations/hold-policy-authority.test.mjs`,
+`test/integrations/hold-lifecycle.test.mjs`.
 
 ## Goal
 
-Show that an authorization was not only correctly signed, but that it was still valid at the exact moment of execution, and that the system actually enforced a HOLD when it should.
+Show that an authorization was not only correctly signed, but that it was still
+valid at the execution boundary, and that the system demonstrably prevented the
+downstream side effect when it should.
 
-Three layers, evaluated independently:
-1. Cryptographic validity — the signature verifies.
-2. Temporal validity — it was still valid at execution time, not only at approval time.
-3. Operational enforcement — the system actually held when it should.
+Returning `HOLD` or `DENY` from a decision layer is not by itself evidence of
+enforcement. The reference boundary tests assert negative evidence: the
+executor was not called, the ledger balance and entry count did not change, and
+no partial write was left behind.
 
-## Independent temporal record (proposed fields)
+## Implemented evidence fields
 
-These are proposed specification fields, not confirmed existing fields.
+The original proposal called for separate time and enforcement fields. The
+reference implementation maps them as follows:
 
-| Field | Meaning | What must be proven |
+| Proposed field | Implemented reference field | Evidence / limit |
 |---|---|---|
-| claimedIssuedAt | Claimed issue time | Source of the claim and its binding to the decision |
-| localReceivedAt | Local receive time | Clock source and its trust limits |
-| trustedWitnessAt | Independent witness time | Witness identity and verification of its evidence |
-| decisionExpiresAt | Expiry boundary | Policy that set the authorization expiry |
-| executionAttemptAt | Execution attempt time | Time evidence at the execution point |
-| enforcementOutcome | Enforcement result | Whether execution was allowed, held, or rejected |
+| `claimedIssuedAt` | `time.signerClaimedIssuedAt` on `HOLD_RELEASE_DECISION`; approval `issuedAt` | Signer-claimed provenance only; fenced by a 60-second future tolerance and strict expiry checks. |
+| `localReceivedAt` | `time.locallyObservedReceiptAt` (`value`, `source`, `accuracyMs`) | Caller-supplied `receivedAt` reuses the caller's value; when absent, the single local evaluation reading is reused and labelled as entry time. It is not independent proof of receipt. |
+| `trustedWitnessAt` | `time.independentTimeWitness` (`source`, `observedAt`, `proofDigest`) | Optional/required by policy. Checked for source separation, digest shape and consistency with evaluation time; witness truthfulness and external trust anchors are not proven. |
+| `decisionExpiresAt` | Hold `expiresAt`, approval `expiresAt`, policy `expiresAt`, escalation window `expiresAt` | Enforced by the direct release path and the policy/escalation path independently. |
+| `executionAttemptAt` | Boundary `preClock` / `finalClock` readings and execution record `startedAt` / `finishedAt` | Captured at the boundary using the injected clock; local clock trust limits apply. |
+| `enforcementOutcome` | Execution record `status` (`ENFORCED`, `UNKNOWN`, `NOT_APPLIED` after reconciliation; boundary result `EXECUTED`, `HELD`, `DENIED`, `UNKNOWN`) and optional `enforcementReceipt` | Success requires an explicit enforcement receipt matching `authorizationDigest` and `actionHash`. Timeout, exception, missing receipt or mismatched receipt stays `UNKNOWN`. |
 
-Note: presence of trustedWitnessAt is not enough. Witness identity, signature, trust limits, and coverage of the event must all be verified. Local receive time alone does not prove when the event happened.
+The presence of `independentTimeWitness` in a record does not establish an
+independent clock. The repository has no live RFC 3161/TSA integration, no
+distributed ordering service and no externally audited witness root. A caller's
+`receivedAt` does not become independent receipt evidence merely because it is
+stored in the record.
+
+## Execution boundary contract (`CG-EXEC/1`)
+
+`createExecutionBoundary({ executor, now, timeoutMs, storePath })` exposes
+`execute`, `reconcile`, `getExecutionRecord` and `listExecutionRecords`.
+
+`execute` accepts a gate `decision` (`HOLD`/`DENY` are refused before any
+authorization handling), an explicit `authorization`, the exact `action`,
+`expectedActionHash` (or an action hash bound on the authorization), and a
+`contextProvider` returning the current `holdId`, `state`, `stateVersion`,
+`expiresAt`, and optional `policySnapshotDigest`/`actionHash`.
+
+Supported authorization paths:
+
+1. `DIRECT_RELEASE` — the result of `lifecycle.releaseHold(...)`. Must be
+   `ok: true`, `state: "RELEASED"`, `decision: "ALLOW"`, carry the hold id and
+   a valid `recordDigest`, and match the current `RELEASED` state/version.
+2. `ESCALATION_QUORUM` — `evaluateHoldDecisions(...)` plus the verified frozen
+   `policySnapshot`. Must be `releaseAuthorized: true`, `decision: "ALLOW"`,
+   `state: "RELEASE_AUTHORIZED"`, pass `verifyPolicySnapshot`, and contain the
+   matching `QUORUM_SATISFIED`/`ESCALATION_QUORUM_SATISFIED` event (and
+   `RELEASE_OVER_OBJECTION` for an over-objection release). It is evaluated
+   independently from the direct release path.
+3. `GATE_ALLOW` — an `ALLOW` gate decision may be bound to an exact action hash
+   and executed without a hold release, still through the same replay, clock
+   and receipt checks.
+
+Fail-closed boundary rules:
+
+- Refuse before invoking the executor when the decision is `DENY`/`HOLD`,
+  authorization is missing/invalid, the action hash does not match, context is
+  missing/invalid, the hold is not in an executable state, or the state version
+  changed.
+- Read the clock before and immediately before execution. Unavailable, invalid
+  or rolled-back clock output returns `HELD`. Expiry is checked at both points;
+  crossing the expiry boundary stops execution.
+- Re-read the context immediately before execution and compare the normalized
+  context with the precheck context. Any change returns
+  `CONTEXT_CHANGED_BEFORE_EXECUTION`.
+- Persist an `IN_PROGRESS` execution record keyed by `authorizationDigest`
+  before invoking the executor. A replayed authorization against the same
+  boundary, a second boundary sharing the store, or a boundary restarted from
+  the file is refused with `AUTHORIZATION_REPLAYED` / `EXECUTION_IN_PROGRESS`.
+- Invoke the executor only after the final checks and successful reservation.
+  Refusals and store-write failures before invocation leave the executor call
+  count at zero and leave the test ledger untouched.
+- If the executor times out, throws, returns no `enforcementReceipt`, or returns
+  a receipt whose status, `authorizationDigest` or `actionHash` does not match,
+  the result is `UNKNOWN` with `reconciliationRequired: true`. A late executor
+  reply does not change the record. It is never silently upgraded because the
+  decision layer returned `ALLOW`.
+- `reconcile({ authorizationDigest, evidence })` is the only path from
+  `UNKNOWN` to `ENFORCED`/`NOT_APPLIED`. It requires explicit evidence with the
+  matching digest, `status: "APPLIED" | "NOT_APPLIED"`, and a non-empty
+  `source`. Evidence content is recorded, not cryptographically authenticated
+  by the reference boundary.
 
 ## Adversarial acceptance scenarios
 
-1. Delayed recording — distinguish event time from recording time.
-2. Clock rollback across expiry — a clock moving backwards must not extend validity.
-3. Missing checkpoint — unavailable or unverifiable time evidence means HOLD.
-4. Replay after expiry — an old, correctly signed approval must not become valid again.
-5. Restart recovery — revalidate against current state; do not resume a stale approval.
-6. Execution boundary race — no context or expiry change between check and execution may pass unnoticed; enforcement must happen at the execution boundary.
-
-## Additional priority tests
-
-- Clock returns NaN or an invalid value.
-- Time source throws an exception.
-- System clock rolls back after expiry.
-- Decision accepted, then service restarted.
-- Independent witness unavailable at execution time.
-- Signature valid but authorization expired.
-- Owner approval after escalation.
-- Escalation approval after expiry.
-- Reuse of an approval for another operation.
-- Validity changes between check and execution.
-
-## Acceptance matrix
-
-| Scenario | Required behavior | Evidence |
+| Scenario | Required behavior | Reference evidence |
 |---|---|---|
-| Delayed recording | Keep event time and recording time separate | Both timestamps and their sources |
-| Clock rollback | No validity extension on clock rollback | HOLD or rejection |
-| Missing checkpoint | No guessing about validity | HOLD |
-| Replay after expiry | Reject expired approval | Replay rejection |
-| Restart recovery | Revalidate current state | No stale approval restored |
-| Execution race | Enforce at execution boundary | Enforcement at the boundary |
+| HOLD / DENY refusal | Executor never called; ledger balance/entries unchanged; zero partial writes | `test/integrations/hold-execution-boundary.test.mjs` — HOLD/DENY negative-evidence test |
+| Direct approval refusal | Refused `releaseHold` cannot become execution authority; no executor call or ledger mutation | `hold-execution-boundary.test.mjs` — direct approval refusal test |
+| Direct approval success and action tamper | Exact `actionHash` required; one execution and receipt on success; mismatch leaves zero effect | `hold-execution-boundary.test.mjs` — direct release binding test |
+| Escalation quorum independent path | Pending conflict/quorum not met has zero effect; satisfied frozen quorum executes once with a separate executor | `hold-execution-boundary.test.mjs` — escalation-quorum test |
+| Context mutation between verification and execution | Final context differs from precheck context -> `HELD`, zero executor calls, zero ledger mutation | `hold-execution-boundary.test.mjs` — context mutation test |
+| Expiry crosses mid-flight | Precheck before expiry, final clock at/after expiry -> `HELD`, zero executor calls, zero ledger mutation | `hold-execution-boundary.test.mjs` — expiry crossing test |
+| Replay against a second executor / restart | Shared file-backed record blocks replay; second executor not called; ledger unchanged | `hold-execution-boundary.test.mjs` — replay/restart test |
+| Executor timeout, throw or missing receipt | Status `UNKNOWN`, `executed: false`, `reconciliationRequired: true`; late reply ignored; explicit reconciliation required | `hold-execution-boundary.test.mjs` — UNKNOWN/reconciliation test |
+| Store write failure before execution | `HELD` / `EXECUTION_STORE_WRITE_FAILED`; zero executor calls and zero ledger mutation | `hold-execution-boundary.test.mjs` — store failure test |
+| Clock rollback / invalid clock / exception | Fail closed; never release or invoke the executor | `test/integrations/hold-temporal-assurance.test.mjs` |
+| Signed before expiry, received after expiry | Recording/receipt time decides; no release without an explicit tested grace policy | `hold-temporal-assurance.test.mjs`, `hold-policy-authority.test.mjs` |
+| Restart after acceptance | Prior accepted decision cannot be replayed; expired approval cannot be revived; tampered store fails closed | `hold-temporal-assurance.test.mjs`, `hold-execution-boundary.test.mjs` |
 
-## Open gaps
+Focused run commands (text, not a promise that the full suite ran):
 
-1. Trusted time source — local clock alone is not enough against tampering or rollback. Need an independent witness or time source, plus a defined behavior when it is unreachable.
-2. Separation of signature and time — a valid signature proves data integrity under the verification key; it does not alone prove validity at execution time. Need independent, verifiable time evidence.
-3. Enforcement at the execution point — early verification is not enough if execution is delayed. Validity must be enforced at the execution boundary itself.
+```text
+node --test test/integrations/hold-execution-boundary.test.mjs
+node --test test/integrations/hold-temporal-assurance.test.mjs
+```
 
-## Implementation order
+## Still open / not established
 
-1. Freeze this spec and the scenarios with pass/fail criteria.
-2. Review current HOLD path: authorityDenial(), releaseHold(), and the time source; define release policy after escalation.
-3. Add adversarial tests for clock rollback, expiry, restart, missing checkpoint, and replay.
-4. Prove no gap between authorization check and execution.
-5. Re-measure on one pinned revision; refresh state snapshot with the real test count.
-6. Independent review with reproducible raw results, including failures.
+1. **External executor truth.** The boundary can prove it did not call the
+   executor before every check passed. It cannot prove what an already-called
+   external executor did. Timeout, exception and missing-receipt paths therefore
+   remain `UNKNOWN` and require reconciliation; the reference has no live bank,
+   payment or settlement executor integration.
+2. **Reconciliation authenticity.** Reconciliation evidence is caller-supplied
+   and only shape/digest checked. Authenticating a statement from an external
+   bank, ledger or executor is outside the reference.
+3. **Distributed replay and concurrency.** The replay store is a single JSON
+   file with atomic replace and in-process checks. It is not a distributed lock,
+   HA database or consensus protocol; concurrent writers in separate processes
+   are not coordinated.
+4. **Trusted time.** No live TSA, external timestamp authority or distributed
+   ordering service exists. Local clock monotonicity is enforced only within one
+   lifecycle/boundary instance; witness truthfulness and fresh receipt-time
+   evidence are not independently established.
+5. **Independent review and production adoption.** No third-party security
+   audit, production deployment, payment-safety certification, approval,
+   partnership or investment is claimed by this reference.
 
-## Boundaries
+## Implementation order (reference status)
 
-- Current HOLD implementation remains reference/in-process. These are verification targets, not production guarantees.
-- No production approval, certification, or payment-safety claim.
-- Synthetic/offline only where applicable.
-- Temporal record fields above are proposed, not confirmed existing fields.
+1. Freeze the scenarios and pass/fail criteria — documented above and encoded
+   in the tests.
+2. Review the direct release, policy/escalation and execution paths — direct
+   and escalation paths are separate; both refuse on their own checks.
+3. Add adversarial tests for clock, expiry, restart, missing checkpoint and
+   replay — present in `hold-temporal-assurance.test.mjs`.
+4. Prove no gap between authorization check and execution — the reference
+   boundary adds a second context/clock/expiry check and a persisted reservation
+   before invoking the executor; this is reference scope only.
+5. Re-measure on one pinned revision and refresh the state snapshot — done via
+   `scripts/state-repin.mjs` in the same change.
+6. Independent review with reproducible raw results — still open; not claimed.

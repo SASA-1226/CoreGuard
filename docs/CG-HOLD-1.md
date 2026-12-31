@@ -1,6 +1,6 @@
 # CG-HOLD/1 — Accountable Hold Lifecycle
 
-Status: reference/in-process implementation (not a hosted production service). Implemented: JSON persistence + timer, **Ed25519 signed approvals** for release/closure/refund/escalation-ack and **owner/backup key rotation and revocation**, opt-in **attester-signed identity binding**, **policy-bound hold authority snapshots with an independent escalation quorum**, file-backed **human review queue** + **named-owner SLA enforcement**, reference **KMS signer-provider interface** (`LocalFileKmsProvider`), reference **identity status feed** verifier (signed feed, fail-closed), reference **WebAuthn/OIDC verifiers** (offline, Ed25519 reference format) that bridge into hold identity/approval evidence, and **agent-gate reference integration** (`evaluate` enqueues hold+SLA; `resolveHoldIntegration` resolves lifecycle+queue).
+Status: reference/in-process implementation (not a hosted production service). Implemented: JSON persistence + timer, **Ed25519 signed approvals** for release/closure/refund/escalation-ack and **owner/backup key rotation and revocation**, opt-in **attester-signed identity binding**, **policy-bound hold authority snapshots with an independent escalation quorum**, **temporal authorization assurance** (`CG-TEMPORAL/1`), the **execution enforcement boundary** (`CG-EXEC/1`), file-backed **human review queue** + **named-owner SLA enforcement**, reference **KMS signer-provider interface** (`LocalFileKmsProvider`), reference **identity status feed** verifier (signed feed, fail-closed), reference **WebAuthn/OIDC verifiers** (offline, Ed25519 reference format) that bridge into hold identity/approval evidence, and **agent-gate reference integration** (`evaluate` enqueues hold+SLA; `resolveHoldIntegration` resolves lifecycle+queue).
 
 Honest boundaries (not claimed as built/connected): hosted production queue/SLA service, live WebAuthn browser ceremony / live OIDC provider / external IdP status APIs, managed KMS/HSM custody, tamper-evident external audit log, and external customer production adoption. The cryptography is real; trust roots are the keys configured/registered (and attester keys when identity binding is enabled).
 
@@ -127,9 +127,22 @@ Boundary and residual limits: this escalation quorum is an in-process reference 
 - **External verification:** `verifyTemporalDecisionRecord({ record, trustedPublicKeys })` and `lifecycle.verifyHoldEvidence(holdId, { trustedPublicKeys })` re-verify the record digest, signer signature, state version and temporal invariants using Ed25519 keys held outside the record.
 - **Tests:** `test/integrations/hold-temporal-assurance.test.mjs` across direct release, policy authority, agent-gate integration, persistence, restart and external verification. These are offline/synthetic reference checks; no live TSA, distributed ordering, HA store, KMS/HSM or independent audit is claimed.
 
+## Execution enforcement boundary (CG-EXEC/1)
+
+`packages/hold-lifecycle/execution-boundary.mjs` is the reference point where a released action would actually reach a downstream executor. The rule is **NO ENFORCEMENT EVIDENCE -> NO CLAIMED EXECUTION**.
+
+- **Refusal is proven, not just returned:** `HOLD`, `DENY`, refused/invalid release authorization, pending/unsatisfied escalation quorum, action-hash mismatch, changed context/state version, expiry crossing, clock failure and pre-execution store-write failure all leave the executor call count at zero. Tests also assert the ledger balance/entry count is unchanged and the partial-write counter is zero.
+- **Direct and escalation paths stay separate:** `DIRECT_RELEASE` validates a `releaseHold` result and its `RELEASED` state/version; `ESCALATION_QUORUM` validates an `evaluateHoldDecisions` result with a verified frozen `policySnapshot` and its quorum/over-objection events. Each path has its own tests and executor mock.
+- **Final boundary checks:** context and clock are read again immediately before execution; a state/version/context change or expiry crossing aborts with `HELD` before any executor call.
+- **Replay protection:** an `IN_PROGRESS` record keyed by `authorizationDigest` is persisted before execution (atomic JSON replace, mode `0600`). The same authorization is refused on the same boundary, on a second executor sharing the store, and after restart.
+- **UNKNOWN is explicit:** a timeout, exception, missing enforcement receipt, or receipt mismatching `authorizationDigest`/`actionHash` produces `UNKNOWN` with `reconciliationRequired: true`. A late reply is ignored; it is never silently promoted to success. `reconcile()` requires explicit `APPLIED` or `NOT_APPLIED` evidence with a matching digest and non-empty source.
+- **Tests:** `test/integrations/hold-execution-boundary.test.mjs` (9 tests).
+- **Boundaries:** reference/in-process only. The replay store is one JSON file, not a distributed lock. Reconciliation evidence is caller-supplied and not cryptographically authenticated. There is no live payment/settlement executor integration, and the boundary cannot prove what an external executor did after it was invoked. No live TSA, distributed ordering service or independent audit is claimed.
+
 ## Still not built / not connected (honest)
 
 - Hosted production human-review queue/SLA service (managed, HA, multi-process).
+- Live downstream executor/settlement integration, authenticated external enforcement receipts/reconciliation, and a distributed durable execution/replay store.
 - Live WebAuthn browser ceremony and live OIDC/SSO provider integration (real JWKS/OIDC discovery/provider metadata/nonce-session binding).
 - External identity status resolution against live IdP APIs / global revocation feeds.
 - Managed key custody/KMS/HSM production connection (the interface/reference exists; a real KMS is not connected).

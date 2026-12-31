@@ -1993,3 +1993,5 @@ if (process.argv[1] && process.argv[1].endsWith("index.mjs")) main();
 export * from './policy-authority.mjs';
 // CG Temporal Evidence (CG-TEMPORAL/1 reference)
 export * from './temporal-assurance.mjs';
+// CG Execution Enforcement Boundary (CG-EXEC/1 reference)
+export * from './execution-boundary.mjs';

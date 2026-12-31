@@ -115,6 +115,42 @@ temporal invariant. It does not read a local clock. `lifecycle.verifyHoldEvidenc
 uses the same verifier and also checks that the record's state/version match
 the hold.
 
+## Execution enforcement boundary (CG-EXEC/1)
+
+Temporal validity inside the lifecycle is necessary but not sufficient: an
+allow decision must also be enforced where the downstream action would happen.
+`packages/hold-lifecycle/execution-boundary.mjs` (`createExecutionBoundary`)
+provides the reference enforcement point and is re-exported from
+`packages/hold-lifecycle/index.mjs`.
+
+- **Refusal before execution:** `HOLD`, `DENY`, invalid/refused release
+authorization, invalid or pending escalation quorum, action-hash mismatch,
+wrong hold state/version, missing/invalid clock and store-write failure all
+return `HELD`/`DENIED` with `executorCalls: 0`. Tests assert the executor mock
+was never invoked, the ledger balance and entry count did not change, and the
+partial-write counter stayed at zero.
+- **Separate direct and escalation paths:** `DIRECT_RELEASE` validates a
+`releaseHold` result; `ESCALATION_QUORUM` validates `evaluateHoldDecisions`
+plus the verified frozen policy snapshot and its quorum/over-objection events.
+The escalation test uses its own executor and does not rely on a direct
+lifecycle release.
+- **Final boundary check:** the boundary reads the clock and current context
+before and immediately before invoking the executor. A context/state-version
+change returns `CONTEXT_CHANGED_BEFORE_EXECUTION`; expiry crossing at the final
+reading returns `AUTHORIZATION_EXPIRED_AT_BOUNDARY`. No executor is called.
+- **Replay protection:** an `IN_PROGRESS` record keyed by
+`authorizationDigest` is persisted (atomic temp file + fsync + rename + file
+mode `0600`) before the executor call. Replaying the same authorization in the
+same boundary, against a second executor sharing the store, or after restart
+returns `AUTHORIZATION_REPLAYED` with zero calls to the second executor.
+- **UNKNOWN, never silent success:** timeout, executor exception, missing
+`enforcementReceipt`, or a receipt with a mismatched status/digest/action hash
+returns `UNKNOWN` with `reconciliationRequired: true`. A late executor reply is
+ignored. Only `reconcile()` with explicit external evidence (`APPLIED` or
+`NOT_APPLIED`, matching digest, non-empty source) resolves the record.
+- **Tests:** `test/integrations/hold-execution-boundary.test.mjs` (9 tests).
+Focused run: `node --test test/integrations/hold-execution-boundary.test.mjs`.
+
 ## Test coverage
 
 `test/integrations/hold-temporal-assurance.test.mjs` covers: five-part
@@ -126,6 +162,10 @@ conflict across instances; restart safety and tampered store; HOLD states and
 invalid status/escalation time; external verifier tamper/key/policy attacks;
 policy-authority invalid time, witness checks, quorum/duplicate/expired/
 restart determinism/policy expiry; and agent-gate release integration.
+`test/integrations/hold-execution-boundary.test.mjs` additionally covers the
+negative side-effect evidence, direct/escalation separation, context mutation,
+expiry crossing, replay across a second executor/restart, `UNKNOWN`/
+reconciliation and store-write failure at the execution boundary.
 
 Run the focused suite with:
 
@@ -147,5 +187,13 @@ node --test test/integrations/hold-temporal-assurance.test.mjs
 - External key roots and trusted constants remain the verifier's
   responsibility; KMS/HSM custody and live payment/execution integrations are
   reference-only or not connected.
+- The execution boundary proves that it did not invoke the executor before its
+  checks passed; it cannot prove what an external executor does after being
+  called. Timeout/exception/missing-receipt outcomes stay `UNKNOWN`.
+  Reconciliation evidence is caller-supplied and shape/digest-checked, not
+  authenticated against a bank/ledger/executor; the file-backed replay store
+  is not a distributed lock or HA database.
+- `receivedAt` supplied by a caller is stored as caller-asserted receipt time,
+  not as independent proof that the system first possessed the approval then.
 - No third-party security audit, commercial validation, production adoption,
   payment, approval or partnership is claimed by this work.
