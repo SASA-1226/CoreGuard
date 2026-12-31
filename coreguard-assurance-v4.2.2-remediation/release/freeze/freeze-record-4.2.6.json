@@ -301,8 +301,8 @@
     },
     {
       "file": "../docs/GOVERNANCE-DASHBOARD.html",
-      "commit": "e15cdf16b5cfef764c6098a1aa3946430c4b421c",
-      "reason": "re-pinned to the repository-map main state: e15cdf16 updated the INTEGRATION.md link on this pinned page after the freeze; its bytes are what main serves now (frozenAtUtc unchanged)"
+      "commit": "a4e045e1333a6d8d07df4af31626ee91e46cb324",
+      "reason": "re-pinned to the repository-organization + ZK-gap state: this pinned page was regenerated after the freeze and its bytes are what main serves now (frozenAtUtc unchanged)"
     },
     {
       "file": "../docs/coreguard-gate41-visual.html",
