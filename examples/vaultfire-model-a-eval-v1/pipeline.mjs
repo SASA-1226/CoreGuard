@@ -351,6 +351,9 @@ function modeIntake(args) {
 
 function modeEvaluate(args) {
   rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "evidence", "evidence-sha256", "evidence-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "baseline-dir", "revision-manifest", "replay-store", "out-dir", "python", "go"]);
+  if (args["replay-store"] !== undefined) {
+    fail("REPLAY_STORE_NOT_ALLOWED_IN_FREEZE", "replay persistence is outside the canonical freeze; test it with evaluate.mjs --replay-store directly");
+  }
   const receiverPathArg = requireArg(args, "receiver");
   const receiverPin = requirePin(requireArg(args, "receiver-sha256"), "RECEIVER_PIN_REQUIRED");
   const evidencePathArg = requireArg(args, "evidence");
@@ -404,7 +407,7 @@ function modeEvaluate(args) {
         evidencePath: frozenEvidence, evidencePin,
         mappingPath: frozenMapping, mappingPin,
         revisionPin, revisionManifestPath,
-        replayStorePath: args["replay-store"] ? path.resolve(args["replay-store"]) : null,
+        replayStorePath: null,
       }),
       tmpDir,
       { python: args.python, go: args.go }

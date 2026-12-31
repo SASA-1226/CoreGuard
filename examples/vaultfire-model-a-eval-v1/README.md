@@ -28,6 +28,10 @@ Start here:
 The evaluator CLI also takes `--expected-revision-manifest-sha256 <pin>`
 (required; verifies the pinned evaluation manifest) and optional
 `--replay-store <path>` (persists accepted replay digests across runs).
+`pipeline.mjs evaluate` rejects `--replay-store`
+(`REPLAY_STORE_NOT_ALLOWED_IN_FREEZE`): cross-restart replay stays an
+independent evaluator-level test, and canonical freezes reproduce with the
+same in-run replay state under `verify --rerun`.
 Ed25519 issuer keys use one strict format in all three implementations: base64
 of exactly 32 raw public-key bytes. Invalid keys, small-order points and
 malformed signatures are rejected with the same codes in JS, Python and Go.
@@ -78,6 +82,11 @@ signed payloads as untrusted-issuer, tampered-signature and mismatched-payload
 negative cases. Vaultfire's actual signed attestation bytes have not been
 supplied yet; tests use an ephemeral test-only key and never claim to be
 Vaultfire signatures.
+
+Keep the result layers separate: input acceptance, per-case decisions, JS /
+Python / Go report parity, comparison with Vaultfire's hidden expected-outcome
+table, independent reproduction from frozen inputs, and that `REVIEW_ONLY` is
+review presentation only. One layer does not prove another.
 
 Run the offline regression:
 

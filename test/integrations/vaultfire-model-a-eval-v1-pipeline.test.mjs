@@ -219,3 +219,25 @@ test("Model A eval-v1 pipeline: schema, hash, freeze pin, file and sidecar tampe
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("Model A eval-v1 pipeline: canonical freeze refuses --replay-store, and verify --rerun reproduces without one", () => {
+  const root = tmpDir("cg-vf-pipeline-replay-");
+  try {
+    const outDir = path.join(root, "freeze");
+    const store = path.join(root, "replay-store.json");
+    const rejected = runPipeline([...baseEvalArgs(outDir), "--replay-store", store]);
+    assert.equal(rejected.status, 2, rejected.stdout + rejected.stderr);
+    assert.match(rejected.stderr, /REPLAY_STORE_NOT_ALLOWED_IN_FREEZE/);
+    assert.equal(fs.existsSync(outDir), false, "no freeze directory is created");
+    assert.equal(fs.existsSync(store), false, "no replay store is created");
+
+    // The canonical freeze path reproduces with replayStorePath = null.
+    const ok = runPipeline(baseEvalArgs(outDir));
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    const verify = runPipeline(["verify", "--freeze-dir", outDir, "--expected-freeze-sha256", freezePin(outDir), "--rerun"]);
+    assert.equal(verify.status, 0, verify.stdout + verify.stderr);
+    assert.match(verify.stdout, /REPRODUCED: report bytes identical/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

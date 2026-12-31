@@ -52,8 +52,19 @@ This is intake and schema validation only. CoreGuard has not executed the
 evaluators on this receiver fixture, produced a 34-case evidence package,
 frozen evidence, or compared decisions against Vaultfire's expected table.
 Those steps require the signed fictional attestation bytes from Vaultfire's
-locally held synthetic signer; expected decisions remain outside the
-evaluator.
+locally held synthetic signer, including separate signatures for the two
+positive controls `A01` and `A07b` (the signature binds `handoff_id`, so one
+signature does not cover both); expected decisions remain outside the
+evaluator. The old CoreGuard synthetic evidence package is not reused or
+re-pinned: a new package will be built from the Vaultfire receiver fixture
+and Vaultfire's signed bytes.
+
+Result layers stay separate: input acceptance, per-case decisions, JS/Python/
+Go parity, comparison with Vaultfire's hidden expected-outcome table,
+independent reproduction from frozen inputs, and review-only receipt status.
+The canonical freeze path refuses `--replay-store`
+(`REPLAY_STORE_NOT_ALLOWED_IN_FREEZE`); cross-restart replay is tested with
+the evaluators directly.
 
 Status: synthetic/offline, PROPOSED, NOT JOINTLY APPROVED. No partnership,
 investment, approval, payment or publication is claimed or agreed.

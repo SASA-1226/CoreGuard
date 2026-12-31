@@ -106,7 +106,11 @@ Full field names, types, required fields and JSON Schemas are in
   unreadable store fails closed with `REPLAY_STORE_INVALID`, a write failure
   with `REPLAY_STORE_WRITE_FAILED`. Replay is checked after amount, artifact,
   authority and binding checks, and before receipt and issuer attestation
-  checks.
+  checks. Replay persistence across restarts is tested with the evaluators
+  directly (`evaluate.mjs` / `evaluate.py` / `evaluate.go`), outside the
+  canonical freeze: `pipeline.mjs evaluate` rejects `--replay-store` with
+  `REPLAY_STORE_NOT_ALLOWED_IN_FREEZE` so the frozen report and
+  `verify --rerun` always evaluate with identical replay state (in-run only).
 - **Revision manifest:** `--expected-revision-manifest-sha256` is required.
   Missing/invalid pin: `REVISION_MANIFEST_PIN_REQUIRED`; pin mismatch:
   `REVISION_MANIFEST_PIN_MISMATCH`; invalid manifest:
@@ -138,6 +142,19 @@ Full field names, types, required fields and JSON Schemas are in
   previously accepted replay digests.
 - `NOT_EVALUATED` is preserved by the comparison tool and is never counted as
   a pass.
+
+## Separate result layers
+
+Keep these results distinct; one does not prove another:
+
+1. input intake and pin/schema acceptance;
+2. per-case decision and reason code;
+3. byte-identical JS / Python / Go reports (implementation parity);
+4. comparison against Vaultfire's hidden expected-outcome table (separate
+   `compare.mjs` / `compare.py`, never read by the evaluator);
+5. independent reproduction from the frozen inputs (`verify --rerun`);
+6. that a `REVIEW_ONLY` receipt is presentation-for-review only, with no
+   payment, approval or settlement authority.
 
 ## Report structure
 
@@ -195,7 +212,10 @@ altering the frozen v0.7 baseline or the evaluator semantics:
   signed fictional attestation bytes are not present in this repository; the
   fail-closed tests use an ephemeral test-only key.
 - **Evaluate and freeze:** `pipeline.mjs evaluate --receiver ... --receiver-sha256 ... --evidence ... --evidence-sha256 ... --expected-revision-manifest-sha256 ... --out-dir <new dir>`.
-  It verifies the revision manifest pin and listed-file integrity first. It
+  It rejects `--replay-store` (`REPLAY_STORE_NOT_ALLOWED_IN_FREEZE`): the
+  canonical freeze uses in-run replay state only, and cross-restart replay is
+  an independent evaluator-level test, so `verify --rerun` reproduces the same
+  report bytes. It verifies the revision manifest pin and listed-file integrity first. It
   then decodes the external inputs, checks their raw-byte SHA-256 pins, strict
   parses, and validates each against `external-input-schema-v1.json`. On
   success it writes the exact input bytes under `inputs/`, runs JavaScript,

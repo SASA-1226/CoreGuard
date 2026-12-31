@@ -87,6 +87,11 @@ Comparison exit codes: `0` = all mapped cases `MATCH`; `1` = at least one
 mismatch, missing case or `NOT_EVALUATED`; `2` = invalid schema or expected
 table bound to a different receiver fixture digest.
 
+Replay persistence across restarts is tested with the evaluators directly
+(`--replay-store`). `pipeline.mjs evaluate` deliberately rejects that flag
+(`REPLAY_STORE_NOT_ALLOWED_IN_FREEZE`), so canonical freezes always replay with
+the same in-run state as `verify --rerun`.
+
 Run the evidence pipeline and its independent verification:
 
 ```text
@@ -140,6 +145,7 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
 | Pipeline schema rejection | Schema-invalid receiver with matching raw-byte pin rejected before evaluation and before creating output | exit 2, `RECEIVER_SCHEMA_INVALID` |
 | Pipeline NOT_EVALUATED freeze | Missing evidence case frozen as `NOT_EVALUATED`, `decision: null`; counts recorded | 1 `NOT_EVALUATED`, verify passes |
 | Pipeline freeze tamper | Wrong freeze pin, altered report, extra file or wrong sidecar fails closed | exit 2, matching `FREEZE_*` code |
+| Pipeline replay store in freeze | `pipeline.mjs evaluate --replay-store` rejected; no output and no store created; `verify --rerun` reproduces | exit 2, `REPLAY_STORE_NOT_ALLOWED_IN_FREEZE` |
 | Pipeline evidence builder controls | Ephemeral test key signs the planned payloads; builder emits 34 receiver-bound cases, evaluates 2 `REVIEW_ONLY` + 32 `HOLD` + 0 `NOT_EVALUATED`, and writes a matching SHA-256 sidecar | exit 0, `EVIDENCE PACKAGE: OK` + `EVIDENCE: sha256:...` |
 | Pipeline evidence builder fail-closed input | Missing/duplicate/unmapped/unexpected attestation, default-case `A13`, malformed signature/key/alg, unknown issuer, schema mismatch, or any expected-decision key | exit 2, matching `ATTESTATION_*` or `EXPECTED_OUTCOME_IN_INPUT`; no output |
 | Pipeline evidence builder fail-closed binding | Wrong receiver/attestation pin, attestation receiver-binding mismatch, planned-payload mismatch, `A07` consumed-handoff mismatch, non-empty output directory, or `--expected-outcomes` flag | exit 2, matching `*_PIN_MISMATCH`, `ATTESTATIONS_RECEIVER_BINDING_MISMATCH`, `ATTESTATION_PAYLOAD_MISMATCH`, `A07_CONSUMED_HANDOFF_INVALID`, `OUT_DIR_NOT_EMPTY` or `ARGS_INVALID`; no output |
