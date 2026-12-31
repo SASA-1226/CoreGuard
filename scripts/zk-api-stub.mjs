@@ -12,14 +12,18 @@
  * not signing keys: sealing binds a claim, it does not sign or prove one.
  *
  * Usage:
- *   node scripts/zk-api-stub.mjs --store ./zk-api.db --create-key --label ops [--scopes seal,verify,read,delete] [--rate-limit 60] [--expires-days 90]
- *   node scripts/zk-api-stub.mjs --store ./zk-api.db --list-keys
- *   node scripts/zk-api-stub.mjs --store ./zk-api.db --revoke-key <keyId> [--reason ...]
- *   node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 [--host 127.0.0.1]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --create-key --label ops [--tenant default] [--scopes seal,verify,read,delete] [--rate-limit 60] [--expires-days 90]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --list-keys [--tenant default]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --revoke-key <keyId> [--tenant default] [--reason ...]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --rotate-key <keyId> [--tenant default] [--grace-seconds 0] [--reason rotated]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 [--host 127.0.0.1] [--tls-cert <pem>] [--tls-key <pem>] [--tls-ca <pem>] [--tls-min-version TLSv1.2|TLSv1.3] [--tls-client-auth]
  *   node scripts/zk-api-stub.mjs --self-check      # in-process round trip, exit 1 on drift
  *
  * When serving, ZK_API_KEY (if set) is hashed and registered idempotently; the
  * plaintext is never printed or persisted. Binds 127.0.0.1 by default.
+ * TLS can be enabled in-process with --tls-cert/--tls-key (or ZK_API_TLS_CERT,
+ * ZK_API_TLS_KEY, ZK_API_TLS_CA, ZK_API_TLS_MIN_VERSION, ZK_API_TLS_CLIENT_AUTH)
+ * or terminated at a reverse proxy (deploy/zk-api-tls.conf).
  */
 
 import { pathToFileURL } from "node:url";
@@ -154,6 +158,7 @@ if (isMain && args.includes("--self-check")) {
       scopes,
       rateLimit: rateLimit !== undefined ? Number(rateLimit) : undefined,
       expiresAt,
+      tenantId: flag(args, "--tenant", undefined),
     });
     process.stdout.write(`${JSON.stringify({ keyId: issued.keyId, apiKey: issued.apiKey, record: issued.record, notice: "Store this apiKey now; only its SHA-256 hash is kept." }, null, 2)}\n`);
   } finally {
@@ -163,7 +168,7 @@ if (isMain && args.includes("--self-check")) {
   const storePath = requireFlag(args, "--store");
   const svc = createZkApiService({ storePath });
   try {
-    process.stdout.write(`${JSON.stringify({ keys: svc.listKeys() }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ keys: svc.listKeys({ tenantId: flag(args, "--tenant", undefined) }) }, null, 2)}\n`);
   } finally {
     svc.close();
   }
@@ -172,8 +177,26 @@ if (isMain && args.includes("--self-check")) {
   const keyId = requireFlag(args, "--revoke-key");
   const svc = createZkApiService({ storePath });
   try {
-    const record = svc.revokeKey(keyId, flag(args, "--reason", "revoked"));
+    const record = svc.revokeKey(keyId, flag(args, "--reason", "revoked"), { tenantId: flag(args, "--tenant", undefined) });
     process.stdout.write(`${JSON.stringify({ revoked: record }, null, 2)}\n`);
+  } catch (error) {
+    process.stderr.write(`ZK-API: ERROR  ${error.code ?? "ERROR"}: ${error.message}\n`);
+    process.exitCode = 1;
+  } finally {
+    svc.close();
+  }
+} else if (isMain && args.includes("--rotate-key")) {
+  const storePath = requireFlag(args, "--store");
+  const keyId = requireFlag(args, "--rotate-key");
+  const svc = createZkApiService({ storePath });
+  try {
+    const graceSeconds = flag(args, "--grace-seconds");
+    const rotated = svc.rotateKey(keyId, {
+      reason: flag(args, "--reason", "rotated"),
+      graceSeconds: graceSeconds !== undefined ? Number(graceSeconds) : 0,
+      tenantId: flag(args, "--tenant", undefined),
+    });
+    process.stdout.write(`${JSON.stringify({ ...rotated, notice: "Store replacement.apiKey now; only its SHA-256 hash is kept." }, null, 2)}\n`);
   } catch (error) {
     process.stderr.write(`ZK-API: ERROR  ${error.code ?? "ERROR"}: ${error.message}\n`);
     process.exitCode = 1;
@@ -184,15 +207,30 @@ if (isMain && args.includes("--self-check")) {
   const port = Number(flag(args, "--listen", "8788"));
   const host = String(flag(args, "--host", "127.0.0.1"));
   const storePath = requireFlag(args, "--store");
+  const tlsCert = flag(args, "--tls-cert", process.env.ZK_API_TLS_CERT);
+  const tlsKey = flag(args, "--tls-key", process.env.ZK_API_TLS_KEY);
+  const tlsCa = flag(args, "--tls-ca", process.env.ZK_API_TLS_CA);
+  const tlsMinVersion = flag(args, "--tls-min-version", process.env.ZK_API_TLS_MIN_VERSION);
+  const tlsClientAuth = args.includes("--tls-client-auth") || String(process.env.ZK_API_TLS_CLIENT_AUTH ?? "").toLowerCase() === "true";
+  const tls = tlsCert !== undefined || tlsKey !== undefined || tlsCa !== undefined || tlsMinVersion !== undefined || tlsClientAuth
+    ? {
+        certPath: tlsCert,
+        keyPath: tlsKey,
+        caPath: tlsCa,
+        minVersion: tlsMinVersion,
+        requestCert: tlsClientAuth,
+      }
+    : undefined;
   try {
     const app = await startZkApi({
       port,
       host,
       storePath,
       bootstrapKey: process.env.ZK_API_KEY || undefined,
+      tls,
     });
     process.stdout.write(
-      `ZK-API: listening on ${app.origin} (zkClaim ${healthOf().zkClaim}, proofBackend ${healthOf().proofBackend}, auth bearer-api-key, store ${storePath})\n`,
+      `ZK-API: listening on ${app.origin} (transport ${app.transport ?? "http"}, zkClaim ${healthOf().zkClaim}, proofBackend ${healthOf().proofBackend}, auth bearer-api-key, tenantIsolation enforced-per-key, store ${storePath})\n`,
     );
   } catch (error) {
     process.stderr.write(`ZK-API: ERROR  ${error.code ?? "ERROR"}: ${error.message}\n`);

@@ -3,7 +3,7 @@
   "info": {
     "title": "CG-ZK/1 wire surface",
     "version": "0.1.0",
-    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, and read retained records/verifications. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry, per-key rate limits and subject deletion. zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
+    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, and read retained records/verifications. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry/rotation, per-key tenant isolation, per-key rate limits, subject deletion and optional in-process TLS (TLSv1.2+). zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
     "x-protocol": "CG-ZK/1",
     "x-status": "RESEARCH",
     "x-zkClaim": "NONE",
@@ -11,7 +11,7 @@
     "x-l4Claimable": false,
     "x-reviewStatus": "ABSENT"
   },
-  "servers": [{ "url": "http://127.0.0.1:8788", "description": "Local reference server (loopback by default; terminate TLS at a reverse proxy)" }],
+  "servers": [{ "url": "http://127.0.0.1:8788", "description": "Local reference server (loopback by default). Enable in-process TLS with --tls-cert/--tls-key, or terminate TLS at deploy/zk-api-tls.conf." }],
   "security": [{ "bearerAuth": [] }],
   "paths": {
     "/v1/health": {
@@ -176,7 +176,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "API key issued by the key CLI or ZK_API_KEY. Stored only as a tagged SHA-256 hash; scoped, revocable and optionally expiring. Not a signing key."
+        "description": "API key issued by the key CLI or ZK_API_KEY. Stored only as a tagged SHA-256 hash; bound to one tenant, scoped, revocable, rotatable and optionally expiring. Not a signing key."
       }
     },
     "schemas": {
@@ -238,6 +238,7 @@
             "properties": {
               "recordId": { "type": "string" },
               "id": { "type": "string" },
+              "tenantId": { "type": "string" },
               "kind": { "type": "string", "enum": ["sealed_envelope"] },
               "envelopeDigest": { "type": "string" },
               "subjectId": { "type": "string", "nullable": true },
@@ -319,7 +320,7 @@
       },
       "Health": {
         "type": "object",
-        "required": ["protocol", "status", "zkClaim", "proofBackend", "l4Claimable", "reviewStatus", "auth", "persistence", "operations", "limits"],
+        "required": ["protocol", "status", "zkClaim", "proofBackend", "l4Claimable", "reviewStatus", "auth", "tenantIsolation", "transport", "persistence", "operations", "limits"],
         "properties": {
           "protocol": { "type": "string", "enum": ["CG-ZK/1"] },
           "protocolVersion": { "type": "string" },
@@ -329,6 +330,16 @@
           "l4Claimable": { "type": "boolean", "enum": [false] },
           "reviewStatus": { "type": "string", "enum": ["ABSENT"] },
           "auth": { "type": "string", "enum": ["bearer-api-key"] },
+          "tenantIsolation": { "type": "string", "enum": ["enforced-per-key"] },
+          "transport": { "type": "string", "enum": ["http", "tls"] },
+          "tls": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "minVersion": { "type": "string", "enum": ["TLSv1.2", "TLSv1.3"] },
+              "clientAuth": { "type": "string", "enum": ["none", "optional", "required"] }
+            }
+          },
           "persistence": { "type": "string", "enum": ["sqlite", "in-memory"] },
           "rateLimit": {
             "type": "object",

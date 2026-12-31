@@ -22,13 +22,25 @@
  *   - rate limits: per-key fixed window (default 60 requests / 60 s), 429 with
  *     Retry-After.
  *
- * Not claimed: TLS (terminate at a reverse proxy), proof generation or
- * verification (the envelope gate consumes no proof backend), independent
- * review, or multi-tenant auth isolation beyond the storage partition label.
+ * Production properties added:
+ *   - tenant isolation: every API key belongs to one tenant; sealing,
+ *     verification, record reads/deletes and verification reads are scoped to
+ *     the authenticated key's tenant. Cross-tenant IDs behave as not found.
+ *   - key rotation: rotateKey() issues a replacement with the same tenant,
+ *     scopes, rate limit and expiry, then revokes the old key immediately or
+ *     after a bounded grace window.
+ *   - TLS: optional in-process HTTPS (cert/key, TLSv1.2+, optional mTLS).
+ *     TLS can also be terminated at a reverse proxy; see deploy/zk-api-tls.conf.
+ *
+ * Not claimed: proof generation or verification (the envelope gate consumes
+ * no proof backend), SSO/RBAC/user identity, independent review, or KMS/HSM
+ * key custody.
  */
 
-import { createServer } from "node:http";
+import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { loadTlsConfig } from "./tls.mjs";
 import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS, sealEnvelope, verifyEnvelope } from "../index.mjs";
 import { PROOF_SYSTEM_IDS } from "../proof-systems.mjs";
 import { openZkApiStore } from "./api-store.mjs";
@@ -96,6 +108,18 @@ function normalizeExpiresAt(value) {
   return new Date(t).toISOString();
 }
 
+function normalizeTenantId(value) {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > 128) {
+    throw apiError("TENANT_INVALID", "tenantId must be a non-empty string of at most 128 characters");
+  }
+  return value;
+}
+
+function tenantIdOf(scope, fallback) {
+  const value = scope && typeof scope === "object" ? scope.tenantId : scope;
+  return normalizeTenantId(value ?? fallback);
+}
+
 function normalizeRetentionDays(value, fallback, max) {
   if (value === undefined || value === null) return fallback;
   const n = Number(value);
@@ -126,6 +150,8 @@ export function createZkApiService({
   now = () => Date.now(),
 } = {}) {
   const store = openZkApiStore(storePath);
+  const defaultTenantId = normalizeTenantId(tenantId);
+  const scopeTenant = (scope) => tenantIdOf(scope, defaultTenantId);
   const rateWindowMs = Math.max(1000, Number(defaultRateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs));
   const defaultMaxRequests = normalizeRateLimit(defaultRateLimit.maxRequests, DEFAULT_RATE_LIMIT.maxRequests);
 
@@ -144,6 +170,7 @@ export function createZkApiService({
 
   const publicEnvelopeRecord = (rec, { withEnvelope = false } = {}) => ({
     id: rec.id,
+    tenantId: rec.tenantId,
     kind: "sealed_envelope",
     envelopeDigest: rec.envelopeDigest,
     proofFamily: rec.proofFamily,
@@ -159,6 +186,7 @@ export function createZkApiService({
 
   const publicVerificationRecord = (rec) => ({
     id: rec.id,
+    tenantId: rec.tenantId,
     kind: "verification_result",
     envelopeDigest: rec.envelopeDigest,
     bindingVerdict: rec.bindingVerdict,
@@ -180,7 +208,7 @@ export function createZkApiService({
     const keyId = opts.keyId ?? `key_${randomBytes(8).toString("hex")}`;
     const rec = store.insertKey({
       keyId,
-      tenantId: opts.tenantId ?? tenantId,
+      tenantId: normalizeTenantId(opts.tenantId ?? defaultTenantId),
       keyHash: hashApiKey(apiKey),
       label: opts.label ?? null,
       scopes,
@@ -193,7 +221,7 @@ export function createZkApiService({
 
   return {
     store,
-    tenantId,
+    tenantId: defaultTenantId,
     now,
     close() {
       store.close();
@@ -211,17 +239,72 @@ export function createZkApiService({
       const issued = insertKey(apiKey, opts);
       return { ...issued, created: true };
     },
-    revokeKey(keyId, reason = "revoked") {
+    revokeKey(keyId, reason = "revoked", { tenantId: keyTenant = defaultTenantId } = {}) {
+      const tenant = normalizeTenantId(keyTenant);
       const rec = store.getKeyById(keyId);
-      if (!rec || rec.tenantId !== tenantId) throw apiError("KEY_NOT_FOUND", "api key not found");
+      if (!rec || rec.tenantId !== tenant) throw apiError("KEY_NOT_FOUND", "api key not found");
       const updated = store.revokeKey(keyId, iso(now()), reason);
       return publicKey(updated);
     },
-    listKeys({ tenantId: keyTenant = tenantId } = {}) {
-      return store.listKeys(keyTenant).map(publicKey);
+    /**
+     * Rotate one API key: issue a replacement in the same tenant with the same
+     * scopes, rate limit and expiry, then revoke the old key immediately (or
+     * let it expire after `graceSeconds`, bounded to 30 days). The replacement
+     * plaintext key is returned once and is never stored.
+     */
+    rotateKey(keyId, {
+      reason = "rotated",
+      graceSeconds = 0,
+      label,
+      scopes,
+      rateLimit,
+      expiresAt,
+      tenantId: keyTenant = defaultTenantId,
+    } = {}) {
+      const tenant = normalizeTenantId(keyTenant);
+      const current = store.getKeyById(keyId);
+      if (!current || current.tenantId !== tenant) throw apiError("KEY_NOT_FOUND", "api key not found");
+      if (current.revokedAt) throw apiError("KEY_REVOKED", "api key is already revoked");
+      const ts = now();
+      if (current.expiresAt && Date.parse(current.expiresAt) <= ts) {
+        throw apiError("KEY_EXPIRED", "api key is already expired");
+      }
+      const grace = graceSeconds === undefined || graceSeconds === null ? 0 : Number(graceSeconds);
+      if (!Number.isInteger(grace) || grace < 0 || grace > 30 * 24 * 60 * 60) {
+        throw apiError("ROTATION_INVALID", "graceSeconds must be an integer 0..2592000");
+      }
+      const replacement = insertKey(newApiKey().apiKey, {
+        label: label ?? current.label,
+        scopes: scopes ?? current.scopes,
+        rateLimit: rateLimit ?? current.rateLimit,
+        expiresAt: expiresAt !== undefined ? expiresAt : current.expiresAt,
+        tenantId: current.tenantId,
+      });
+      let previous;
+      if (grace > 0) {
+        const graceUntil = iso(ts + grace * 1000);
+        const effective = current.expiresAt && Date.parse(current.expiresAt) < Date.parse(graceUntil) ? current.expiresAt : graceUntil;
+        previous = publicKey(store.updateKeyExpiry(current.keyId, effective));
+      } else {
+        previous = publicKey(store.revokeKey(current.keyId, iso(ts), reason));
+      }
+      return {
+        rotated: true,
+        rotatedAt: iso(ts),
+        graceSeconds: grace,
+        tenantId: current.tenantId,
+        previous,
+        replacement: { keyId: replacement.keyId, apiKey: replacement.apiKey, record: replacement.record },
+      };
     },
-    activeKeyCount() {
-      return store.countActiveKeys(tenantId, iso(now()));
+    listKeys({ tenantId: keyTenant = defaultTenantId } = {}) {
+      return store.listKeys(normalizeTenantId(keyTenant)).map(publicKey);
+    },
+    activeKeyCount(keyTenant = defaultTenantId) {
+      return store.countActiveKeys(normalizeTenantId(keyTenant), iso(now()));
+    },
+    hasAnyActiveKey() {
+      return store.countAllActiveKeys(iso(now())) > 0;
     },
     authenticate(apiKey) {
       if (typeof apiKey !== "string" || apiKey.length === 0) {
@@ -282,7 +365,7 @@ export function createZkApiService({
       const ts = now();
       const rec = store.insertEnvelope({
         id: `rec_${randomUUID()}`,
-        tenantId,
+        tenantId: scopeTenant(key),
         keyId: key.keyId,
         envelopeDigest: sealed.payload.envelope.envelopeDigest,
         proofFamily: sealed.payload.envelope.proofFamily,
@@ -314,7 +397,7 @@ export function createZkApiService({
       const retentionDays = defaultRetentionDays;
       const rec = store.insertVerification({
         id: `ver_${randomUUID()}`,
-        tenantId,
+        tenantId: scopeTenant(key),
         keyId: key.keyId,
         envelopeDigest: result.envelopeDigest ?? null,
         bindingVerdict: result.bindingVerdict,
@@ -343,23 +426,23 @@ export function createZkApiService({
         },
       };
     },
-    getRecord(id) {
-      const rec = store.getEnvelope(tenantId, String(id));
+    getRecord(id, scope = defaultTenantId) {
+      const rec = store.getEnvelope(scopeTenant(scope), String(id));
       if (!rec) return null;
       if (rec.tombstone) return null;
       if (Date.parse(rec.expiresAt) <= now()) return null;
       return publicEnvelopeRecord(rec, { withEnvelope: true });
     },
-    getVerification(id) {
-      const rec = store.getVerification(tenantId, String(id));
+    getVerification(id, scope = defaultTenantId) {
+      const rec = store.getVerification(scopeTenant(scope), String(id));
       if (!rec) return null;
       if (Date.parse(rec.expiresAt) <= now()) return null;
       return publicVerificationRecord(rec);
     },
-    deleteSubject(subjectId, reason = "subject_request") {
+    deleteSubject(subjectId, reason = "subject_request", scope = defaultTenantId) {
       const id = normalizeSubjectId(subjectId);
       if (id === null) throw apiError("SUBJECT_INVALID", "subjectId is required");
-      return store.deleteSubjectEnvelopes(tenantId, id, iso(now()), reason);
+      return store.deleteSubjectEnvelopes(scopeTenant(scope), id, iso(now()), reason);
     },
   };
 }
@@ -421,6 +504,8 @@ export const healthOf = ({
   persistence = "in-memory",
   rateLimit = DEFAULT_RATE_LIMIT,
   reviewStatus = ZK_API_REVIEW_STATUS,
+  transport = "http",
+  tls = null,
 } = {}) => ({
   protocol: ZK_API_PROTOCOL,
   protocolVersion: ZK_API_PROTOCOL_VERSION,
@@ -430,6 +515,9 @@ export const healthOf = ({
   l4Claimable: false,
   reviewStatus,
   auth: "bearer-api-key",
+  tenantIsolation: "enforced-per-key",
+  transport,
+  tls: tls ? { minVersion: tls.minVersion, clientAuth: tls.clientAuth } : null,
   persistence,
   rateLimit: {
     windowSeconds: Math.ceil(Number(rateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs) / 1000),
@@ -444,6 +532,8 @@ export const healthOf = ({
     "Sealing binds a claim; it does not prove one.",
     "zkClaim stays NONE and proofBackend stays NOT_BUILT until an independent review exists; this service cannot change either.",
     "API keys authenticate callers; they do not sign envelopes or prove authorship. Keys are stored only as SHA-256 hashes.",
+    "Tenant isolation is enforced by binding every API key to one tenant; it is not SSO, RBAC, or user identity.",
+    "TLS is optional in-process (TLSv1.2+ with certificate/key) or terminated at a reverse proxy.",
     "Persistence stores envelopes and verdicts; storage does not raise a binding into a proof.",
   ],
 });
@@ -525,17 +615,18 @@ function routeScope(method, pathname) {
 }
 
 export function createZkApiServer(options = {}) {
+  const tls = loadTlsConfig(options.tls);
   const service = createZkApiService(options);
   const persistence = options.storePath && options.storePath !== ":memory:" ? "sqlite" : "in-memory";
   let bootstrapApiKey = null;
   try {
     if (typeof options.bootstrapKey === "string" && options.bootstrapKey.length > 0) {
       service.ensureKey(options.bootstrapKey, { label: "bootstrap", scopes: [...ZK_API_SCOPES] });
-    } else if (options.bootstrapKey === true && service.activeKeyCount() === 0) {
+    } else if (options.bootstrapKey === true && !service.hasAnyActiveKey()) {
       const issued = service.issueKey({ label: "bootstrap", scopes: [...ZK_API_SCOPES] });
       bootstrapApiKey = issued.apiKey;
     }
-    if (service.activeKeyCount() === 0) {
+    if (!service.hasAnyActiveKey()) {
       throw apiError("API_KEY_REQUIRED", "no active API key exists; issue one first (--create-key) or pass bootstrapKey");
     }
   } catch (error) {
@@ -558,13 +649,22 @@ export function createZkApiServer(options = {}) {
       extraHeaders,
     );
 
-  const server = createServer(async (req, res) => {
+  const handler = async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const pathname = url.pathname;
     const method = req.method ?? "GET";
 
     if (method === "GET" && pathname === "/v1/health") {
-      return json(res, 200, healthOf({ persistence, rateLimit: options.defaultRateLimit ?? DEFAULT_RATE_LIMIT }));
+      return json(
+        res,
+        200,
+        healthOf({
+          persistence,
+          rateLimit: options.defaultRateLimit ?? DEFAULT_RATE_LIMIT,
+          transport: tls ? "tls" : "http",
+          tls: tls?.summary ?? null,
+        }),
+      );
     }
 
     const scope = routeScope(method, pathname);
@@ -643,20 +743,20 @@ export function createZkApiServer(options = {}) {
       }
       const recordMatch = /^\/v1\/records\/([^/]+)$/.exec(pathname);
       if (method === "GET" && recordMatch) {
-        const record = service.getRecord(decodeURIComponent(recordMatch[1]));
+        const record = service.getRecord(decodeURIComponent(recordMatch[1]), auth.key);
         if (!record) return deny(res, 404, "NOT_FOUND", "record not found, expired, or deleted");
         return finish({ status: 200, payload: { ok: true, record } });
       }
       const verificationMatch = /^\/v1\/verifications\/([^/]+)$/.exec(pathname);
       if (method === "GET" && verificationMatch) {
-        const verification = service.getVerification(decodeURIComponent(verificationMatch[1]));
+        const verification = service.getVerification(decodeURIComponent(verificationMatch[1]), auth.key);
         if (!verification) return deny(res, 404, "NOT_FOUND", "verification not found or expired");
         return finish({ status: 200, payload: { ok: true, verification } });
       }
       const deleteMatch = /^\/v1\/subjects\/([^/]+)\/delete$/.exec(pathname);
       if (method === "POST" && deleteMatch) {
         const body = await readBody(req);
-        const deletedCount = service.deleteSubject(decodeURIComponent(deleteMatch[1]), body.reason ?? "subject_request");
+        const deletedCount = service.deleteSubject(decodeURIComponent(deleteMatch[1]), body.reason ?? "subject_request", auth.key);
         return finish({ status: 200, payload: { ok: true, subjectId: decodeURIComponent(deleteMatch[1]), deletedCount } });
       }
       return deny(res, 404, "NOT_FOUND", "route not found");
@@ -667,10 +767,13 @@ export function createZkApiServer(options = {}) {
       }
       return deny(res, 500, "INTERNAL_ERROR", "internal error");
     }
-  });
+  };
 
+  const server = tls ? createHttpsServer(tls.options, handler) : createHttpServer(handler);
   server.zkService = service;
   server.bootstrapApiKey = bootstrapApiKey;
+  server.zkTransport = tls ? "tls" : "http";
+  server.zkTls = tls?.summary ?? null;
   return server;
 }
 
@@ -681,9 +784,12 @@ export async function startZkApi({ port = 0, host = "127.0.0.1", ...options } = 
     server.listen(port, host, resolve);
   });
   const address = server.address();
+  const transport = server.zkTransport === "tls" ? "https" : "http";
   return {
     server,
-    origin: `http://${host}:${address.port}`,
+    origin: `${transport}://${host}:${address.port}`,
+    transport: server.zkTransport,
+    tls: server.zkTls,
     service: server.zkService,
     bootstrapApiKey: server.bootstrapApiKey,
     storePath: options.storePath ?? ":memory:",

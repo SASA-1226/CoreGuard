@@ -120,6 +120,10 @@ export function openZkApiStore(path = ":memory:") {
         .run(atIso, reason ?? null, String(keyId));
       return this.getKeyById(keyId);
     },
+    updateKeyExpiry(keyId, expiresAt) {
+      db.prepare("UPDATE zk_api_keys SET expires_at=? WHERE key_id=? AND revoked_at IS NULL").run(expiresAt, String(keyId));
+      return this.getKeyById(keyId);
+    },
     listKeys(tenantId) {
       return db.prepare("SELECT * FROM zk_api_keys WHERE tenant_id=? ORDER BY created_at, key_id").all(tenantId).map(mapKey);
     },
@@ -127,6 +131,12 @@ export function openZkApiStore(path = ":memory:") {
       const r = db.prepare(
         "SELECT COUNT(*) AS n FROM zk_api_keys WHERE tenant_id=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)",
       ).get(tenantId, atIso);
+      return Number(r?.n ?? 0);
+    },
+    countAllActiveKeys(atIso) {
+      const r = db.prepare(
+        "SELECT COUNT(*) AS n FROM zk_api_keys WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)",
+      ).get(atIso);
       return Number(r?.n ?? 0);
     },
     insertEnvelope(e) {

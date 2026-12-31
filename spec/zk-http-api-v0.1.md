@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED AS REFERENCE PRODUCTION SURFACE · **zkClaim:** NONE · **proofBackend:** NOT_BUILT · **reviewStatus:** ABSENT
 
-The reference implementation is `packages/zk-privacy/service/api.mjs`, with SQLite storage in `packages/zk-privacy/service/api-store.mjs` and a CLI wrapper at `scripts/zk-api-stub.mjs`. The script path is historical; the surface now has bearer API-key authentication, SQLite persistence, key lifecycle, per-key rate limits, retention and subject deletion.
+The reference implementation is `packages/zk-privacy/service/api.mjs`, with SQLite storage in `packages/zk-privacy/service/api-store.mjs`, TLS configuration in `packages/zk-privacy/service/tls.mjs`, and a CLI wrapper at `scripts/zk-api-stub.mjs`. The script path is historical; the surface now has bearer API-key authentication, SQLite persistence, key lifecycle with rotation, tenant isolation, per-key rate limits, retention, subject deletion and optional in-process TLS.
 
 The review gate is explicit: `zkClaim` stays `NONE`, `proofBackend` stays `NOT_BUILT` and `l4Claimable` stays `false` until an independent review exists (`GAP-REVIEW`). No code path in this surface can return another value for `zkClaim` or upgrade a verdict above `NOT_PROVEN`.
 
@@ -22,6 +22,9 @@ Returns the scope, not a capability. It is the only unauthenticated data-free pr
   "l4Claimable": false,
   "reviewStatus": "ABSENT",
   "auth": "bearer-api-key",
+  "tenantIsolation": "enforced-per-key",
+  "transport": "http",
+  "tls": null,
   "persistence": "sqlite",
   "rateLimit": { "windowSeconds": 60, "maxRequestsPerKey": 60 },
   "operations": ["POST /v1/seal", "POST /v1/verify"],
@@ -36,11 +39,14 @@ Returns the scope, not a capability. It is the only unauthenticated data-free pr
 
 Every operation except `GET /v1/health` and the unknown-route `404` requires `Authorization: Bearer <apiKey>`.
 
-- **Keys:** API keys authenticate callers. They are not signing keys: sealing binds a claim, it does not sign a proof or prove authorship. Keys are created with scopes from `seal`, `verify`, `read`, `delete`, an optional expiry and a per-key rate limit. The plaintext key is returned once at creation; only a tagged SHA-256 hash is stored. Revocation is persisted and effective immediately.
+- **Keys:** API keys authenticate callers. They are not signing keys: sealing binds a claim, it does not sign a proof or prove authorship. Keys are created with scopes from `seal`, `verify`, `read`, `delete`, an optional expiry and a per-key rate limit. Each key belongs to exactly one tenant. The plaintext key is returned once at creation; only a tagged SHA-256 hash is stored. Revocation is persisted and effective immediately.
+- **Tenant isolation:** every seal, verification, record read, verification read, and subject deletion is scoped to the authenticated key's tenant. Another tenant's record or verification ID returns `404 NOT_FOUND`; another tenant's subject deletion returns `deletedCount: 0`. Key listings, revocation, and rotation are scoped to the admin tenant. A key cannot read, delete, revoke, or rotate another tenant's data or keys.
 - **Key CLI:**
-  - `node scripts/zk-api-stub.mjs --store <path> --create-key --label <name> [--scopes seal,verify,read,delete] [--rate-limit 60] [--expires-days 90]`
-  - `node scripts/zk-api-stub.mjs --store <path> --list-keys` (never returns keys or hashes)
-  - `node scripts/zk-api-stub.mjs --store <path> --revoke-key <keyId> --reason <text>`
+  - `node scripts/zk-api-stub.mjs --store <path> --create-key --label <name> [--tenant <id>] [--scopes seal,verify,read,delete] [--rate-limit 60] [--expires-days 90]`
+  - `node scripts/zk-api-stub.mjs --store <path> --list-keys [--tenant <id>]` (never returns keys or hashes)
+  - `node scripts/zk-api-stub.mjs --store <path> --revoke-key <keyId> [--tenant <id>] --reason <text>`
+  - `node scripts/zk-api-stub.mjs --store <path> --rotate-key <keyId> [--tenant <id>] [--grace-seconds 0] [--reason rotated]`
+- **Key rotation:** the helper keeps the same tenant, scopes, rate limit and expiry (unless overridden). It returns a new plaintext key once and revokes the old key immediately by default. With `graceSeconds` (1..2592000), the old key stays valid until that bounded grace expiry and is then refused as expired. Rotation is refused for unknown, revoked, expired, or other-tenant keys.
 - **Bootstrap:** when serving with `ZK_API_KEY` set, the value is hashed and registered idempotently. It is never printed or stored in plaintext.
 - **Rate limit:** per-key fixed window, default 60 requests per 60 seconds. Over the limit returns `429` with `code: "RATE_LIMITED"`, `retryAfterSeconds`, and a `Retry-After` header. Repeated authentication failures are throttled per IP.
 - **Scopes:** `POST /v1/seal` needs `seal`; `POST /v1/verify` needs `verify`; `GET /v1/records/:id` and `GET /v1/verifications/:id` need `read`; `POST /v1/subjects/:id/delete` needs `delete`. A missing scope returns `403 FORBIDDEN`.
@@ -92,6 +98,20 @@ Persistence stores API keys (hashes only), sealed envelopes, verification result
 
 Every error response still carries `zkClaim: "NONE"`, `proofBackend: "NOT_BUILT"` and `l4Claimable: false`.
 
+## TLS
+
+TLS can terminate in-process or at a reverse proxy; plaintext is never a silent fallback when TLS is requested.
+
+- **In-process:** pass `tls: { certPath, keyPath, caPath?, minVersion?, requestCert?, rejectUnauthorized? }` to `startZkApi`, or start the CLI with `--tls-cert <pem> --tls-key <pem> [--tls-ca <pem>] [--tls-min-version TLSv1.2|TLSv1.3] [--tls-client-auth]`. The equivalent `ZK_API_TLS_CERT`, `ZK_API_TLS_KEY`, `ZK_API_TLS_CA`, `ZK_API_TLS_MIN_VERSION`, and `ZK_API_TLS_CLIENT_AUTH` variables are supported. Certificate and key are both required; `minVersion` defaults to `TLSv1.2` and older versions are rejected; mTLS requires a CA. Invalid or missing material fails at startup with `TLS_CONFIG_INVALID`. `/v1/health` reports `transport: "tls"` and the negotiated minimum version and client-auth mode, never key bytes.
+- **At the edge:** `deploy/zk-api-tls.conf` is a reference nginx proxy that listens on 443 with TLSv1.2/TLSv1.3, proxies only to loopback `127.0.0.1:8788`, and caps bodies at 64 KiB. `deploy/zk-api-tls.env.example` documents the in-process variables. Bind loopback when a reverse proxy is used.
+
+```text
+node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 --host 127.0.0.1 \
+  --tls-cert /etc/coreguard/zk-api/tls/fullchain.pem \
+  --tls-key /etc/coreguard/zk-api/tls/privkey.pem \
+  --tls-min-version TLSv1.2 --tls-client-auth --tls-ca /etc/coreguard/zk-api/tls/client-ca.pem
+```
+
 ## What this surface will not become
 
 - It will not accept a proof and return `valid: true`. There is no proof backend on this surface, and it has no field for that answer.
@@ -101,4 +121,4 @@ Every error response still carries `zkClaim: "NONE"`, `proofBackend: "NOT_BUILT"
 
 ## Limits, stated
 
-No TLS: terminate TLS at a reverse proxy, and bind to loopback when no proxy is used. `tenantId` is a storage partition label, not a multi-tenant authentication boundary. Keys are host-level API credentials, not user identity, RBAC or SSO. The surface exposes no PSL policy circuit prover or verifier; that circuit remains separate, scoped to `PRIVATE_SPENDING_LIMITS`, and self-reviewed only. Independent review is still missing (`GAP-REVIEW`).
+Tenant isolation is enforced by binding every API key to one tenant and scoping every stored record and operation to that tenant; it is not self-service tenant signup, user identity, RBAC, SSO or SCIM. Keys are host-level API credentials. TLS is available in-process or at a reverse proxy, but certificates, rotation of certificate material, and external PKI are deployment responsibilities; key rotation here rotates API keys, not signing keys. The surface exposes no PSL policy circuit prover or verifier; that circuit remains separate, scoped to `PRIVATE_SPENDING_LIMITS`, and self-reviewed only. Independent review is still missing (`GAP-REVIEW`).
