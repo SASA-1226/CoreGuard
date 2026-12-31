@@ -1,0 +1,69 @@
+{
+  "recordId": "cgzk-psl-disclosure-review-record",
+  "reviewKind": "INTERNAL_PRE_AUDIT_SELF_REVIEW",
+  "independentThirdParty": false,
+  "independentReviewStatus": "NOT_PERFORMED",
+  "reviewerEngaged": false,
+  "protocol": "CG-ZK/1",
+  "protocolStatus": "RESEARCH",
+  "zkClaim": "NONE",
+  "gapReview": "OPEN",
+  "requestedScopeName": "SIGMA_RANGE_MODP14",
+  "actualBackendReviewed": "SIGMA_PSL_MODP14",
+  "namingNote": "SIGMA_RANGE_MODP14 was removed; the current backend is SIGMA_PSL_MODP14 (cgzk1/psl-policy/modp14/0.2.0, adapter cgzk1-sigma-psl/0.1).",
+  "pinnedCodeCommit": "0457d6fd9f5d42c129d1e0b9834e545b2c80369c",
+  "reviewPackage": "docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md",
+  "selfReviewRecord": "docs/security/ZK-PSL-DISCLOSURE-SELF-REVIEW.md",
+  "files": [
+    { "path": "packages/zk-privacy/psl-policy-circuit.mjs", "sha256": "9584ce7e96b594fee970c8d49fd6891d4682e8afacb9c50846c4b65bd5153d3b", "bytes": 39641 },
+    { "path": "packages/zk-privacy/proof-systems.mjs", "sha256": "a4e62af8c45cc95bffaaf80ded302b2005c9a712361150aea0ea8af1374b4268", "bytes": 7948 },
+    { "path": "packages/zk-privacy/disclosure-policy.mjs", "sha256": "2dcdfb62a1be55e3b6c6a07884ded768a89ce79924073abbed6966aee93ff08d", "bytes": 16147 },
+    { "path": "test/zk/psl-policy-circuit.test.mjs", "sha256": "87e8a4eb45c38200e6e2afcce4e0aa22bfacb73e76a54e55694e08dcc69b2d01", "bytes": 26856 },
+    { "path": "test/zk/disclosure-policy.test.mjs", "sha256": "5528eb676e07fe30dbca104283422c7cd8293854916a3f7fcf92b1b71e49a983", "bytes": 12657 },
+    { "path": "research/zk/psl-policy-measurements.json", "sha256": "9bcb6be4cf8a51f47dfaa166ce46634932de485e17138df6e2e57ae7c5cecdd4", "bytes": 3038 }
+  ],
+  "focusedChecks": [
+    { "command": "node --test --test-concurrency=1 test/zk/psl-policy-circuit.test.mjs", "passed": 13, "failed": 0 },
+    { "command": "node --test --test-concurrency=1 test/zk/disclosure-policy.test.mjs", "passed": 11, "failed": 0 },
+    { "command": "npm run boundary:audit", "result": "PASS", "violations": 0 },
+    { "command": "npm run claims:audit", "result": "PASS" }
+  ],
+  "benchmark": {
+    "artifact": "research/zk/psl-policy-measurements.json",
+    "runs": 30,
+    "verdict": "REJECT",
+    "proofBytes": 600636,
+    "proverMsP50": 6710.6,
+    "verifierMsP50": 6792.5,
+    "thresholds": { "maxProofBytes": 4096, "maxProverMs": 10000, "maxVerifierMs": 100 }
+  },
+  "findings": [
+    { "id": "ZK-SR-01", "severity": "High", "status": "FIXED_IN_INTERNAL_PASS", "title": "Disclosure rule scope bypassed when operation.scope omitted", "file": "packages/zk-privacy/disclosure-policy.mjs" },
+    { "id": "ZK-SR-02", "severity": "Medium", "status": "FIXED_IN_INTERNAL_PASS", "title": "Jurisdiction equal-form predicate or scope widening accepted", "file": "packages/zk-privacy/disclosure-policy.mjs" },
+    { "id": "ZK-SR-03", "severity": "Low", "status": "FIXED_IN_INTERNAL_PASS", "title": "Case-variant duplicate role keys accepted", "file": "packages/zk-privacy/disclosure-policy.mjs" },
+    { "id": "ZK-SR-04", "severity": "Low", "status": "OPEN", "title": "PSL verifier does not check subgroup membership of parsed field elements", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
+    { "id": "ZK-SR-05", "severity": "Informational", "status": "OPEN_DESIGN_NOTE", "title": "Caller-supplied blindings can be reused and link proofs", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
+    { "id": "ZK-SR-06", "severity": "Informational", "status": "OPEN_HARDENING", "title": "Top-level proof object ignores unknown fields", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
+    { "id": "ZK-SR-07", "severity": "Informational", "status": "OPEN_CLAIMS_CONSISTENCY", "title": "Parts of threat model and auditor memo predate the PSL circuit", "file": "spec/zk-threat-model-v0.1.md" }
+  ],
+  "claimsAllowed": [
+    "Internal pre-audit self-review completed on the pinned commit; independent third-party security review not performed.",
+    "Scoped PSL policy circuit exists for PRIVATE_SPENDING_LIMITS only; self-reviewed only; protocol status RESEARCH; zkClaim NONE.",
+    "Measured benchmark row is published and judged REJECT."
+  ],
+  "claimsProhibited": [
+    "audited or third-party reviewed",
+    "independently verified",
+    "security review passed",
+    "zero-knowledge for this build",
+    "production-ready or on-chain ready",
+    "zero vulnerabilities"
+  ],
+  "completionCriteriaForIndependentReview": [
+    "Signed independent report naming the reviewed commit and exact scope.",
+    "All Critical and High findings resolved or explicitly accepted in writing with named residual risk.",
+    "Retest report for remediated code on a named commit.",
+    "Public wording keeps report link and scope limits visible.",
+    "No reviewed code changes without a delta review or explicit scope statement."
+  ]
+}
