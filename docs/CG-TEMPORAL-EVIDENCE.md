@@ -138,17 +138,35 @@ lifecycle release.
 before and immediately before invoking the executor. A context/state-version
 change returns `CONTEXT_CHANGED_BEFORE_EXECUTION`; expiry crossing at the final
 reading returns `AUTHORIZATION_EXPIRED_AT_BOUNDARY`. No executor is called.
-- **Replay protection:** an `IN_PROGRESS` record keyed by
+- **Replay protection (cross-process):** an `IN_PROGRESS` record keyed by
 `authorizationDigest` is persisted (atomic temp file + fsync + rename + file
-mode `0600`) before the executor call. Replaying the same authorization in the
-same boundary, against a second executor sharing the store, or after restart
-returns `AUTHORIZATION_REPLAYED` with zero calls to the second executor.
+mode `0600`) before the executor call. Before that write, the boundary takes a
+per-authorization claim file `${storePath}.claims/<digest>.claim` with
+`open(..., "wx")` (`O_CREAT|O_EXCL`), which the OS makes atomic across
+processes on one shared local filesystem. Replaying the same authorization in
+the same boundary, against a second executor sharing the store, in another OS
+process that loaded the store before the first write, or after restart returns
+`AUTHORIZATION_REPLAYED` / `EXECUTION_IN_PROGRESS` with zero calls to the
+second executor. A pre-execution refusal releases the claim; an executed or
+`UNKNOWN` attempt keeps it, so even an emptied JSON store cannot reopen the
+authorization. A concurrency test starts four separate Node processes on one
+shared store and asserts exactly one execution.
 - **UNKNOWN, never silent success:** timeout, executor exception, missing
 `enforcementReceipt`, or a receipt with a mismatched status/digest/action hash
-returns `UNKNOWN` with `reconciliationRequired: true`. A late executor reply is
-ignored. Only `reconcile()` with explicit external evidence (`APPLIED` or
-`NOT_APPLIED`, matching digest, non-empty source) resolves the record.
-- **Tests:** `test/integrations/hold-execution-boundary.test.mjs` (9 tests).
+returns `UNKNOWN` with `reconciliationRequired: true`. The receipt must also
+carry an Ed25519 `signature` over
+`enforcementReceiptSigningPayload(receipt)` made by a key in the verifier's
+external `trustedEnforcementKeys` map; missing, unsigned, forged, tampered,
+wrong-role, or untrusted-key receipts return `ENFORCEMENT_RECEIPT_UNVERIFIED`.
+A late executor reply is ignored. Only `reconcile()` with explicit external
+evidence (`APPLIED` or `NOT_APPLIED`, matching digest, non-empty source) signed
+over `reconciliationEvidenceSigningPayload(evidence)` by a key in the
+external `trustedReconciliationKeys` map resolves the record; forged,
+unsigned, tampered or untrusted evidence returns
+`RECONCILIATION_EVIDENCE_UNVERIFIED` and the record stays `UNKNOWN`.
+Signing payloads use domain-separated canonical JSON (`CGEXEC/1:...`), and the
+receipt and reconciliation key maps are separate roles.
+- **Tests:** `test/integrations/hold-execution-boundary.test.mjs` (13 tests).
 Focused run: `node --test test/integrations/hold-execution-boundary.test.mjs`.
 
 ## Test coverage
@@ -187,12 +205,30 @@ node --test test/integrations/hold-temporal-assurance.test.mjs
 - External key roots and trusted constants remain the verifier's
   responsibility; KMS/HSM custody and live payment/execution integrations are
   reference-only or not connected.
-- The execution boundary proves that it did not invoke the executor before its
+- The execution boundary proves that it did not invoke   the executor before its
   checks passed; it cannot prove what an external executor does after being
   called. Timeout/exception/missing-receipt outcomes stay `UNKNOWN`.
-  Reconciliation evidence is caller-supplied and shape/digest-checked, not
-  authenticated against a bank/ledger/executor; the file-backed replay store
-  is not a distributed lock or HA database.
+- **Distributed lock limits:** the claim lock is an `O_CREAT|O_EXCL` file on a
+  local filesystem shared by the participating processes. It prevents reuse on
+  one host or a shared volume that honours `O_EXCL` atomically (local disk,
+  NFSv3+ with exclusive create). It is not a distributed consensus protocol: a
+  volume that does not enforce `O_EXCL` atomically (some object stores, FUSE
+  mounts, misconfigured NFS) or a process that deletes the claim file can
+  break it; claim files are not garbage-collected; the JSON record store is
+  still a single shared file whose writes for different authorization digests
+  can race (the claim protects the same authorization from running twice, not
+  the whole store from lost updates); there is no lease expiry, fencing token
+  or HA quorum, and a crash between claim creation and the executor call
+  leaves `IN_PROGRESS` that needs operator reconciliation. Production use
+  needs a real transactional store or consensus-backed lock (for example a
+  database unique constraint or CAS on the authorization digest).
+  Reconciliation evidence and enforcement receipts are verified against
+  external Ed25519 public keys supplied by the verifier; the truthfulness of
+  the signer and the external state it reports are not proven, and there is no
+  live bank/ledger/executor integration. The file-backed replay store plus
+  O_EXCL claim files block same-authorization replay across local processes,
+  but are not a distributed consensus lock or HA database (see the lock limits
+  above).
 - `receivedAt` supplied by a caller is stored as caller-asserted receipt time,
   not as independent proof that the system first possessed the approval then.
 - No third-party security audit, commercial validation, production adoption,

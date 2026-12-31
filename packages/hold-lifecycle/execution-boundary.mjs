@@ -8,7 +8,7 @@
 // enforcement receipt is UNKNOWN and requires reconciliation; it is never
 // upgraded to success because a decision layer returned ALLOW.
 
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,6 +17,8 @@ import { captureTemporalReading, parseInstantValue } from "./temporal-assurance.
 
 export const EXECUTION_BOUNDARY_VERSION = "CG-EXEC/1";
 export const EXECUTION_STORE_VERSION = "CG-EXEC-STORE/1";
+export const ENFORCEMENT_RECEIPT_DOMAIN = "CGEXEC/1:ENFORCEMENT_RECEIPT";
+export const RECONCILIATION_EVIDENCE_DOMAIN = "CGEXEC/1:RECONCILIATION_EVIDENCE";
 
 export const EXECUTION_STATUS = Object.freeze({
   EXECUTED: "EXECUTED",
@@ -57,6 +59,8 @@ export const EXECUTION_CODE = Object.freeze({
   EXECUTOR_RESULT_INVALID: "EXECUTOR_RESULT_INVALID",
   ENFORCEMENT_RECEIPT_MISSING: "ENFORCEMENT_RECEIPT_MISSING",
   ENFORCEMENT_RECEIPT_INVALID: "ENFORCEMENT_RECEIPT_INVALID",
+  ENFORCEMENT_RECEIPT_UNVERIFIED: "ENFORCEMENT_RECEIPT_UNVERIFIED",
+  RECONCILIATION_EVIDENCE_UNVERIFIED: "RECONCILIATION_EVIDENCE_UNVERIFIED",
   RECONCILIATION_REQUIRED: "RECONCILIATION_REQUIRED",
 });
 
@@ -144,6 +148,42 @@ function loadExecutionStore(storePath) {
     records.set(digest, record);
   }
   return records;
+}
+
+// Cross-process replay claims. Each authorizationDigest owns one claim file
+// created with O_CREAT|O_EXCL (open flag "wx"), which the OS makes atomic
+// between processes on a shared local filesystem. The JSON store keeps the
+// execution records; the claim file is the cross-process reservation.
+function claimPathFor(storePath, digest) {
+  return path.join(`${storePath}.claims`, `${digest.replace(/^sha256:/, "")}.claim`);
+}
+
+function hasClaim(storePath, digest) {
+  if (!storePath) return false;
+  return fs.existsSync(claimPathFor(storePath, digest));
+}
+
+function acquireClaim(storePath, digest, info) {
+  if (!storePath) return true;
+  const claimPath = claimPathFor(storePath, digest);
+  try {
+    fs.mkdirSync(path.dirname(claimPath), { recursive: true });
+    const fd = fs.openSync(claimPath, "wx", 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(info) + "\n", "utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
+    return true;
+  } catch (err) {
+    if (err && err.code === "EEXIST") return false;
+    throw err;
+  }
+}
+
+function releaseClaim(storePath, digest) {
+  if (!storePath) return;
+  try { fs.unlinkSync(claimPathFor(storePath, digest)); } catch { /* best effort */ }
 }
 
 function persistExecutionStore(storePath, records) {
@@ -347,7 +387,64 @@ function checkContext(context, auth, expectedActionHash) {
   return { ok: true };
 }
 
-function validEnforcementReceipt(result, authorizationDigest, expectedActionHash) {
+function unsignedBody(value) {
+  const body = {};
+  for (const key of Object.keys(value)) {
+    if (key !== "signature") body[key] = value[key];
+  }
+  return body;
+}
+
+// Signing payloads for external signers. The signature is Ed25519 over these
+// exact bytes (canonical JSON with a domain separator); trust roots are the
+// verifier-supplied key maps, never keys carried inside the receipt/evidence.
+export function enforcementReceiptSigningPayload(receipt) {
+  if (!isObj(receipt)) throw new TypeError("receipt must be an object");
+  return Buffer.from(canonicalJson({ domain: ENFORCEMENT_RECEIPT_DOMAIN, body: unsignedBody(receipt) }), "utf8");
+}
+
+export function reconciliationEvidenceSigningPayload(evidence) {
+  if (!isObj(evidence)) throw new TypeError("evidence must be an object");
+  return Buffer.from(canonicalJson({ domain: RECONCILIATION_EVIDENCE_DOMAIN, body: unsignedBody(evidence) }), "utf8");
+}
+
+function resolveTrustedKey(trustedKeys, keyId) {
+  if (!isObj(trustedKeys) || typeof keyId !== "string" || keyId.length === 0) return null;
+  if (!Object.prototype.hasOwnProperty.call(trustedKeys, keyId)) return null;
+  const entry = trustedKeys[keyId];
+  let pem = entry;
+  if (isObj(entry)) {
+    if (entry.status !== undefined && entry.status !== "ACTIVE") return null;
+    pem = entry.publicKeyPem;
+  }
+  if (typeof pem !== "string" || pem.length === 0) return null;
+  try {
+    const key = createPublicKey(pem);
+    return key.asymmetricKeyType === "ed25519" ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+function verifySignedBody({ domain, body, signature, trustedKeys }) {
+  if (!isObj(signature)
+    || signature.alg !== "Ed25519"
+    || typeof signature.keyId !== "string"
+    || typeof signature.value !== "string"
+    || !/^[0-9a-fA-F]{128}$/.test(signature.value)) {
+    return false;
+  }
+  const key = resolveTrustedKey(trustedKeys, signature.keyId);
+  if (!key) return false;
+  try {
+    const bytes = Buffer.from(canonicalJson({ domain, body }), "utf8");
+    return edVerify(null, bytes, key, Buffer.from(signature.value, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+function validEnforcementReceipt(result, authorizationDigest, expectedActionHash, trustedEnforcementKeys) {
   if (!isObj(result)) return { ok: false, code: EXECUTION_CODE.EXECUTOR_RESULT_INVALID };
   const receipt = result.enforcementReceipt;
   if (receipt === null || receipt === undefined) {
@@ -361,6 +458,13 @@ function validEnforcementReceipt(result, authorizationDigest, expectedActionHash
     || receipt.receiptId.length === 0) {
     return { ok: false, code: EXECUTION_CODE.ENFORCEMENT_RECEIPT_INVALID };
   }
+  const verified = verifySignedBody({
+    domain: ENFORCEMENT_RECEIPT_DOMAIN,
+    body: unsignedBody(receipt),
+    signature: receipt.signature,
+    trustedKeys: trustedEnforcementKeys,
+  });
+  if (!verified) return { ok: false, code: EXECUTION_CODE.ENFORCEMENT_RECEIPT_UNVERIFIED };
   return { ok: true, receipt };
 }
 
@@ -373,6 +477,8 @@ export function createExecutionBoundary({
   now = () => new Date().toISOString(),
   timeoutMs = 5000,
   storePath = null,
+  trustedEnforcementKeys = null,
+  trustedReconciliationKeys = null,
 } = {}) {
   if (typeof executor !== "function") throw new TypeError("execution boundary requires an executor function");
   const clock = normalizeNowOption(now);
@@ -465,14 +571,50 @@ export function createExecutionBoundary({
     }
 
     const prior = records.get(auth.digest);
-    if (prior) {
-      const code = prior.status === "IN_PROGRESS"
+    if (prior || hasClaim(storePath, auth.digest)) {
+      let priorStatus = prior ? prior.status : null;
+      if (!priorStatus && storePath) {
+        try {
+          const fresh = loadExecutionStore(storePath).get(auth.digest);
+          priorStatus = fresh ? fresh.status : "IN_PROGRESS";
+        } catch {
+          priorStatus = "IN_PROGRESS";
+        }
+      }
+      priorStatus = priorStatus || "IN_PROGRESS";
+      const code = priorStatus === "IN_PROGRESS"
         ? EXECUTION_CODE.EXECUTION_IN_PROGRESS
         : EXECUTION_CODE.AUTHORIZATION_REPLAYED;
       return refused(EXECUTION_STATUS.HELD, code, {
-        priorStatus: prior.status,
-        reconciliationRequired: prior.status === "UNKNOWN" || prior.status === "IN_PROGRESS",
+        priorStatus,
+        reconciliationRequired: priorStatus === "UNKNOWN" || priorStatus === "IN_PROGRESS",
       });
+    }
+    if (storePath) {
+      let claimed = false;
+      try {
+        claimed = acquireClaim(storePath, auth.digest, {
+          authorizationDigest: auth.digest,
+          pid: process.pid,
+          acquiredAt: preClock.iso,
+        });
+      } catch {
+        return refused(EXECUTION_STATUS.HELD, EXECUTION_CODE.EXECUTION_STORE_WRITE_FAILED);
+      }
+      if (!claimed) {
+        let priorStatus = "IN_PROGRESS";
+        try {
+          const fresh = loadExecutionStore(storePath).get(auth.digest);
+          if (fresh) priorStatus = fresh.status;
+        } catch { /* keep IN_PROGRESS */ }
+        const code = priorStatus === "IN_PROGRESS"
+          ? EXECUTION_CODE.EXECUTION_IN_PROGRESS
+          : EXECUTION_CODE.AUTHORIZATION_REPLAYED;
+        return refused(EXECUTION_STATUS.HELD, code, {
+          priorStatus,
+          reconciliationRequired: priorStatus === "UNKNOWN" || priorStatus === "IN_PROGRESS",
+        });
+      }
     }
 
     const startedAt = preClock.iso;
@@ -493,12 +635,14 @@ export function createExecutionBoundary({
       save(record);
     } catch {
       records.delete(auth.digest);
+      releaseClaim(storePath, auth.digest);
       return refused(EXECUTION_STATUS.HELD, EXECUTION_CODE.EXECUTION_STORE_WRITE_FAILED);
     }
 
     function releaseReservation() {
       records.delete(auth.digest);
       try { persistExecutionStore(storePath, records); } catch { /* the caller still fails closed */ }
+      releaseClaim(storePath, auth.digest);
     }
 
     // Final boundary check immediately before execution. This is where a
@@ -583,7 +727,7 @@ export function createExecutionBoundary({
     } else if (rawResult && rawResult.__threw) {
       outcome = { status: "UNKNOWN", code: EXECUTION_CODE.EXECUTOR_THREW };
     } else {
-      const checked = validEnforcementReceipt(rawResult, auth.digest, actualActionHash);
+      const checked = validEnforcementReceipt(rawResult, auth.digest, actualActionHash, trustedEnforcementKeys);
       if (checked.ok) {
         outcome = { status: "ENFORCED", code: EXECUTION_CODE.ENFORCED, receipt: checked.receipt };
       } else {
@@ -667,6 +811,15 @@ export function createExecutionBoundary({
       || typeof evidence.source !== "string"
       || evidence.source.length === 0) {
       return { ok: false, code: "RECONCILIATION_EVIDENCE_INVALID", record: clone(record) };
+    }
+    const verified = verifySignedBody({
+      domain: RECONCILIATION_EVIDENCE_DOMAIN,
+      body: unsignedBody(evidence),
+      signature: evidence.signature,
+      trustedKeys: trustedReconciliationKeys,
+    });
+    if (!verified) {
+      return { ok: false, code: EXECUTION_CODE.RECONCILIATION_EVIDENCE_UNVERIFIED, record: clone(record) };
     }
     const reading = captureTemporalReading({ clock });
     const updated = {

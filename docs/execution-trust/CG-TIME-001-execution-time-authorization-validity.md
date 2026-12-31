@@ -15,7 +15,7 @@ below plus direct negative-side-effect tests for the execution boundary.
   executor's side effect is not proven.
 
 Reference tests:
-`test/integrations/hold-execution-boundary.test.mjs` (9 tests),
+`test/integrations/hold-execution-boundary.test.mjs` (13 tests),
 `test/integrations/hold-temporal-assurance.test.mjs`,
 `test/integrations/hold-policy-authority.test.mjs`,
 `test/integrations/hold-lifecycle.test.mjs`.
@@ -53,7 +53,7 @@ stored in the record.
 
 ## Execution boundary contract (`CG-EXEC/1`)
 
-`createExecutionBoundary({ executor, now, timeoutMs, storePath })` exposes
+`createExecutionBoundary({ executor, now, timeoutMs, storePath, trustedEnforcementKeys, trustedReconciliationKeys })` exposes
 `execute`, `reconcile`, `getExecutionRecord` and `listExecutionRecords`.
 
 `execute` accepts a gate `decision` (`HOLD`/`DENY` are refused before any
@@ -89,23 +89,35 @@ Fail-closed boundary rules:
 - Re-read the context immediately before execution and compare the normalized
   context with the precheck context. Any change returns
   `CONTEXT_CHANGED_BEFORE_EXECUTION`.
-- Persist an `IN_PROGRESS` execution record keyed by `authorizationDigest`
-  before invoking the executor. A replayed authorization against the same
-  boundary, a second boundary sharing the store, or a boundary restarted from
-  the file is refused with `AUTHORIZATION_REPLAYED` / `EXECUTION_IN_PROGRESS`.
+- Take a per-authorization claim file `${storePath}.claims/<digest>.claim`
+  with `O_CREAT|O_EXCL` (`open` flag `"wx"`) before persisting the
+  `IN_PROGRESS` execution record keyed by `authorizationDigest` and before
+  invoking the executor. A replayed authorization against the same boundary, a
+  second boundary sharing the store, a second OS process that loaded the store
+  before the first write, or a boundary restarted from the file is refused
+  with `AUTHORIZATION_REPLAYED` / `EXECUTION_IN_PROGRESS`. A pre-execution
+  refusal releases the claim; an executed or `UNKNOWN` attempt keeps it.
+  Limits: the lock relies on atomic `O_EXCL` on a shared local filesystem, has
+  no lease/fencing token or HA quorum, and the JSON record file itself is not a
+  multi-writer database.
 - Invoke the executor only after the final checks and successful reservation.
   Refusals and store-write failures before invocation leave the executor call
   count at zero and leave the test ledger untouched.
 - If the executor times out, throws, returns no `enforcementReceipt`, or returns
   a receipt whose status, `authorizationDigest` or `actionHash` does not match,
-  the result is `UNKNOWN` with `reconciliationRequired: true`. A late executor
-  reply does not change the record. It is never silently upgraded because the
-  decision layer returned `ALLOW`.
+  the result is `UNKNOWN` with `reconciliationRequired: true`. The receipt must
+  also be Ed25519-signed over `enforcementReceiptSigningPayload(receipt)` by a
+  key in `trustedEnforcementKeys`; missing, unsigned, forged, tampered,
+  wrong-role, or untrusted-key receipts return `ENFORCEMENT_RECEIPT_UNVERIFIED`
+  and stay `UNKNOWN`. A late executor reply does not change the record. It is
+  never silently upgraded because the decision layer returned `ALLOW`.
 - `reconcile({ authorizationDigest, evidence })` is the only path from
   `UNKNOWN` to `ENFORCED`/`NOT_APPLIED`. It requires explicit evidence with the
-  matching digest, `status: "APPLIED" | "NOT_APPLIED"`, and a non-empty
-  `source`. Evidence content is recorded, not cryptographically authenticated
-  by the reference boundary.
+  matching digest, `status: "APPLIED" | "NOT_APPLIED"`, a non-empty `source`,
+  and an Ed25519 signature over `reconciliationEvidenceSigningPayload(evidence)`
+  from a key in the separate `trustedReconciliationKeys` map. Unsigned, forged,
+  tampered, wrong-role, or untrusted evidence returns
+  `RECONCILIATION_EVIDENCE_UNVERIFIED` and the record stays `UNKNOWN`.
 
 ## Adversarial acceptance scenarios
 
@@ -118,8 +130,12 @@ Fail-closed boundary rules:
 | Context mutation between verification and execution | Final context differs from precheck context -> `HELD`, zero executor calls, zero ledger mutation | `hold-execution-boundary.test.mjs` — context mutation test |
 | Expiry crosses mid-flight | Precheck before expiry, final clock at/after expiry -> `HELD`, zero executor calls, zero ledger mutation | `hold-execution-boundary.test.mjs` — expiry crossing test |
 | Replay against a second executor / restart | Shared file-backed record blocks replay; second executor not called; ledger unchanged | `hold-execution-boundary.test.mjs` — replay/restart test |
+| Concurrent processes racing one authorization | Four separate Node processes on one shared store: exactly one executes, the rest are refused with zero executor calls | `hold-execution-boundary.test.mjs` — multi-process claim test |
+| Pre-execution refusal vs consumed claim | Refusal releases the claim so a later valid attempt runs; a consumed claim still blocks even when the JSON store is emptied | `hold-execution-boundary.test.mjs` — claim release test |
 | Executor timeout, throw or missing receipt | Status `UNKNOWN`, `executed: false`, `reconciliationRequired: true`; late reply ignored; explicit reconciliation required | `hold-execution-boundary.test.mjs` — UNKNOWN/reconciliation test |
 | Store write failure before execution | `HELD` / `EXECUTION_STORE_WRITE_FAILED`; zero executor calls and zero ledger mutation | `hold-execution-boundary.test.mjs` — store failure test |
+| Forged / unsigned enforcement receipt | Untrusted, unsigned, tampered, or wrong-role receipt -> `UNKNOWN` / `ENFORCEMENT_RECEIPT_UNVERIFIED`; no trusted keys -> same | `hold-execution-boundary.test.mjs` — receipt signature test |
+| Forged / unsigned reconciliation evidence | Untrusted, unsigned, tampered, or wrong-role evidence -> `RECONCILIATION_EVIDENCE_UNVERIFIED` and record stays `UNKNOWN`; `NOT_APPLIED` never becomes success | `hold-execution-boundary.test.mjs` — reconciliation signature test |
 | Clock rollback / invalid clock / exception | Fail closed; never release or invoke the executor | `test/integrations/hold-temporal-assurance.test.mjs` |
 | Signed before expiry, received after expiry | Recording/receipt time decides; no release without an explicit tested grace policy | `hold-temporal-assurance.test.mjs`, `hold-policy-authority.test.mjs` |
 | Restart after acceptance | Prior accepted decision cannot be replayed; expired approval cannot be revived; tampered store fails closed | `hold-temporal-assurance.test.mjs`, `hold-execution-boundary.test.mjs` |
