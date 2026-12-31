@@ -2,7 +2,7 @@
 
 A privacy gate is worth exactly what it refuses. This programme pays for one thing: **turning a refusal into a pass**.
 
-There is no cryptography to break here — no circuit, no prover, no verifier. The attack surface is the binding layer: canonicalisation, digests, domain separation, identity pinning, public-input hygiene, the refusal vocabulary and the wire stub. That surface is small, real and fully readable, which is what makes a bounty on it meaningful today rather than theatre.
+The envelope gate has no circuit, prover or verifier; the only cryptography is the self-reviewed scoped PSL policy circuit (`PRIVATE_SPENDING_LIMITS` only), whose soundness and negative controls are in `test/zk/psl-policy-circuit.test.mjs`. The primary attack surface is the binding layer: canonicalisation, digests, domain separation, identity pinning, public-input hygiene, the refusal vocabulary and the wire stub. That surface is small, real and fully readable, which is what makes a bounty on it meaningful today rather than theatre.
 
 ## What pays
 

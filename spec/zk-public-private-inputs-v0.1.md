@@ -2,7 +2,7 @@
 
 **Status**: SPECIFIED · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md) · **Envelope**: [`spec/zk-proof-envelope-v0.1.md`](zk-proof-envelope-v0.1.md)
 
-This document fixes, per proof family and privacy mode, **what the verifier may learn** and **what only the prover may know**. It is the specification the circuits must satisfy; no circuit exists yet.
+This document fixes, per proof family and privacy mode, **what the verifier may learn** and **what only the prover may know**. It is the specification the circuits must satisfy; one scoped PSL policy circuit exists (`SIGMA_PSL_MODP14`, `PRIVATE_SPENDING_LIMITS` only, self-reviewed) and the other two families have **no circuit** yet.
 
 ---
 
@@ -43,7 +43,7 @@ Every family, every mode:
 
 | | Fields |
 |---|---|
-| **Public** | `limitCommitment`, `policyHash`, `periodId` (hashed or literal window), `receiptCommitment`, `claimPredicate: "spend-within-policy-limit"` |
+| **Public** | `limitCommitment`, `spendCommitment`, `policyHash`, `periodId` (hashed or literal window), `receiptCommitment`, `claimPredicate: "spend-within-policy-limit"`; the scoped circuit binds `policyHash` to the policy document that names `limitCommitment` and `receiptCommitment` to the receipt document that names `spendCommitment`, and constrains `domainDigest` inside the statement |
 | **Witness** | `spendAmount`, `limitValue`, policy parameters (currency, window, aggregation rule), openings |
 | **Must not appear publicly** | the amount, the limit value, budget composition, the number of operations in the window |
 | **What it does not prove** | that the limit itself is economically sane, or that the policy is the one a human intended — those are authorization-layer questions |
@@ -113,4 +113,4 @@ Each of these is an `INVALID`, not a warning.
 | `DEC-ZK-012` | How is revocation evidence represented in PAA without leaking membership? | classic set-membership problem |
 | `DEC-ZK-013` | Nullifier: protocol-level or deployment-level? | replay policy differs per integrator |
 
-*End of Public and Private Inputs v0.1 — SPECIFIED, no circuit implemented.*
+*End of Public and Private Inputs v0.1 — SPECIFIED; one scoped PSL policy circuit implemented (self-reviewed).*

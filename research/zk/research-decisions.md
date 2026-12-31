@@ -118,10 +118,16 @@
 **Ground**: this repository's claims registry has an `UNKNOWN` status for exactly this reason.
 
 ### DEC-ZK-032 — A scoped range backend ships before a general SNARK
-**Status**: ACCEPTED · 2026-12-30
+**Status**: SUPERSEDED by DEC-ZK-033 · 2026-12-30
 **Decision**: ship `SIGMA_RANGE_MODP14` — a transparent-setup Fiat-Shamir OR-proof over RFC 3526 MODP-14 — for ONE statement (`PRIVATE_SPENDING_LIMITS` / `spend <= limit` over 64-bit range) with its own circuit, prover, verifier and pinned verification key. Keep `GROTH16`, `PLONK_HALO2` and `STARK` `NOT_BUILT`; keep the envelope gate binding-only; keep protocol status `RESEARCH` and L4 not claimable. Publish the measured row even though it is judged `REJECT` (201074-byte proof, ~2.2 s prover and verifier p50 on the benchmark host, against pre-registered 4096 bytes and 100 ms).
 **Ground**: a real, small, reproducible proof with named negative controls is worth more to a reviewer than three unbuilt names, and pre-registering thresholds means a REJECT result becomes the evidence for choosing a succinct system next instead of folklore.
 **Not decided**: on-chain verification, recursive aggregation, the other two families, and any claim above RESEARCH — all still need an external cryptographic review.
+
+### DEC-ZK-033 — Replace the context-free range proof with a PSL policy circuit
+**Status**: ACCEPTED · 2026-12-31
+**Decision**: replace `SIGMA_RANGE_MODP14` (`sigma-range.mjs`) with `SIGMA_PSL_MODP14` (`psl-policy-circuit.mjs`, circuit `cgzk1/psl-policy/modp14/0.2.0`, adapter `cgzk1-sigma-psl/0.1`). The circuit proves the full PSL claim: `policyHash` is the tagged digest of the supplied policy document, which names the committed `limitCommitment`; `receiptCommitment` is the tagged digest of the supplied receipt document, which names `spendCommitment` and is bound to the same `policyHash`, `periodId`, `chainId` and `networkDomain`; three 64-bit range proofs cover `spendAmount`, `limitValue` and `limitValue - spendAmount`, closing the modular-wrap forgery; `domainDigest` is recomputed from the six-field envelope domain and included in the 18-field statement and the Fiat-Shamir transcript. Keep `GROTH16`, `PLONK_HALO2` and `STARK` `NOT_BUILT`; keep the envelope gate binding-only; keep protocol status `RESEARCH` and L4 not claimable. Re-measure and publish the row under `research/zk/psl-policy-measurements.json`, even if judged `REJECT`.
+**Ground**: the earlier range proof accepted caller-supplied commitments and never tied them to a policy or a receipt, so it could not support the PSL claim (CS-05, CR-03/CR-04). Binding the documents at the verifier boundary (tagged SHA-256) while the arithmetic relation lives in the proof is honest and testable; it is explicitly NOT a SHA-in-circuit SNARK, and document binding is not a circuit constraint.
+**Not decided**: SHA-in-circuit document hashing, a succinct proving system, on-chain verification, recursive aggregation, the other two families, and any claim above RESEARCH — all still need an external cryptographic review.
 
 ---
 

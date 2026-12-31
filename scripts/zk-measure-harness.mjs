@@ -72,7 +72,7 @@ export function templateRows() {
           },
           percentiles: { p50: null, p95: null },
           environment: { hardware: null, toolchain: null, circuitVersion: null, command: null, runs: null },
-          reason: "No measurement exists for this row yet; there is nothing to measure in this row. The scoped SIGMA_RANGE_MODP14 measurement ships separately in research/zk/sigma-range-measurements.json.",
+          reason: "No measurement exists for this row yet; there is nothing to measure in this row. The scoped SIGMA_PSL_MODP14 measurement ships separately in research/zk/psl-policy-measurements.json.",
         });
       }
     }

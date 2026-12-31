@@ -58,4 +58,4 @@ That last row is deliberately included. A mapping table that only lists agreemen
 2. Read the "where it stops" column before the "what it offers" column.
 3. If a row you need is missing, that is a finding against this page — the mapping is meant to be extended by the people who have to file, not by the people who wrote the protocol.
 
-Nothing in this page, and nothing in this repository, states that a deployment is compliant, certified, audited or approved. There is no circuit, prover or verifier in this build; the mapping describes a design surface, not an operating system.
+Nothing in this page, and nothing in this repository, states that a deployment is compliant, certified, audited or approved. The envelope gate consumes no circuit, prover or verifier; a scoped PSL policy circuit exists separately (self-reviewed, `PRIVATE_SPENDING_LIMITS` only) and does not change this mapping. The mapping describes a design surface, not an operating system.

@@ -41,8 +41,8 @@ export const GAPS = Object.freeze([
     missing: "A circuit for any of the three families",
     blocks: "Every claim that a relation was proven rather than recorded",
     evidence: "spec/zk-circuit-requirements-v0.1.md",
-    artifact: "packages/zk-privacy/sigma-range.mjs",
-    absence: "PARTIAL: a 64-bit range circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit) via SIGMA_RANGE_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.",
+    artifact: "packages/zk-privacy/psl-policy-circuit.mjs",
+    absence: "PARTIAL: a PSL policy circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit with committed policy limit, receipt binding and 64-bit range/order) via SIGMA_PSL_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.",
     next: "#189",
   },
   {
@@ -51,8 +51,8 @@ export const GAPS = Object.freeze([
     missing: "A prover",
     blocks: "Producing proof bytes at all",
     evidence: "packages/zk-privacy/proof-systems.mjs",
-    artifact: "packages/zk-privacy/sigma-range.mjs",
-    absence: "PARTIAL: proveSpendingLimit() produces real proofs for the one range statement; GROTH16, PLONK_HALO2 and STARK stay NOT_BUILT with null measurements.",
+    artifact: "packages/zk-privacy/psl-policy-circuit.mjs",
+    absence: "PARTIAL: proveSpendingPolicy() produces real proofs for the one PSL statement; GROTH16, PLONK_HALO2 and STARK stay NOT_BUILT with null measurements.",
     next: "#189",
   },
   {
@@ -61,8 +61,8 @@ export const GAPS = Object.freeze([
     missing: "A verifier",
     blocks: "Distinguishing a valid proof from an absent one",
     evidence: "packages/zk-privacy/index.mjs",
-    artifact: "packages/zk-privacy/sigma-range.mjs",
-    absence: "PARTIAL: verifyRangeProof() verifies the range proof with named refusals; the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.",
+    artifact: "packages/zk-privacy/psl-policy-circuit.mjs",
+    absence: "PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including committed limit and receipt binding); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.",
     next: "#184",
   },
   {
@@ -71,8 +71,8 @@ export const GAPS = Object.freeze([
     missing: "A verification key and any ceremony artifact",
     blocks: "Any claim above RESEARCH for a trusted-setup system",
     evidence: "spec/zk-proof-system-adapters.md",
-    artifact: "packages/zk-privacy/sigma-range.mjs",
-    absence: "PARTIAL: the built range backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.",
+    artifact: "packages/zk-privacy/psl-policy-circuit.mjs",
+    absence: "PARTIAL: the built PSL backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.",
     next: "#189",
   },
   {
@@ -81,8 +81,8 @@ export const GAPS = Object.freeze([
     missing: "Any measured proof size, prover time, verifier time or memory figure",
     blocks: "Choosing between systems on evidence rather than folklore",
     evidence: "research/zk/circuit-benchmark-plan.md",
-    artifact: "research/zk/sigma-range-measurements.json",
-    absence: "PARTIAL: measured for SIGMA_RANGE_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.",
+    artifact: "research/zk/psl-policy-measurements.json",
+    absence: "PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.",
     next: "#185",
   },
   {
@@ -121,8 +121,8 @@ export const GAPS = Object.freeze([
     missing: "Any timing measurement, and any timing harness run",
     blocks: "Any statement about side-channel resistance",
     evidence: "research/zk/privacy-leakage-analysis.md",
-    artifact: "research/zk/sigma-range-measurements.json",
-    absence: "PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_RANGE_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.",
+    artifact: "research/zk/psl-policy-measurements.json",
+    absence: "PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.",
     next: "#192",
   },
   {
@@ -142,7 +142,7 @@ export const GAPS = Object.freeze([
     blocks: "Any statement stronger than RESEARCH, whatever the code does",
     evidence: "spec/zk-threat-model-v0.1.md",
     artifact: null,
-    absence: "The threat model is published for attack; the built range backend is self-reviewed only and no external review has been performed.",
+    absence: "The threat model is published for attack; the built PSL backend is self-reviewed only and no external review has been performed.",
     next: "#187",
   },
   {
@@ -184,7 +184,7 @@ export function renderGapsPage(now = readSnapshot()) {
   const built = registry.filter((s) => s.status === "BUILT");
   const unbuilt = registry.filter((s) => s.status !== "BUILT");
   lines.push(`- Proof systems registered: **${registry.length}** — **${unbuilt.length}** \`NOT_BUILT\`, every measurement \`null\`; **${built.length}** BUILT (${built.map((s) => `\`${s.id}\``).join(", ") || "none"}) for scoped statements only, self-reviewed.`);
-  lines.push(`- Proof families specified: **${PROOF_FAMILY_IDS.length}**; circuits: **1 partial** (64-bit range for PRIVATE_SPENDING_LIMITS only).`);
+  lines.push(`- Proof families specified: **${PROOF_FAMILY_IDS.length}**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).`);
   lines.push("- Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.");
   lines.push("");
   lines.push("## The gaps");

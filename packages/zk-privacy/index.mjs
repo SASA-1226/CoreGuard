@@ -11,9 +11,10 @@
  *
  * WHAT THIS MODULE IS NOT
  *   Not a circuit, prover or verifier. The gate itself evaluates no proof.
- *   A scoped range backend exists beside this module (`sigma-range.mjs`,
- *   SIGMA_RANGE_MODP14, PRIVATE_SPENDING_LIMITS only, self-reviewed) and it
- *   is NOT consumed here; every envelope-gate result keeps the honest
+ *   A scoped PSL policy circuit exists beside this module
+ *   (`psl-policy-circuit.mjs`, SIGMA_PSL_MODP14, PRIVATE_SPENDING_LIMITS
+ *   only, self-reviewed) and it is NOT consumed here; every envelope-gate
+ *   result keeps the honest
  *   boundary and carries no `proofValid` field. Every result carries:
  *
  *       zkClaim:      "NONE"
@@ -664,8 +665,8 @@ export function verifyEnvelope(envelope, expectation = {}) {
   }
 
   // From here the envelope is intact and BOUND. This gate still evaluates no
-  // proof: the scoped range backend in sigma-range.mjs is separate and is not
-  // consumed here, so the aggregate proof verdict stays NOT_PROVEN.
+  // proof: the scoped PSL policy circuit in psl-policy-circuit.mjs is separate
+  // and is not consumed here, so the aggregate proof verdict stays NOT_PROVEN.
   checks.proofBackendPresent = envelope.proof !== null
     && typeof envelope.proof === "object"
     && Object.keys(envelope.proof).length > 0

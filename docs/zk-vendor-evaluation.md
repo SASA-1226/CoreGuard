@@ -50,15 +50,15 @@ Ask for a second implementation, a conformance corpus, or a stranger who has run
 
 Short version, with the file that carries the detail:
 
-1. **Circuit** — partial. A 64-bit range circuit exists for `PRIVATE_SPENDING_LIMITS` only (`packages/zk-privacy/sigma-range.mjs`, self-reviewed); `PRIVATE_EXECUTION_VERIFICATION` and `PRIVATE_AGENT_AUTHORIZATION` have none. `spec/zk-circuit-requirements-v0.1.md` states the requirements.
-2. **Prover** — partial. `proveSpendingLimit()` proves the range statement; `packages/zk-privacy/proof-systems.mjs` still lists `GROTH16`, `PLONK_HALO2` and `STARK` as `NOT_BUILT` with null measurements.
-3. **Verifier** — partial. `verifyRangeProof()` verifies the range proof with named refusals; the envelope gate stays binding-only and refuses to say `VERIFIED` about a proof.
+1. **Circuit** — partial. A PSL policy circuit exists for `PRIVATE_SPENDING_LIMITS` only (`packages/zk-privacy/psl-policy-circuit.mjs`, self-reviewed): it binds the committed policy limit and the receipt, proves 64-bit range and order over spend, limit and their difference, and recomputes the domain digest inside the statement. `PRIVATE_EXECUTION_VERIFICATION` and `PRIVATE_AGENT_AUTHORIZATION` have none. `spec/zk-circuit-requirements-v0.1.md` states the requirements.
+2. **Prover** — partial. `proveSpendingPolicy()` proves the PSL policy statement; `packages/zk-privacy/proof-systems.mjs` still lists `GROTH16`, `PLONK_HALO2` and `STARK` as `NOT_BUILT` with null measurements.
+3. **Verifier** — partial. `verifyPolicyProof()` verifies the PSL policy proof with named refusals; the envelope gate stays binding-only and refuses to say `VERIFIED` about a proof.
 4. **Binding** — six fields, digested and pinned: chain, network domain, protocol version, policy hash, receipt commitment, circuit version. See `spec/zk-proof-envelope-v0.1.md`. A clean-room Python implementation agrees with every verify vector (`conformance/independent/python/cgzk_binding.py`).
-5. **Setup** — the range backend uses `TRANSPARENT_SETUP` with a hash-derived, pinned verification key (no ceremony secret); trusted-setup systems remain unbuilt. `spec/zk-proof-system-adapters.md`.
-6. **Measurements** — one measured row for `SIGMA_RANGE_MODP14`, judged `REJECT` against the pre-registered thresholds (proof size and verifier time over budget): `research/zk/sigma-range-measurements.json`. Other systems unmeasured.
+5. **Setup** — the PSL policy backend uses `TRANSPARENT_SETUP` with a hash-derived, pinned verification key (no ceremony secret); trusted-setup systems remain unbuilt. `spec/zk-proof-system-adapters.md`.
+6. **Measurements** — one measured row for `SIGMA_PSL_MODP14`, judged `REJECT` against the pre-registered thresholds (proof size and verifier time over budget): `research/zk/psl-policy-measurements.json`. Other systems unmeasured.
 7. **Missing proof** — `PROOF_BACKEND_ABSENT`, and the aggregate envelope verdict stays `NOT_PROVEN`. There is no path to a pass through the gate.
 8. **Leaks** — tested at the envelope level and over prover output; timing wall-clock percentiles are measured, but no side-channel experiment has been run. `research/zk/privacy-leakage-analysis.md`.
-9. **Not claimed** — no circuit, prover, verifier, benchmark, on-chain verification, partnership, pilot or audit. L4 is RESEARCH and not claimable.
+9. **Not claimed** — no general circuit, no independent review, no on-chain verification, no partnership, pilot or audit; the scoped PSL policy circuit is self-reviewed only. L4 is RESEARCH and not claimable.
 10. **Reproduction** — a 12-vector corpus for a second implementation: `conformance/vectors.v0.1.json`.
 
 If a vendor's answers are weaker than this list, that is information. If they are stronger, ask for the files.

@@ -18,16 +18,16 @@ CG-ZK/1 is a **specification-first** protocol. The repository is explicit about 
 | Proof envelope (canonical form + digest) | **IMPLEMENTED** | `packages/zk-privacy/index.mjs` |
 | Commitment / policy / domain binding | **IMPLEMENTED** | same module, `verifyEnvelope` |
 | Negative controls + leakage tests | **TESTED** | `test/zk/` |
-| Proof-system adapter contract | **SPECIFIED** · 3 reserved names `NOT_BUILT`; scoped `SIGMA_RANGE_MODP14` implemented | `spec/zk-proof-system-adapters.md` |
-| Real ZK circuit | **PARTIAL** — 64-bit range circuit for `PRIVATE_SPENDING_LIMITS` only; other two families **NOT IMPLEMENTED** | `packages/zk-privacy/sigma-range.mjs` |
-| Real prover | **PARTIAL** — prover for the range statement only; other families **NOT IMPLEMENTED** | `packages/zk-privacy/sigma-range.mjs` |
-| Real verifier | **PARTIAL** — verifier for the range statement only; the envelope gate stays binding-only | `packages/zk-privacy/sigma-range.mjs` |
-| Benchmarks / conformance vectors | **PARTIAL** — range backend measured (judged `REJECT` on proof size and verifier time); other systems unmeasured | `research/zk/sigma-range-measurements.json` |
+| Proof-system adapter contract | **SPECIFIED** · 3 reserved names `NOT_BUILT`; scoped `SIGMA_PSL_MODP14` PSL policy circuit implemented | `spec/zk-proof-system-adapters.md` |
+| Real ZK circuit | **PARTIAL** — PSL policy circuit (committed limit, receipt binding, 64-bit range and order) for `PRIVATE_SPENDING_LIMITS` only; other two families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
+| Real prover | **PARTIAL** — prover for the PSL policy statement only; other families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
+| Real verifier | **PARTIAL** — verifier for the PSL policy statement only; the envelope gate stays binding-only | `packages/zk-privacy/psl-policy-circuit.mjs` |
+| Benchmarks / conformance vectors | **PARTIAL** — PSL policy backend measured (judged `REJECT` on proof size and verifier time); other systems unmeasured | `research/zk/psl-policy-measurements.json` |
 | Verification level L4 | **RESEARCH · NOT CLAIMABLE** | `scripts/ladder/verification-levels.mjs` |
 
 Two consequences, stated once and enforced everywhere:
 
-1. **No result of this protocol can claim zero-knowledge today.** Every envelope-gate result carries `zkClaim: "NONE"` and `proofBackend: "NOT_BUILT"`, and the aggregate verdict has no `VERIFIED` value at all. The scoped range backend (`SIGMA_RANGE_MODP14`) verifies one statement (`spend <= limit`) with its own verifier; it is self-reviewed only, does not raise the protocol claim level, and is not consumed by the envelope gate.
+1. **No result of this protocol can claim zero-knowledge today.** Every envelope-gate result carries `zkClaim: "NONE"` and `proofBackend: "NOT_BUILT"`, and the aggregate verdict has no `VERIFIED` value at all. The scoped PSL policy circuit (`SIGMA_PSL_MODP14`) verifies one statement (`spend <= limit` under a committed policy limit and bound receipt) with its own verifier; it is self-reviewed only, does not raise the protocol claim level, and is not consumed by the envelope gate.
 2. **A correct envelope is not a privacy proof.** It proves that a claim is *bound* to one receipt, one authorization, one policy version, one chain domain and one circuit version. It proves nothing about whether the claim is true.
 
 ---

@@ -1,9 +1,9 @@
 # CG-ZK/1 — Circuit Requirements v0.1
 
-**Status**: SPECIFIED — one partial circuit exists (`SIGMA_RANGE_MODP14`: 64-bit range for `PRIVATE_SPENDING_LIMITS` only, self-reviewed; no independent review, no claim above RESEARCH) · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
+**Status**: SPECIFIED — one partial circuit exists (`SIGMA_PSL_MODP14`: PSL policy circuit with committed policy limit, receipt binding and 64-bit range/order for `PRIVATE_SPENDING_LIMITS` only, self-reviewed; no independent review, no claim above RESEARCH) · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
 **Inputs**: [`spec/zk-public-private-inputs-v0.1.md`](zk-public-private-inputs-v0.1.md) · **Threats**: [`spec/zk-threat-model-v0.1.md`](zk-threat-model-v0.1.md)
 
-A circuit is the only component that can turn CG-ZK/1 from a binding protocol into a privacy protocol. This document states the requirements a circuit must satisfy **before** any claim above RESEARCH is allowed. The checklist below is not fully satisfied by any circuit today: the scoped range backend meets the structural and negative-control tests it ships with, but its independent review is still open and the other two families have no circuit.
+A circuit is the only component that can turn CG-ZK/1 from a binding protocol into a privacy protocol. This document states the requirements a circuit must satisfy **before** any claim above RESEARCH is allowed. The checklist below is not fully satisfied by any circuit today: the scoped PSL policy circuit meets the structural and negative-control tests it ships with, but its independent review is still open and the other two families have no circuit.
 
 ---
 
@@ -80,4 +80,4 @@ Until every box is checked, the correct status for the circuit is **NOT IMPLEMEN
 - a "privacy mode" flag implemented inside the circuit rather than by disclosure policy (mode is a protocol property, not a proof property);
 - benchmarks quoted from a library's README instead of measured on our circuit.
 
-*End of Circuit Requirements v0.1 — SPECIFIED, no circuit implemented.*
+*End of Circuit Requirements v0.1 — SPECIFIED, one scoped PSL policy circuit implemented (self-reviewed, no independent review).*

@@ -9,11 +9,14 @@
  * HONEST BOUNDARY (read before trusting any name here):
  *   - `GROTH16`, `PLONK_HALO2` and `STARK` remain names only: `NOT_BUILT`, no
  *     circuit, no prover, no verifier, `measurements: null`, `conforms: false`.
- *   - `SIGMA_RANGE_MODP14` is BUILT: a transparent-setup Fiat-Shamir range
- *     proof for ONE statement (PRIVATE_SPENDING_LIMITS / spend <= limit) in
- *     `sigma-range.mjs`. It is self-reviewed only; the protocol stays RESEARCH
- *     and no claim above RESEARCH is allowed. Its measurements live in
- *     `research/zk/sigma-range-measurements.json`, produced by the benchmark
+ *   - `SIGMA_PSL_MODP14` is BUILT: a transparent-setup Fiat-Shamir PSL policy
+ *     circuit for ONE statement (PRIVATE_SPENDING_LIMITS / spend <= limit)
+ *     in `psl-policy-circuit.mjs`. The circuit binds the committed policy
+ *     limit and the receipt, includes 64-bit range proofs for spend, limit and
+ *     their difference (closing modular wrap), and recomputes the domain digest
+ *     inside the statement. It is self-reviewed only; the protocol stays
+ *     RESEARCH and no claim above RESEARCH is allowed. Its measurements live in
+ *     `research/zk/psl-policy-measurements.json`, produced by the benchmark
  *     script, not typed here.
  *   - `measurements: null` on an unbuilt entry is load-bearing: no proof size,
  *     prover time, verifier time, memory or setup-cost number is invented.
@@ -25,7 +28,7 @@
  * the list) stays byte-stable.
  */
 
-import { SIGMA_RANGE_SYSTEM_ID, SIGMA_RANGE_ADAPTER_VERSION, rangeVerificationKey, verifyRangeProof } from "./sigma-range.mjs";
+import { SIGMA_PSL_SYSTEM_ID, SIGMA_PSL_ADAPTER_VERSION, pslVerificationKey, verifyPolicyProof } from "./psl-policy-circuit.mjs";
 
 export const PROOF_SYSTEM_ADAPTER_SCHEMA = "CG-ZK/1/PSA/0.1";
 
@@ -93,22 +96,23 @@ export const PROOF_SYSTEMS = Object.freeze({
     measurements: null,
     notes: "Transparent setup; post-quantum resistance is a property of the chosen hash/field instantiation, never of the word 'STARK'.",
   }),
-  [SIGMA_RANGE_SYSTEM_ID]: Object.freeze({
-    id: SIGMA_RANGE_SYSTEM_ID,
+  [SIGMA_PSL_SYSTEM_ID]: Object.freeze({
+    id: SIGMA_PSL_SYSTEM_ID,
     family: "SIGMA_NIZK",
     setupModel: "TRANSPARENT_SETUP",
-    // BUILT and self-reviewed for ONE statement (PRIVATE_SPENDING_LIMITS range).
-    // Protocol status stays RESEARCH; no independent review, no claim above RESEARCH.
+    // BUILT and self-reviewed for ONE statement (PRIVATE_SPENDING_LIMITS PSL
+    // policy circuit). Protocol status stays RESEARCH; no independent review, no
+    // claim above RESEARCH.
     status: "BUILT",
-    adapterVersion: SIGMA_RANGE_ADAPTER_VERSION,
-    verificationKeyId: rangeVerificationKey().id,
-    proofEncoding: "CG-ZK/1/sigma-range/proof/0.1 (JSON; points and scalars as 512-char lowercase hex)",
-    publicInputEncoding: "CG-ZK/1/sigma-range/statement/0.1 (canonical JSON; commitments + context digest)",
+    adapterVersion: SIGMA_PSL_ADAPTER_VERSION,
+    verificationKeyId: pslVerificationKey().id,
+    proofEncoding: "CG-ZK/1/sigma-psl/proof/0.1 (JSON; points and scalars as 512-char lowercase hex)",
+    publicInputEncoding: "CG-ZK/1/sigma-psl/public-inputs/0.1 (canonical JSON; policy + receipt documents, six-field domain, commitments)",
     measurements: null,
-    verify: verifyRangeProof,
-    covers: Object.freeze(["PRIVATE_SPENDING_LIMITS/spend-within-policy-limit (64-bit range)"]),
-    doesNotCover: Object.freeze(["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_AGENT_AUTHORIZATION", "on-chain verification", "recursive aggregation"]),
-    notes: "Transparent-setup Fiat-Shamir OR-proof range relation over RFC 3526 MODP-14. Real prover + verifier + verification key; self-reviewed only. Measured numbers live in research/zk/sigma-range-measurements.json, not in this registry.",
+    verify: verifyPolicyProof,
+    covers: Object.freeze(["PRIVATE_SPENDING_LIMITS/spend-within-policy-limit (committed limit, receipt binding, 64-bit range and order)"]),
+    doesNotCover: Object.freeze(["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_AGENT_AUTHORIZATION", "on-chain verification", "recursive aggregation", "SHA-in-circuit document hashing"]),
+    notes: "Transparent-setup Fiat-Shamir PSL policy circuit over RFC 3526 MODP-14: policy document commits the limit, receipt document binds the spend and context, three 64-bit range proofs enforce spend <= limit, and the domain digest is recomputed inside the statement. Real prover + verifier + verification key; self-reviewed only. Measured numbers live in research/zk/psl-policy-measurements.json, not in this registry.",
   }),
 });
 

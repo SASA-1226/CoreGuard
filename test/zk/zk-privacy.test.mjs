@@ -95,7 +95,7 @@ test("protocol: three proof families and three privacy modes are first-class", (
 });
 
 test("protocol: proof systems are adapters; the three research systems are NOT_BUILT, one scoped backend is BUILT", () => {
-  assert.deepEqual(PROOF_SYSTEM_IDS, ["GROTH16", "PLONK_HALO2", "STARK", "SIGMA_RANGE_MODP14"]);
+  assert.deepEqual(PROOF_SYSTEM_IDS, ["GROTH16", "PLONK_HALO2", "STARK", "SIGMA_PSL_MODP14"]);
   for (const id of ["GROTH16", "PLONK_HALO2", "STARK"]) {
     const s = getProofSystem(id);
     assert.equal(s.status, "NOT_BUILT", `${id} must not claim to exist`);
@@ -104,12 +104,12 @@ test("protocol: proof systems are adapters; the three research systems are NOT_B
     assert.equal(c.conforms, false, `${id} cannot conform without an implemented verify()`);
     assert.ok(c.missing.includes("verify"));
   }
-  // The scoped range backend: BUILT, self-reviewed only, one statement only.
-  const range = getProofSystem("SIGMA_RANGE_MODP14");
-  assert.equal(range.status, "BUILT");
-  assert.equal(range.setupModel, "TRANSPARENT_SETUP");
-  assert.equal(proofSystemConformance("SIGMA_RANGE_MODP14").conforms, true);
-  assert.equal(typeof range.verify, "function");
+  // The scoped PSL policy circuit: BUILT, self-reviewed only, one statement only.
+  const psl = getProofSystem("SIGMA_PSL_MODP14");
+  assert.equal(psl.status, "BUILT");
+  assert.equal(psl.setupModel, "TRANSPARENT_SETUP");
+  assert.equal(proofSystemConformance("SIGMA_PSL_MODP14").conforms, true);
+  assert.equal(typeof psl.verify, "function");
   // Protocol-level claim discipline is unchanged: RESEARCH, L4 not claimable.
   assert.equal(ZK_PROTOCOL_ID, "CG-ZK/1");
   assert.equal(proofSystemConformance("NOT_A_SYSTEM").registered, false);

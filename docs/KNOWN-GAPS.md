@@ -8,40 +8,40 @@ This page is generated, not maintained. It answers one question before anyone el
 
 - Boundary audit: **3025 files, 0 violations** (pinned in the state snapshot).
 - Suite size the documents pin: **3297 tests**.
-- Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_RANGE_MODP14`) for scoped statements only, self-reviewed.
-- Proof families specified: **3**; circuits: **1 partial** (64-bit range for PRIVATE_SPENDING_LIMITS only).
+- Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
+- Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
 
 ## The gaps
 
 | Gap | State | Missing | Blocks | Evidence | Artifact | Discuss |
 |---|---|---|---|---|---|---|
-| `GAP-CIRCUIT` | PARTIAL | A circuit for any of the three families | Every claim that a relation was proven rather than recorded | spec/zk-circuit-requirements-v0.1.md | `packages/zk-privacy/sigma-range.mjs` | #189 |
-| `GAP-PROVER` | PARTIAL | A prover | Producing proof bytes at all | packages/zk-privacy/proof-systems.mjs | `packages/zk-privacy/sigma-range.mjs` | #189 |
-| `GAP-VERIFIER` | PARTIAL | A verifier | Distinguishing a valid proof from an absent one | packages/zk-privacy/index.mjs | `packages/zk-privacy/sigma-range.mjs` | #184 |
-| `GAP-SETUP` | PARTIAL | A verification key and any ceremony artifact | Any claim above RESEARCH for a trusted-setup system | spec/zk-proof-system-adapters.md | `packages/zk-privacy/sigma-range.mjs` | #189 |
-| `GAP-BENCHMARK` | PARTIAL | Any measured proof size, prover time, verifier time or memory figure | Choosing between systems on evidence rather than folklore | research/zk/circuit-benchmark-plan.md | `research/zk/sigma-range-measurements.json` | #185 |
+| `GAP-CIRCUIT` | PARTIAL | A circuit for any of the three families | Every claim that a relation was proven rather than recorded | spec/zk-circuit-requirements-v0.1.md | `packages/zk-privacy/psl-policy-circuit.mjs` | #189 |
+| `GAP-PROVER` | PARTIAL | A prover | Producing proof bytes at all | packages/zk-privacy/proof-systems.mjs | `packages/zk-privacy/psl-policy-circuit.mjs` | #189 |
+| `GAP-VERIFIER` | PARTIAL | A verifier | Distinguishing a valid proof from an absent one | packages/zk-privacy/index.mjs | `packages/zk-privacy/psl-policy-circuit.mjs` | #184 |
+| `GAP-SETUP` | PARTIAL | A verification key and any ceremony artifact | Any claim above RESEARCH for a trusted-setup system | spec/zk-proof-system-adapters.md | `packages/zk-privacy/psl-policy-circuit.mjs` | #189 |
+| `GAP-BENCHMARK` | PARTIAL | Any measured proof size, prover time, verifier time or memory figure | Choosing between systems on evidence rather than folklore | research/zk/circuit-benchmark-plan.md | `research/zk/psl-policy-measurements.json` | #185 |
 | `GAP-ONCHAIN` | OPEN | An on-chain verification adapter for Soroban, EVM or Core DAO | On-chain settlement gated by a proof | spec/zk-proof-system-adapters.md | — | #185 |
 | `GAP-DISCLOSURE` | CLOSED | The disclosure policy engine | Resolving role × field × mode into a disclosure set at runtime | spec/zk-privacy-modes.md | `packages/zk-privacy/disclosure-policy.mjs` | #191 |
 | `GAP-SECOND-IMPL` | CLOSED | A second, independent implementation of the binding layer | Treating a verdict as a cross-implementation fact | conformance/vectors.v0.1.json | `conformance/independent/python/cgzk_binding.py` | #184 |
-| `GAP-TIMING` | PARTIAL | Any timing measurement, and any timing harness run | Any statement about side-channel resistance | research/zk/privacy-leakage-analysis.md | `research/zk/sigma-range-measurements.json` | #192 |
+| `GAP-TIMING` | PARTIAL | Any timing measurement, and any timing harness run | Any statement about side-channel resistance | research/zk/privacy-leakage-analysis.md | `research/zk/psl-policy-measurements.json` | #192 |
 | `GAP-AGGREGATION` | OPEN | Recursive aggregation of many operations into one short proof | Economic on-chain verification for high-volume agent traffic | research/zk/proof-system-comparison.md | — | #194 |
 | `GAP-REVIEW` | OPEN | An independent cryptographic review | Any statement stronger than RESEARCH, whatever the code does | spec/zk-threat-model-v0.1.md | — | #187 |
 | `GAP-API` | OPEN | A production service surface | Integration without reading the module | scripts/zk-api-stub.mjs | — | #195 |
 
 ## What each gap is today, in one line
 
-- **GAP-CIRCUIT** (PARTIAL) — PARTIAL: a 64-bit range circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit) via SIGMA_RANGE_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.
-- **GAP-PROVER** (PARTIAL) — PARTIAL: proveSpendingLimit() produces real proofs for the one range statement; GROTH16, PLONK_HALO2 and STARK stay NOT_BUILT with null measurements.
-- **GAP-VERIFIER** (PARTIAL) — PARTIAL: verifyRangeProof() verifies the range proof with named refusals; the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.
-- **GAP-SETUP** (PARTIAL) — PARTIAL: the built range backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.
-- **GAP-BENCHMARK** (PARTIAL) — PARTIAL: measured for SIGMA_RANGE_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.
+- **GAP-CIRCUIT** (PARTIAL) — PARTIAL: a PSL policy circuit exists for PRIVATE_SPENDING_LIMITS (spend <= limit with committed policy limit, receipt binding and 64-bit range/order) via SIGMA_PSL_MODP14; PRIVATE_EXECUTION_VERIFICATION and PRIVATE_AGENT_AUTHORIZATION still have no circuit.
+- **GAP-PROVER** (PARTIAL) — PARTIAL: proveSpendingPolicy() produces real proofs for the one PSL statement; GROTH16, PLONK_HALO2 and STARK stay NOT_BUILT with null measurements.
+- **GAP-VERIFIER** (PARTIAL) — PARTIAL: verifyPolicyProof() verifies the PSL policy proof with named refusals (including committed limit and receipt binding); the envelope gate stays binding-only (proofVerdict NOT_PROVEN) and does not consume the backend yet.
+- **GAP-SETUP** (PARTIAL) — PARTIAL: the built PSL backend uses TRANSPARENT_SETUP with a pinned, hash-derived verification key (no ceremony secret exists); trusted-setup systems remain unbuilt.
+- **GAP-BENCHMARK** (PARTIAL) — PARTIAL: measured for SIGMA_PSL_MODP14 on one host (30 runs) and judged REJECT against the pre-registered thresholds (proof size and verifier time over budget); no other system is measured.
 - **GAP-ONCHAIN** (OPEN) — No verifier contract is deployed; no chain has been touched.
 - **GAP-DISCLOSURE** (CLOSED) — CLOSED: resolveDisclosure() implements default-deny resolution, exact predicates, mode caps, jurisdiction tightening and recorded denials; contract tests in test/zk/disclosure-policy.test.mjs.
 - **GAP-SECOND-IMPL** (CLOSED) — CLOSED: a clean-room Python 3 implementation (stdlib only) reproduces all 11 verify vectors and their digests; runner scripts/zk-independent-check.mjs, contract test test/zk/second-impl.test.mjs.
-- **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_RANGE_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.
+- **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.
 - **GAP-AGGREGATION** (OPEN) — Aggregation is an open research question with no design chosen.
-- **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built range backend is self-reviewed only and no external review has been performed.
+- **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built PSL backend is self-reviewed only and no external review has been performed.
 - **GAP-API** (OPEN) — The HTTP surface is a local stub with no persistence, no auth and no keys.
 
 ## Status counts

@@ -23,7 +23,7 @@ Nothing else. Not "valued partner", not "strategic alliance", not "production sc
 | "Pilot" when nothing is running | A pilot has users, dates and an outcome |
 | "In production" when it is a testnet, a demo or a branch | Deployment is not adoption |
 | "Audited" without the auditor's name and the report | An audit is a document, not a feeling |
-| "Zero-knowledge" about this build | There is no circuit, prover or verifier. `zkClaim` is `NONE` |
+| "Zero-knowledge" about this build | The envelope gate consumes no circuit, prover or verifier; a scoped PSL policy circuit exists separately (self-reviewed, `PRIVATE_SPENDING_LIMITS` only). `zkClaim` is `NONE` |
 | "Compliant with" any regulation | Compliance is a deployment and a jurisdiction, not a protocol |
 | "Bank-grade", "military-grade", "unbreakable" | Meaningless adjectives that imply a threat model nobody wrote |
 | A customer logo, ever, without a signed permission that names the logo | Permission to integrate is not permission to advertise |
