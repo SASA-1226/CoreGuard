@@ -118,11 +118,11 @@ export const GAPS = Object.freeze([
   {
     id: "GAP-TIMING",
     state: "PARTIAL",
-    missing: "Any timing measurement, and any timing harness run",
+    missing: "A pre-registered timing acceptance test and a side-channel resistance proof",
     blocks: "Any statement about side-channel resistance",
     evidence: "research/zk/privacy-leakage-analysis.md",
-    artifact: "research/zk/psl-policy-measurements.json",
-    absence: "PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.",
+    artifact: "research/zk/psl-timing-sidechannel.json",
+    absence: "PARTIAL: prover/verifier wall-clock percentiles and an exploratory timing side-channel characterization exist for SIGMA_PSL_MODP14; the verifier is not claimed constant-time (failure-path timing is distinguishable and exploratory witness-class medians differ; n=5), and no side-channel resistance is claimed.",
     next: "#192",
   },
   {

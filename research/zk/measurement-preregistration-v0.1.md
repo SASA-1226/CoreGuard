@@ -46,4 +46,8 @@ Each of these is a defect in this document, not merely in a report, and the corr
 
 Because the value of a pre-registration is entirely in its timing. After the fact, it is a press release with a table in it. Today it is a promise about method — and a method is the only thing in this field that a reader can check before the results arrive.
 
-None of this changes the scope: there is no circuit, no prover and no verifier, every measurement cell is `null`, and **L4 remains RESEARCH and not claimable**.
+## Timing side-channel addendum (exploratory, 2026-12-31)
+
+This document did not pre-register a timing side-channel acceptance threshold, a jitter budget or a statistical test. An exploratory characterization of the existing `SIGMA_PSL_MODP14` verifier is published separately in `research/zk/psl-timing-sidechannel.json` (`scripts/zk-psl-timing-sidechannel.mjs`). It records raw wall-clock samples for valid witness classes and early/late refusal paths on one host. It is **not** a pass/fail row, does **not** change the thresholds above, and does **not** support a side-channel resistance claim. `GAP-TIMING` stays `PARTIAL`; `TIMING` stays `NOT_MEASURED` for side-channel resistance; `GAP-REVIEW` stays `OPEN`.
+
+None of this changes the original scope of the benchmark table: the only accepted ZK protocol status is `RESEARCH`, `zkClaim` is `NONE`, and **L4 remains RESEARCH and not claimable**.

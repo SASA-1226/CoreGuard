@@ -6,8 +6,8 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## What the tree measured
 
-- Boundary audit: **3101 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **3413 tests**.
+- Boundary audit: **3105 files, 0 violations** (pinned in the state snapshot).
+- Suite size the documents pin: **3416 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
@@ -24,7 +24,7 @@ This page is generated, not maintained. It answers one question before anyone el
 | `GAP-ONCHAIN` | PARTIAL | A deployed on-chain verification adapter for Soroban, EVM or Core DAO | On-chain settlement gated by a proof | spec/zk-proof-system-adapters.md | `contracts/CoreGuardRangeVerifier.sol` | #185 |
 | `GAP-DISCLOSURE` | CLOSED | The disclosure policy engine | Resolving role × field × mode into a disclosure set at runtime | spec/zk-privacy-modes.md | `packages/zk-privacy/disclosure-policy.mjs` | #191 |
 | `GAP-SECOND-IMPL` | CLOSED | A second, independent implementation of the binding layer | Treating a verdict as a cross-implementation fact | conformance/vectors.v0.1.json | `conformance/independent/python/cgzk_binding.py` | #184 |
-| `GAP-TIMING` | PARTIAL | Any timing measurement, and any timing harness run | Any statement about side-channel resistance | research/zk/privacy-leakage-analysis.md | `research/zk/psl-policy-measurements.json` | #192 |
+| `GAP-TIMING` | PARTIAL | A pre-registered timing acceptance test and a side-channel resistance proof | Any statement about side-channel resistance | research/zk/privacy-leakage-analysis.md | `research/zk/psl-timing-sidechannel.json` | #192 |
 | `GAP-AGGREGATION` | OPEN | Recursive aggregation of many operations into one short proof | Economic on-chain verification for high-volume agent traffic | research/zk/proof-system-comparison.md | — | #194 |
 | `GAP-REVIEW` | OPEN | An independent cryptographic review | Any statement stronger than RESEARCH, whatever the code does | spec/zk-threat-model-v0.1.md | — | #187 |
 | `GAP-API` | CLOSED | A production service surface | Integration without reading the module | packages/zk-privacy/service/api.mjs | `packages/zk-privacy/service/api.mjs` | #195 |
@@ -39,7 +39,7 @@ This page is generated, not maintained. It answers one question before anyone el
 - **GAP-ONCHAIN** (PARTIAL) — PARTIAL: a self-reviewed EVM/Core DAO range verifier contract, parity fixture and Foundry tests exist locally and verify the existing SIGMA_PSL_MODP14 fixture; no verifier is deployed, no chain has been touched, statementDigest/policy binding is supplied by the caller, the full network adapter is NOT_BUILT, and local Foundry EVM gas (~2.24B) plus proof size (295,744 bytes) reject on-chain economic feasibility against the 300k gas / 4 KiB thresholds. GAP-REVIEW stays OPEN.
 - **GAP-DISCLOSURE** (CLOSED) — CLOSED: resolveDisclosure() implements default-deny resolution, exact predicates, mode caps, jurisdiction tightening and recorded denials; contract tests in test/zk/disclosure-policy.test.mjs.
 - **GAP-SECOND-IMPL** (CLOSED) — CLOSED: a clean-room Python 3 implementation (stdlib only) reproduces all 11 verify vectors and their digests; runner scripts/zk-independent-check.mjs, contract test test/zk/second-impl.test.mjs.
-- **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles are measured for SIGMA_PSL_MODP14; no timing side-channel experiment has been run, so no side-channel resistance is claimed.
+- **GAP-TIMING** (PARTIAL) — PARTIAL: prover/verifier wall-clock percentiles and an exploratory timing side-channel characterization exist for SIGMA_PSL_MODP14; the verifier is not claimed constant-time (failure-path timing is distinguishable and exploratory witness-class medians differ; n=5), and no side-channel resistance is claimed.
 - **GAP-AGGREGATION** (OPEN) — Aggregation is an open research question with no design chosen.
 - **GAP-REVIEW** (OPEN) — The threat model is published for attack; the built PSL backend is self-reviewed only. An internal pre-audit pass and an external review request package exist (docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md), but no independent reviewer has been engaged and no third-party review has been performed.
 - **GAP-API** (CLOSED) — CLOSED: reference HTTP surface with hashed bearer API keys (scopes, expiry, revocation), SQLite persistence with retention and subject deletion, per-key rate limits and auth-failure throttling; zkClaim stays NONE and proofBackend NOT_BUILT until independent review (GAP-REVIEW).

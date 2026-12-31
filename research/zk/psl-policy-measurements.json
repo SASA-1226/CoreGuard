@@ -50,7 +50,7 @@
   "boundaries": [
     "Off-chain measurement on one host; prover/verifier wall-clock time only.",
     "No on-chain gas or instruction measurement (no verifier contract exists).",
-    "No timing side-channel analysis: the verifier is data-independent in control flow, but no leakage experiment has been run.",
+    "No timing side-channel resistance claim: an exploratory timing characterization is published separately in research/zk/psl-timing-sidechannel.json; the verifier is not claimed constant-time.",
     "No independent cryptographic review: the protocol stays RESEARCH and no claim above RESEARCH is allowed.",
     "Document binding uses tagged SHA-256 digests at the verifier boundary; the arithmetic relation is proven. This is not a SHA-in-circuit SNARK."
   ],

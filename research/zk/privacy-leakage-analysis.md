@@ -18,7 +18,7 @@ A proof system can be mathematically sound and still leak everything, because le
 | 5 | **Receipts** | execution fields copied into a "private" receipt | receipts carry commitments; disclosure set is digested | design rule (existing receipt semantics) |
 | 6 | **Stack traces / crash dumps** | witness in a local variable printed by a crash handler | no witness held across throw boundaries; crash reporting out of scope for v0.1 | not implemented |
 | 7 | **Metrics / tracing** | labels built from values | cardinality policy + no value-derived labels | not implemented (no service) |
-| 8 | **Timing** | proof time reveals value bands | fixed harness, jitter budget, constant-time verification requirement | `TIMING: NOT_MEASURED` |
+| 8 | **Timing** | proof time reveals value bands | exploratory characterization run; no pre-registered side-channel threshold, no jitter budget, no constant-time guarantee | `TIMING: EXPLORATORY_MEASURED — NOT CONSTANT-TIME; NO RESISTANCE CLAIM` |
 | 9 | **Correlation** | two "private" proofs link to one identity | no global registry; per-role disclosure; nullifier decision pending | not implemented |
 
 ---
@@ -49,9 +49,9 @@ The disclosure policy (`spec/zk-privacy-modes.md`) makes this choice explicit an
 
 ---
 
-## 3a. Timing harness design (design only — `TIMING: NOT_MEASURED`)
+## 3a. Timing harness design — exploratory run exists, no resistance claim
 
-A future prover/verifier service must not turn silence into evidence. This section specifies the harness shape before any numbers exist; it does **not** record a jitter budget, a trial count, or a pass threshold.
+A prover/verifier service must not turn silence into evidence. This section specifies the harness shape before any resistance claim; it does **not** record an acceptance threshold or a jitter budget. An exploratory run of the existing `SIGMA_PSL_MODP14` verifier now exists in `scripts/zk-psl-timing-sidechannel.mjs` and `research/zk/psl-timing-sidechannel.json` (raw wall-clock samples for three valid witness classes and three refusal paths, interleaved schedule, one host). It is diagnostic only and does **not** satisfy the design below for a side-channel resistance claim.
 
 - **Fixed operation**: measure the same seal-and-bind path for every value class; no prover backend exists today, so the only honest fixed operation is the current gate.
 - **Value classes**: enumerate the witness values being compared from the smallest honest set (for example, low/mid/high bands); the class list must be committed before sampling.
@@ -61,7 +61,8 @@ A future prover/verifier service must not turn silence into evidence. This secti
 - **Warm-up and abort**: define warm-up and abort conditions in the pre-registration; an aborted run is not a sample and never becomes a pass.
 - **Analysis**: compare distributions only; a single slow sample is not a leak claim. A timing claim requires the pre-registered threshold and the committed raw sample set.
 - **Reporting**: publish class labels, schedule, budget, threshold and verdict; publish the raw timings or a hash of them. Never publish a conclusion without the method that produced it.
-- **Current status**: nothing above has been run. The cell remains `TIMING: NOT_MEASURED`; this design is a checklist, not a result.
+- **Current status**: one exploratory run exists in `research/zk/psl-timing-sidechannel.json`; no pre-registered threshold, jitter budget or resistance proof exists. The cell remains `TIMING: NOT_MEASURED` for side-channel resistance; this design is a checklist, not a result.
+- **Exploratory result (2026-12-31, n=5 per class, one host, interleaved schedule)**: failure-path timing is clearly distinguishable (challenge refusal p50 `24.676 ms`, first-bit refusal `26.078 ms`, last-bit refusal `5,542.968 ms`). Valid witness-class medians also differed in this run (`spend=0` p50 `5,720.691 ms`, `spend=2^64-1` p50 `5,526.377 ms`, parity fixture p50 `5,410.544 ms`; zero-vs-one delta `194.314 ms`, mixed-vs-zero delta `310.147 ms`, with no observed range overlap for those two pairs). This is exploratory, below the pre-registered 30-run minimum, and is not a side-channel attack or a pass; it is enough to refuse any constant-time claim. `GAP-TIMING` stays `PARTIAL`.
 
 ---
 
@@ -80,13 +81,13 @@ Two proofs about two operations can be linked if they share any of: the same bli
 
 - The envelope does not carry a witness; public inputs refuse witness-class fields; refusals do not echo values; the CLI emits no sentinel. **Tested.**
 - There is no prover, therefore no prover-side leak surface exists yet — and therefore no privacy guarantee is delivered by cryptography.
-- Timing, correlation and service-level logging are **not measured** and must not be described as controlled.
+- Timing has an exploratory characterization only; correlation and service-level logging are **not measured**. None of them may be described as controlled or side-channel resistant.
 
 ---
 
 ## 6. Review checklist for a future prover/verifier service
 
-Status below is explicit: **tested in current binding layer** != deployed service guarantee. No prover/verifier service exists; `TIMING` remains `NOT_MEASURED`.
+Status below is explicit: **tested in current binding layer** != deployed service guarantee. No prover/verifier service exists; `TIMING` remains `NOT_MEASURED` for side-channel resistance.
 
 ```text
 [x] no witness in public-input / envelope / refusal surfaces covered by tests (binding layer; not a service-wide guarantee)
@@ -95,7 +96,7 @@ Status below is explicit: **tested in current binding layer** != deployed servic
 [ ] no value-derived metric labels (service not built)
 [x] witness commitments require CG-ZK/1/BLIND-128 and fresh blinding is tested; blinding never published
 [ ] no cross-request cache keyed by witness material (service not built)
-[~] timing harness design documented before any timing claim (§3a); status remains `NOT_MEASURED` — no fabricated measurement
+[x] exploratory timing characterization published in `research/zk/psl-timing-sidechannel.json`; resistance remains `NOT_MEASURED` (no constant-time guarantee, no pre-registered threshold)
 [ ] retention policy: what is stored, for how long, by whom (service not built)
 [ ] deletion path that a customer can exercise (service not built)
 ```

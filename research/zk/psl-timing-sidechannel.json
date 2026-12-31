@@ -1,0 +1,280 @@
+{
+  "schema": "CG-ZK-1-TIMING-SIDECHANNEL/SIGMA-PSL/0.1",
+  "system": "SIGMA_PSL_MODP14",
+  "circuitVersion": "cgzk1/psl-policy/modp14/0.2.0",
+  "protocolStatus": "RESEARCH",
+  "zkClaim": "NONE",
+  "selfReviewedOnly": true,
+  "sideChannelResistanceClaim": "NONE",
+  "purpose": "Exploratory timing characterization of the SIGMA_PSL_MODP14 verifier on one host; not a side-channel resistance proof or a pass/fail certification.",
+  "thresholds": {
+    "preRegistered": false,
+    "note": "No acceptance threshold was pre-registered for side-channel resistance. The pre-registered benchmark thresholds cover proof size, prover/verifier wall time and gas, not timing leakage."
+  },
+  "method": {
+    "timer": "performance.now() (host wall clock)",
+    "warmup": "one untimed verifyPolicyProof on valid_spend_mixed",
+    "samplesPerClass": 5,
+    "schedule": "fixed interleaved schedule rotated by round; see schedule array",
+    "scheduleClasses": [
+      "valid_spend_mixed",
+      "valid_spend_all_zero",
+      "valid_spend_all_one",
+      "invalid_challenge",
+      "invalid_first_bit",
+      "invalid_last_bit",
+      "valid_spend_all_zero",
+      "valid_spend_all_one",
+      "invalid_challenge",
+      "invalid_first_bit",
+      "invalid_last_bit",
+      "valid_spend_mixed",
+      "valid_spend_all_one",
+      "invalid_challenge",
+      "invalid_first_bit",
+      "invalid_last_bit",
+      "valid_spend_mixed",
+      "valid_spend_all_zero",
+      "invalid_challenge",
+      "invalid_first_bit",
+      "invalid_last_bit",
+      "valid_spend_mixed",
+      "valid_spend_all_zero",
+      "valid_spend_all_one",
+      "invalid_first_bit",
+      "invalid_last_bit",
+      "valid_spend_mixed",
+      "valid_spend_all_zero",
+      "valid_spend_all_one",
+      "invalid_challenge"
+    ],
+    "witnessValuesInArtifact": false
+  },
+  "environment": {
+    "hardware": "unknown · 4.0 GiB RAM",
+    "toolchain": "node v24.22.1 · linux x64",
+    "circuitVersion": "cgzk1/psl-policy/modp14/0.2.0",
+    "command": "node scripts/zk-psl-timing-sidechannel.mjs --write --samples 5"
+  },
+  "classes": {
+    "valid_spend_mixed": {
+      "source": "fixtures/zk/psl-parity.json",
+      "witnessClass": "spend=918273555, limit=1876543213 (committed parity fixture)",
+      "expected": {
+        "accepted": true,
+        "code": "PROOF_VALID"
+      },
+      "samplesMs": [
+        5611.94,
+        5410.544,
+        5365.021,
+        5450.005,
+        5351.651
+      ],
+      "summary": {
+        "n": 5,
+        "minMs": 5351.651,
+        "p50Ms": 5410.544,
+        "p95Ms": 5611.94,
+        "maxMs": 5611.94,
+        "meanMs": 5437.832
+      }
+    },
+    "valid_spend_all_zero": {
+      "source": "generated: spend=0, limit=2^64-1",
+      "witnessClass": "spend=0, limit=2^64-1 (spend bits all 0, difference all 1)",
+      "expected": {
+        "accepted": true,
+        "code": "PROOF_VALID"
+      },
+      "samplesMs": [
+        5720.691,
+        5614.394,
+        5684.257,
+        5994.992,
+        5723.36
+      ],
+      "summary": {
+        "n": 5,
+        "minMs": 5614.394,
+        "p50Ms": 5720.691,
+        "p95Ms": 5994.992,
+        "maxMs": 5994.992,
+        "meanMs": 5747.539
+      }
+    },
+    "valid_spend_all_one": {
+      "source": "generated: spend=2^64-1, limit=2^64-1",
+      "witnessClass": "spend=2^64-1, limit=2^64-1 (spend bits all 1, difference all 0)",
+      "expected": {
+        "accepted": true,
+        "code": "PROOF_VALID"
+      },
+      "samplesMs": [
+        5578.039,
+        5526.377,
+        5490.948,
+        5537.406,
+        5496.363
+      ],
+      "summary": {
+        "n": 5,
+        "minMs": 5490.948,
+        "p50Ms": 5526.377,
+        "p95Ms": 5578.039,
+        "maxMs": 5578.039,
+        "meanMs": 5525.827
+      }
+    },
+    "invalid_challenge": {
+      "source": "mutated baseline: challenge last hex digit flipped",
+      "witnessClass": "public proof mutation (early refusal path)",
+      "expected": {
+        "accepted": false,
+        "code": "PROOF_INVALID"
+      },
+      "samplesMs": [
+        25.31,
+        22.474,
+        28.266,
+        23.338,
+        24.676
+      ],
+      "summary": {
+        "n": 5,
+        "minMs": 22.474,
+        "p50Ms": 24.676,
+        "p95Ms": 28.266,
+        "maxMs": 28.266,
+        "meanMs": 24.813
+      }
+    },
+    "invalid_first_bit": {
+      "source": "mutated baseline: spendAmount bits[0].z0 last hex digit flipped",
+      "witnessClass": "public proof mutation (first bit refusal path)",
+      "expected": {
+        "accepted": false,
+        "code": "PROOF_INVALID"
+      },
+      "samplesMs": [
+        31.727,
+        25.941,
+        38.284,
+        26.029,
+        26.078
+      ],
+      "summary": {
+        "n": 5,
+        "minMs": 25.941,
+        "p50Ms": 26.078,
+        "p95Ms": 38.284,
+        "maxMs": 38.284,
+        "meanMs": 29.612
+      }
+    },
+    "invalid_last_bit": {
+      "source": "mutated baseline: difference bits[63].z0 last hex digit flipped",
+      "witnessClass": "public proof mutation (last bit refusal path)",
+      "expected": {
+        "accepted": false,
+        "code": "PROOF_INVALID"
+      },
+      "samplesMs": [
+        5542.968,
+        5569.542,
+        5561.567,
+        5489.439,
+        5343.361
+      ],
+      "summary": {
+        "n": 5,
+        "minMs": 5343.361,
+        "p50Ms": 5542.968,
+        "p95Ms": 5569.542,
+        "maxMs": 5569.542,
+        "meanMs": 5501.375
+      }
+    }
+  },
+  "comparisons": {
+    "witness_zero_vs_one": {
+      "pair": [
+        "valid_spend_all_zero",
+        "valid_spend_all_one"
+      ],
+      "medianAms": 5720.691,
+      "medianBms": 5526.377,
+      "medianDeltaMs": -194.314,
+      "absoluteMedianDeltaMs": 194.314,
+      "observedRangeOverlap": false
+    },
+    "witness_mixed_vs_zero": {
+      "pair": [
+        "valid_spend_mixed",
+        "valid_spend_all_zero"
+      ],
+      "medianAms": 5410.544,
+      "medianBms": 5720.691,
+      "medianDeltaMs": 310.147,
+      "absoluteMedianDeltaMs": 310.147,
+      "observedRangeOverlap": false
+    },
+    "witness_mixed_vs_one": {
+      "pair": [
+        "valid_spend_mixed",
+        "valid_spend_all_one"
+      ],
+      "medianAms": 5410.544,
+      "medianBms": 5526.377,
+      "medianDeltaMs": 115.833,
+      "absoluteMedianDeltaMs": 115.833,
+      "observedRangeOverlap": true
+    },
+    "failure_challenge_vs_first_bit": {
+      "pair": [
+        "invalid_challenge",
+        "invalid_first_bit"
+      ],
+      "medianAms": 24.676,
+      "medianBms": 26.078,
+      "medianDeltaMs": 1.402,
+      "absoluteMedianDeltaMs": 1.402,
+      "observedRangeOverlap": true
+    },
+    "failure_first_vs_last_bit": {
+      "pair": [
+        "invalid_first_bit",
+        "invalid_last_bit"
+      ],
+      "medianAms": 26.078,
+      "medianBms": 5542.968,
+      "medianDeltaMs": 5516.89,
+      "absoluteMedianDeltaMs": 5516.89,
+      "observedRangeOverlap": false
+    },
+    "failure_challenge_vs_last_bit": {
+      "pair": [
+        "invalid_challenge",
+        "invalid_last_bit"
+      ],
+      "medianAms": 24.676,
+      "medianBms": 5542.968,
+      "medianDeltaMs": 5518.292,
+      "absoluteMedianDeltaMs": 5518.292,
+      "observedRangeOverlap": false
+    }
+  },
+  "observations": {
+    "failurePathTimingSeparated": true,
+    "witnessClassMediansDifferByOver100ms": true,
+    "sampleCountMeetsBenchmarkMinimum30": false
+  },
+  "finding": "FAILURE_PATH_TIMING_DISTINGUISHABLE_EXPLORATORY",
+  "boundaries": [
+    "Exploratory offline timing characterization on one host; no network, no chain and no deployed service is involved.",
+    "The verifier is JavaScript/BigInt and is not claimed constant-time. Failure-path timing differs by construction: early refusal paths return before all bit proofs are checked.",
+    "The witness-class sample count is below the pre-registered 30-run benchmark minimum and no side-channel threshold was pre-registered; differences are not a side-channel attack or a security pass.",
+    "No jitter budget, no side-channel resistance proof and no independent review exist. Protocol status stays RESEARCH, zkClaim stays NONE, GAP-TIMING stays PARTIAL and GAP-REVIEW stays OPEN."
+  ],
+  "note": "Publish the measurement, not a security promise: timing data here is diagnostic and cannot certify side-channel resistance."
+}

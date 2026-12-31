@@ -85,7 +85,7 @@ Each threat carries the control that must exist **before** the corresponding cla
 ### TM-07 Timing and side-channel leakage
 **Threat**: proof generation or verification time reveals properties of the witness (e.g. value ranges) even when the bytes are clean.
 **Control**: constant-time verification is a requirement on the proof-system adapter; prover-side timing must be measured under a fixed harness with a documented jitter budget; no timing claim may be made before measurement exists.
-**Status**: **TIMING: NOT_MEASURED** — there is no prover, so any timing assertion would be fabricated. The requirement is declared here so it cannot be skipped silently when a backend arrives.
+**Status**: **TIMING: NOT_MEASURED** for side-channel resistance — an exploratory timing characterization exists in `research/zk/psl-timing-sidechannel.json`; failure-path timing and exploratory witness-class medians differ in that run (n=5, one host), the verifier is not claimed constant-time and no side-channel resistance claim is made. The requirement stays open.
 
 ### TM-08 Linkage and correlation
 **Threat**: individually private proofs become a profile when correlated by verifier, time, envelope metadata or network origin.
@@ -134,7 +134,7 @@ Each threat carries the control that must exist **before** the corresponding cla
 | CLI stdout / stderr | sentinel scan over full report | tested |
 | Receipts | commitments only | design rule, enforced by existing receipt semantics |
 | Prover service logs / metrics | sentinel scan + redaction policy | NOT IMPLEMENTED (no service) |
-| Timing | fixed harness + jitter budget | TIMING: NOT_MEASURED (no fabricated measurement) |
+| Timing | fixed harness + jitter budget | TIMING: NOT_MEASURED for resistance; exploratory characterization exists, no constant-time guarantee |
 
 ---
 
