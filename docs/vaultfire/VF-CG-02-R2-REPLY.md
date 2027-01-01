@@ -25,7 +25,7 @@ What the R2 layer validates and pins:
 - R2 run manifest: pins the R2 receiver and supplement, the upstream revision manifest, the frozen baseline and the unchanged case mapping, marks the original evaluation `NOT_EVALUATED`, and names the original fixture for lineage only.
 - Freeze: the R2 supplement, run manifest and original receiver (lineage) are included in the freeze manifest and revalidated by `verify --rerun`.
 
-The reference files under `examples/vaultfire-model-a-eval-v1/r2/reference/` are synthetic CoreGuard examples that prove the contract. They are not your fixture and are not presented as your signature or approval. Your final R2 receiver and supplement bytes still need to be supplied and frozen by both sides.
+The reference files under `examples/vaultfire-model-a-eval-v1/r2/reference/` are synthetic CoreGuard examples that prove the contract. They are not your fixture and are not presented as your signature or approval. (Historical draft: the four-file R2 freeze set was received later and is recorded at `examples/vaultfire-model-a-eval-v1/r2/intake/vaultfire-2027-01-01/`; see `docs/vaultfire/VF-CG-02-R2-INTAKE-VALIDATION.md`.)
 
 Proposed sequence for R2:
 

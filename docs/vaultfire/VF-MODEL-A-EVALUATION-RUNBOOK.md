@@ -235,11 +235,15 @@ must produce all 33 entries `READY` (A13 stays intentionally unsigned). The
 supplement preimage and its A07b derived id must stay distinct. `evaluate`
 froze the supplement, run manifest and original receiver (lineage) into the
 freeze manifest and records an `r2` block; `verify --rerun` checks them again.
-Vaultfire's final R2 receiver and supplement bytes have not been supplied yet:
-the files under `r2/reference/` are deterministic CoreGuard synthetic examples
-for the contract, not Vaultfire's fixture. The exact R2 artifacts and their
-pins still need to be agreed and frozen. See `r2/README.md` for the full
-fail-closed code list and boundaries.
+Vaultfire's four-file R2 freeze set was received and stored byte-for-byte at
+`examples/vaultfire-model-a-eval-v1/r2/intake/vaultfire-2027-01-01/`. Raw-byte
+hashes matched all four stated pins before parsing; the R2 contract validated
+and produced the 33-entry READY worksheet (`worksheet.json`). The files under
+`r2/reference/` remain deterministic CoreGuard synthetic examples, not
+Vaultfire's fixture. Signed attestations, Vaultfire's expected outcomes, the
+evaluator run, freeze and comparison are still absent; the original evaluation
+stays `NOT_EVALUATED`. See `docs/vaultfire/VF-CG-02-R2-INTAKE-VALIDATION.md`
+and `r2/README.md` for the checklist and fail-closed code list.
 
 ## Step-by-step (when signed attestations are provided)
 

@@ -452,3 +452,100 @@ test("R2 worksheet -> evidence -> evaluate freeze -> verify --rerun stays determ
   }
 });
 
+// The received Vaultfire R2 freeze set is stored byte-for-byte. These pins are
+// the raw-byte SHA-256 values stated in the accompanying message; a mismatch
+// must stop the handoff, never be reserialized into agreement.
+test("received Vaultfire R2 freeze set hashes, signer contract, 23 upstream files and 33-entry worksheet validate", () => {
+  const intakeDir = path.join(EVAL_DIR, "r2", "intake", "vaultfire-2027-01-01");
+  const pins = {
+    "receiver-expectations.json": { sha256: "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527", bytes: 2035 },
+    "a07-supplement.json": { sha256: "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966", bytes: 605 },
+    "r2-run-manifest.json": { sha256: "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1", bytes: 1083 },
+    "signer-contract.json": { sha256: "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d", bytes: 1213 },
+  };
+  const raw = {};
+  for (const [name, pin] of Object.entries(pins)) {
+    const bytes = fs.readFileSync(path.join(intakeDir, name));
+    assert.equal(sha(bytes), pin.sha256, `${name} raw-byte pin`);
+    assert.equal(bytes.length, pin.bytes, `${name} byte length`);
+    raw[name] = bytes;
+  }
+  const receiver = JSON.parse(raw["receiver-expectations.json"].toString("utf8"));
+  const supplement = JSON.parse(raw["a07-supplement.json"].toString("utf8"));
+  const manifest = JSON.parse(raw["r2-run-manifest.json"].toString("utf8"));
+  const signer = JSON.parse(raw["signer-contract.json"].toString("utf8"));
+  const original = readJson(REAL_RECEIVER);
+
+  assert.equal(signer.schema, "vaultfire.vf-cg-02-r2.signer-contract/1");
+  assert.equal(signer.experiment, "VF-CG-02-R2");
+  assert.equal(signer.receiver_fixture_sha256, pins["receiver-expectations.json"].sha256);
+  assert.equal(signer.r2_run_manifest_sha256, pins["r2-run-manifest.json"].sha256);
+  const issuer = receiver.trustedIssuers.find((i) => i.issuer_id === signer.issuer_id && i.kid === signer.kid);
+  assert.ok(issuer, "signer issuer is in the receiver trust registry");
+  assert.equal(signer.algorithm, "Ed25519");
+  assert.equal(issuer.alg, "Ed25519");
+  assert.equal(issuer.status, "ACTIVE");
+  assert.equal(signer.public_key_raw_base64, issuer.public_key_raw_base64);
+  const rawKey = Buffer.from(signer.public_key_raw_base64, "base64");
+  assert.equal(rawKey.length, 32);
+  assert.equal(sha(rawKey), signer.public_key_raw_sha256);
+  assert.equal(signer.private_key_transfer, false);
+  assert.match(signer.signer_role, /cannot authorize payment, custody, escrow, execution, or settlement/);
+
+  assert.equal(manifest.schema, "coreguard.vf-model-a.r2-run-manifest/1");
+  assert.equal(manifest.original_evaluation_status, "NOT_EVALUATED");
+  assert.equal(manifest.lineage.original_receiver_sha256, ORIGINAL_PIN);
+  assert.equal(manifest.r2_receiver_sha256, pins["receiver-expectations.json"].sha256);
+  assert.equal(manifest.a07_supplement_sha256, pins["a07-supplement.json"].sha256);
+  assert.equal(manifest.baseline_manifest_pin, BASELINE_PIN);
+  assert.equal(manifest.case_mapping_sha256, MAPPING_PIN);
+  assert.equal(manifest.case_count, 34);
+  assert.equal(receiver.schema, "coreguard.vf-model-a.receiver-expectations/4");
+  assert.equal(manifest.receiver_schema, receiver.schema);
+
+  assert.equal(supplement.receiver_fixture_sha256, pins["receiver-expectations.json"].sha256);
+  const a07Digest = replayDigest(receiver, supplement.a07_handoff_preimage);
+  assert.equal(supplement.structured_replay_digest, a07Digest);
+  assert.ok(receiver.consumed_replay_digests.includes(a07Digest));
+  const expectedA07b = `${receiver.expected.review_recipient_id}|${receiver.expected.request_id}|${receiver.expected.revision}|${supplement.a07_handoff_preimage}`;
+  assert.equal(supplement.a07b_handoff_id, expectedA07b);
+  const a07bDigest = replayDigest(receiver, expectedA07b);
+  assert.equal(supplement.a07b_structured_replay_digest, a07bDigest);
+  assert.notEqual(a07bDigest, a07Digest);
+  assert.equal(supplement.a07b_distinct, true);
+  assert.equal(receiver.consumed_replay_digests.includes(a07bDigest), false);
+  assert.equal(original.consumed_replay_digests.includes(a07Digest), false);
+  assert.equal(original.consumed_replay_digests.includes(a07bDigest), false);
+  assert.notEqual(manifest.r2_fixture_identity, manifest.lineage.original_fixture_identity);
+
+  const commit = "670c5c9a1eacb851ee0b2377360e47f69fb1ca65";
+  const gitShow = (spec) => {
+    const r = spawnSync("git", ["cat-file", "-p", spec], { cwd: ROOT, encoding: null });
+    assert.equal(r.status, 0, `git cat-file ${spec}`);
+    return r.stdout;
+  };
+  const revisionBytes = gitShow(`${commit}:examples/vaultfire-model-a-eval-v1/manifest.json`);
+  assert.equal(sha(revisionBytes), "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61");
+  assert.equal(manifest.upstream_revision_manifest_pin, sha(revisionBytes));
+  const revision = JSON.parse(revisionBytes.toString("utf8"));
+  assert.equal(Object.keys(revision.files).length, 23);
+  for (const [name, pin] of Object.entries(revision.files)) {
+    const bytes = gitShow(`${commit}:examples/vaultfire-model-a-eval-v1/${name}`);
+    assert.equal(sha(bytes), pin, `${name} at ${commit.slice(0, 8)}`);
+  }
+
+  const worksheetPath = path.join(intakeDir, "worksheet.json");
+  const worksheetBytes = fs.readFileSync(worksheetPath);
+  assert.equal(sha(worksheetBytes), "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc");
+  const worksheet = JSON.parse(worksheetBytes.toString("utf8"));
+  assert.equal(worksheet.schema, "coreguard.vf-model-a.unsigned-payload-worksheet/1");
+  assert.equal(worksheet.complete, true);
+  assert.equal(worksheet.entries.length, 33);
+  assert.equal(worksheet.entries.every((e) => e.status === "READY"), true);
+  assert.deepEqual(worksheet.pending_case_ids, []);
+  assert.equal(worksheet.entries.some((e) => e.case_id === "A13"), false);
+  assert.equal(worksheet.r2.a07_handoff_preimage, supplement.a07_handoff_preimage);
+  assert.equal(worksheet.r2.a07b_handoff_id, supplement.a07b_handoff_id);
+  assert.equal(worksheet.receiver_fixture_sha256, pins["receiver-expectations.json"].sha256);
+});
+

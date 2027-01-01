@@ -83,6 +83,9 @@ distinct R2 receiver identity and issuer, a fresh consumed replay digest,
 the A07 supplement preimage and its distinct A07b identity, and unchanged
 baseline and mapping pins. The original evaluation stays `NOT_EVALUATED`.
 The contract and the synthetic reference fixture are in
-`examples/vaultfire-model-a-eval-v1/r2/`. Vaultfire's final R2 receiver and
-supplement bytes have not been supplied yet, and no paid pilot or funding is
-implied.
+`examples/vaultfire-model-a-eval-v1/r2/`. Vaultfire's four-file R2 freeze set
+was received and validated at
+`examples/vaultfire-model-a-eval-v1/r2/intake/vaultfire-2027-01-01/`; signed
+attestations and expected outcomes have not been supplied, and no paid pilot,
+funding, partnership or investment is implied. See
+`docs/vaultfire/VF-CG-02-R2-INTAKE-VALIDATION.md`.
