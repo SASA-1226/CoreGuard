@@ -339,5 +339,12 @@ test("committed reproduction script check passes", () => {
   const parsed = JSON.parse(run.stdout);
   assert.equal(parsed.ok, true, JSON.stringify(parsed.problems));
   assert.equal(parsed.verified_outcome, OUTCOME_UNVERIFIED_TIME);
+  assert.equal(parsed.replay_exit_code, 2);
+  assert.match(parsed.replay_outcome, /^REJECTED: decision already consumed/);
   assert.match(parsed.checks, /^\d+ passed, 0 failed$/);
+  const replayReport = JSON.parse(fs.readFileSync(path.join(ROOT, "interop", "aer1-native-record-bridge", "replay-report.json"), "utf8"));
+  assert.equal(replayReport.exit_code, 2);
+  assert.match(replayReport.replay_state, /^CONSUMED/);
+  assert.equal(replayReport.matches_expected, true);
+  assert.ok(fs.existsSync(path.join(ROOT, "interop", "aer1-native-record-bridge", "replay", "consumed-decisions.json")));
 });

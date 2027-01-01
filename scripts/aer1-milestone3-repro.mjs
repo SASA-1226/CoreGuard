@@ -12,7 +12,7 @@
  * network or repository import. Synthetic inputs and test keys only.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,7 @@ import {
   inspectNativeBytes,
   writeFixtureBundle,
 } from "../examples/aer1-milestone3/m3.mjs";
+import { digest } from "../examples/aer1-milestone3/standalone-verify.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
@@ -28,6 +29,10 @@ const OUT_DIR = join(REPO, "interop", "aer1-native-record-bridge");
 const BUNDLE_DIR = join(OUT_DIR, "bundle");
 const REPORT_JSON = join(OUT_DIR, "report.json");
 const REPORT_MD = join(OUT_DIR, "report.md");
+const REPLAY_DIR = join(OUT_DIR, "replay");
+const REPLAY_CONSUMED = join(REPLAY_DIR, "consumed-decisions.json");
+const REPLAY_REPORT_JSON = join(OUT_DIR, "replay-report.json");
+const REPLAY_REPORT_MD = join(OUT_DIR, "replay-report.md");
 
 const mode = process.argv.includes("--write") ? "--write" : process.argv.includes("--check") ? "--check" : null;
 if (!mode) {
@@ -44,7 +49,7 @@ function listTree(dir, base = dir, out = []) {
   return out;
 }
 
-function runColdVerifier(bundleDir, expectations) {
+function runColdVerifier(bundleDir, expectations, extraArgs = []) {
   const args = [
     join(bundleDir, "verify.mjs"),
     join(bundleDir, "pack"),
@@ -52,6 +57,7 @@ function runColdVerifier(bundleDir, expectations) {
     "--trust-anchor-pin", expectations.trust_anchor_pin,
     "--expected-manifest-sha256", expectations.manifest_pin,
     "--now", expectations.evaluation_time,
+    ...extraArgs,
   ];
   const run = spawnSync(process.execPath, args, { cwd: bundleDir, encoding: "utf8", timeout: 60_000 });
   const stdout = run.stdout || "";
@@ -110,6 +116,13 @@ function buildReport(fixture, run) {
       replay: run.replayLine.replace(/^REPLAY:\s*/, ""),
     },
     matches_expected: run.status === 0 && run.outcome === fixture.expectations.expected_outcome && run.fail === 0,
+    completion_status: {
+      synthetic_reference_bundle: "PASS — package bytes, signatures, chain binding and cold verifier checks",
+      genuine_native_runtime_capture: "OPEN — needs a real CoreGuard runtime decision with real inputs; synthetic inputs and test keys are not presented as genuine",
+      recorded_replay_refusal_run: "PASS — separate replay-report.json uses a verifier-owned consumed set and exits 2",
+      independent_external_reproduction: "PENDING — Brennan or another reviewer has not run and reported this package yet",
+      ci_evidence: "docs/AER1-MILESTONE3-CI-EVIDENCE.md lists verified GitHub run URLs; no claim is made for commits with no visible run",
+    },
     boundaries: [
       "Synthetic inputs and test keys only; no customer data and no payment.",
       "The native decision object is computed by packages/agent-commerce/decision.mjs (CG-DECIDE/1), then serialized once; exact bytes are hashed and pinned.",
@@ -118,12 +131,60 @@ function buildReport(fixture, run) {
       "Trusted time is UNVERIFIED without an independent signed witness; plain timestamps are consistency checks only.",
       "Replay enforcement is an atomic local filesystem claim or verifier-owned consumed set; not distributed consensus.",
       "A passing run proves bytes, key possession and one covered chain; it does not prove the work was correct or the policy was fair.",
+      "Verification covers these records only; it does not prove or prevent effects in external execution systems.",
     ],
   };
 }
 
 function serializeReportJson(report) {
   return JSON.stringify(report, null, 2) + "\n";
+}
+
+function buildReplayReport(fixture, run, consumedBytes) {
+  const outcome = run.outcome;
+  const replayLine = run.replayLine;
+  const axes = run.axesLine.replace(/^AXES:\s*/, "");
+  const trusted = run.trustedLine.replace(/^TRUSTED TIME:\s*/, "");
+  const replay = replayLine.replace(/^REPLAY:\s*/, "");
+  const rejected = run.status === 2 && outcome.startsWith("REJECTED:");
+  return {
+    schema: "coreguard.aer1-native-record-bridge.replay-report/1",
+    purpose: "Separate recorded cold verification run that supplies a verifier-owned consumed-decision set. It is not the no-replay cold report.json run.",
+    consumed_set_file: "replay/consumed-decisions.json",
+    consumed_set_sha256: digest(consumedBytes),
+    command: "node verify.mjs pack --trust-anchor anchor/trust-anchor.json --trust-anchor-pin <pin> --expected-manifest-sha256 <pin> --now <time> --seen-decisions replay/consumed-decisions.json",
+    exit_code: run.status,
+    outcome,
+    replay_state: replay,
+    axes,
+    trusted_time: trusted,
+    failed_check_codes: replay.startsWith("CONSUMED") ? ["REPLAY"] : [],
+    exact_output_lines: run.stdout.split("\n").filter((line) => line.startsWith("[FAIL] ") || line.startsWith("AXES: ") || line.startsWith("TRUSTED TIME: ") || line.startsWith("REPLAY: ") || line.startsWith("OUTCOME: ")),
+    matches_expected: rejected && replay.startsWith("CONSUMED"),
+  };
+}
+
+function serializeReplayJson(report) {
+  return JSON.stringify(report, null, 2) + "\n";
+}
+
+function serializeReplayMd(report) {
+  const lines = [];
+  lines.push("# AER-1 Native Record Bridge — recorded replay refusal run");
+  lines.push("");
+  lines.push("- Result: **" + (report.matches_expected ? "PASS (replay rejected)" : "FAIL") + "**");
+  lines.push("- Purpose: " + report.purpose);
+  lines.push("- Consumed set file: `" + report.consumed_set_file + "` (SHA-256 `" + report.consumed_set_sha256 + "`)");
+  lines.push("- Exit code: " + report.exit_code);
+  lines.push("- Outcome: `" + report.outcome + "`");
+  lines.push("- Replay: `" + report.replay_state + "`");
+  lines.push("- Axes: " + report.axes);
+  lines.push("- Trusted time: " + report.trusted_time);
+  lines.push("");
+  lines.push("## Exact key output lines");
+  lines.push("");
+  for (const line of report.exact_output_lines) lines.push("    " + line);
+  return lines.join("\n") + "\n";
 }
 
 function serializeReportMd(report) {
@@ -164,6 +225,14 @@ function serializeReportMd(report) {
   lines.push("- Trust anchor pin: `" + report.pins.trust_anchor_pin + "`");
   lines.push("- Manifest pin: `" + report.pins.manifest_pin + "`");
   lines.push("");
+  lines.push("## Completion status (honest)");
+  lines.push("");
+  lines.push("- Synthetic reference bundle: " + report.completion_status.synthetic_reference_bundle);
+  lines.push("- Genuine native runtime capture: " + report.completion_status.genuine_native_runtime_capture);
+  lines.push("- Recorded replay refusal run: " + report.completion_status.recorded_replay_refusal_run);
+  lines.push("- Independent external reproduction: " + report.completion_status.independent_external_reproduction);
+  lines.push("- CI evidence: " + report.completion_status.ci_evidence);
+  lines.push("");
   lines.push("## Boundaries / non-claims");
   lines.push("");
   for (const boundary of report.boundaries) lines.push("- " + boundary);
@@ -172,12 +241,15 @@ function serializeReportMd(report) {
 
 const fixture = buildMilestone3Fixture();
 let temp = null;
+let replayTempFile = null;
 let targetBundle = BUNDLE_DIR;
 try {
   if (mode === "--check") {
     temp = mkdtempSync(join(tmpdir(), "cg-aer1-m3-"));
     targetBundle = temp;
     writeFixtureBundle(targetBundle, fixture);
+    const consumedDir = mkdtempSync(join(tmpdir(), "cg-aer1-m3-consumed-"));
+    replayTempFile = join(consumedDir, "consumed-decisions.json");
   } else {
     writeFixtureBundle(targetBundle, fixture);
   }
@@ -186,22 +258,38 @@ try {
   const report = buildReport(fixture, run);
   const reportJson = serializeReportJson(report);
   const reportMd = serializeReportMd(report);
+  const consumed = { schema: "coreguard.aer1-native-record-bridge.consumed-set/1", consumed: [{ decision_id: fixture.native.record.id, nonce: fixture.native.record.nonce }] };
+  const consumedBytes = Buffer.from(JSON.stringify(consumed, null, 2) + "\n", "utf8");
+  const consumedPath = mode === "--write" ? REPLAY_CONSUMED : replayTempFile;
+  if (mode === "--write") {
+    mkdirSync(REPLAY_DIR, { recursive: true });
+    writeFileSync(consumedPath, consumedBytes);
+  } else {
+    writeFileSync(consumedPath, consumedBytes);
+  }
+  const replayRun = runColdVerifier(targetBundle, fixture.expectations, ["--seen-decisions", consumedPath]);
+  const replayReport = buildReplayReport(fixture, replayRun, consumedBytes);
+  const replayJson = serializeReplayJson(replayReport);
+  const replayMd = serializeReplayMd(replayReport);
 
-  if (!report.matches_expected) {
+  if (!report.matches_expected || !replayReport.matches_expected) {
     console.error("cold verification did not match the expected outcome");
     console.error(run.stdout);
     console.error(run.stderr);
     process.exitCode = 1;
   } else if (mode === "--write") {
-    const { writeFileSync } = await import("node:fs");
     writeFileSync(REPORT_JSON, reportJson);
     writeFileSync(REPORT_MD, reportMd);
+    writeFileSync(REPLAY_REPORT_JSON, replayJson);
+    writeFileSync(REPLAY_REPORT_MD, replayMd);
     console.log(JSON.stringify({
       ok: true,
       bundle: relative(REPO, BUNDLE_DIR).split("\\").join("/"),
       files: listTree(BUNDLE_DIR).length,
       outcome: run.outcome,
       checks: `${run.pass} passed, ${run.fail} failed`,
+      replay_outcome: replayRun.outcome,
+      replay_exit_code: replayRun.status,
       native_sha256: report.native_decision.sha256,
       manifest_pin: report.pins.manifest_pin,
       anchor_pin: report.pins.trust_anchor_pin,
@@ -218,15 +306,20 @@ try {
       const b = readFileSync(join(targetBundle, rel));
       if (!a.equals(b)) problems.push(`bundle file differs: ${rel}`);
     }
-    for (const [label, path, text] of [["report.json", REPORT_JSON, reportJson], ["report.md", REPORT_MD, reportMd]]) {
+    for (const [label, path, text] of [["report.json", REPORT_JSON, reportJson], ["report.md", REPORT_MD, reportMd], ["replay-report.json", REPLAY_REPORT_JSON, replayJson], ["replay-report.md", REPLAY_REPORT_MD, replayMd]]) {
       let committed = "";
       try { committed = readFileSync(path, "utf8"); } catch { problems.push(`${label} is missing`); continue; }
       if (committed !== text) problems.push(`${label} differs from a fresh build`);
     }
+    let committedConsumed = null;
+    try { committedConsumed = readFileSync(REPLAY_CONSUMED); } catch { problems.push("replay/consumed-decisions.json is missing"); }
+    if (committedConsumed && !committedConsumed.equals(consumedBytes)) problems.push("replay/consumed-decisions.json differs from a fresh build");
     console.log(JSON.stringify({
       ok: problems.length === 0,
       mode: "check",
       verified_outcome: run.outcome,
+      replay_outcome: replayRun.outcome,
+      replay_exit_code: replayRun.status,
       checks: `${run.pass} passed, ${run.fail} failed`,
       committed_files: committedFiles.length,
       problems,
@@ -235,4 +328,5 @@ try {
   }
 } finally {
   if (temp) rmSync(temp, { recursive: true, force: true });
+  if (replayTempFile) rmSync(dirname(replayTempFile), { recursive: true, force: true });
 }

@@ -34,6 +34,14 @@
 - Trust anchor pin: `sha256:ce832a49abc1cb292eee6d4639f818938f421837af72e09994d792573a54f3dd`
 - Manifest pin: `sha256:defdd4386436264a0cc15f273fbb4ff3ebd6cee1e9aefd464b58c0d856946884`
 
+## Completion status (honest)
+
+- Synthetic reference bundle: PASS — package bytes, signatures, chain binding and cold verifier checks
+- Genuine native runtime capture: OPEN — needs a real CoreGuard runtime decision with real inputs; synthetic inputs and test keys are not presented as genuine
+- Recorded replay refusal run: PASS — separate replay-report.json uses a verifier-owned consumed set and exits 2
+- Independent external reproduction: PENDING — Brennan or another reviewer has not run and reported this package yet
+- CI evidence: docs/AER1-MILESTONE3-CI-EVIDENCE.md lists verified GitHub run URLs; no claim is made for commits with no visible run
+
 ## Boundaries / non-claims
 
 - Synthetic inputs and test keys only; no customer data and no payment.
@@ -43,3 +51,4 @@
 - Trusted time is UNVERIFIED without an independent signed witness; plain timestamps are consistency checks only.
 - Replay enforcement is an atomic local filesystem claim or verifier-owned consumed set; not distributed consensus.
 - A passing run proves bytes, key possession and one covered chain; it does not prove the work was correct or the policy was fair.
+- Verification covers these records only; it does not prove or prevent effects in external execution systems.

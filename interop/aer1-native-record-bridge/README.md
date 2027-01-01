@@ -15,7 +15,13 @@ CoreGuard account, no service, no network and no import from the repository.
   expected outcome.
 - `bundle/verify.mjs` — self-contained cold verifier; the same file that built
   this report.
-- `report.json` / `report.md` — the recorded run and its exact output values.
+- `report.json` / `report.md` — the recorded cold run and its exact output values,
+  including an honest completion-status block (synthetic bundle PASS, genuine
+  native runtime capture OPEN, external reproduction PENDING).
+- `replay/consumed-decisions.json`, `replay-report.json` / `replay-report.md` —
+  a separate recorded cold run that passes a verifier-owned consumed set and
+  shows the replay refusal (exit 2, `REPLAY: CONSUMED`). It is distinct from
+  the no-replay cold run in `report.json`.
 
 ## Run the cold verifier
 
@@ -39,6 +45,30 @@ The run prints `AXES: Binding=VERIFIED, Attribution=VERIFIED, Temporal=UNVERIFIE
 `TRUSTED TIME: UNVERIFIED` and `REPLAY: NOT_CHECKED` (no consumed-decision set
 was supplied in this run). Every check line starts with `[PASS]`.
 
+## Recorded replay refusal run
+
+This is a separate run from the cold report above. It supplies the committed
+consumed set `replay/consumed-decisions.json`:
+
+```text
+node verify.mjs pack \
+  --trust-anchor anchor/trust-anchor.json \
+  --trust-anchor-pin <pin from expectations.json> \
+  --expected-manifest-sha256 <pin from expectations.json> \
+  --now 2026-12-29T00:30:00Z \
+  --seen-decisions ../../replay/consumed-decisions.json
+```
+
+Expected exit code `2` and exact key lines recorded in `replay-report.json`:
+- `[FAIL] decision record is not already consumed: decision id, nonce or record hash appears in the verifier-owned consumed set`
+- `AXES: Binding=VERIFIED, Attribution=VERIFIED, Temporal=UNVERIFIED`
+- `TRUSTED TIME: UNVERIFIED`
+- `REPLAY: CONSUMED — decision id, nonce or record hash appears in the verifier-owned consumed set`
+- `OUTCOME: REJECTED: decision already consumed (replay); one decision covers one execution`
+
+Run `node scripts/aer1-milestone3-repro.mjs --check` to verify both recorded
+reports and all bundle bytes reproduce.
+
 ## What to try to break
 
 - Change one byte in `bundle/pack/native_decision.json`. The manifest check
@@ -56,10 +86,27 @@ was supplied in this run). Every check line starts with `[PASS]`.
   witness signed by a pinned key inside the authorization window to reach
   `NATIVE RECORD FULLY VERIFIED`.
 
+## Independent review checklist and frozen attack matrix
+
+Use [`docs/AER1-MILESTONE3-REVIEW-CHECKLIST.md`](../../docs/AER1-MILESTONE3-REVIEW-CHECKLIST.md)
+for the short review steps. One command runs the frozen offline attack matrix
+(20 deterministic cases, pass/fail exit code, exact output):
+
+```text
+node scripts/aer1-milestone3-attack-matrix.mjs
+```
+
+Expected final summary line:
+`ATTACK MATRIX: PASS (20/20 cases, 0 failures)`.
+
 ## Boundaries
 
 Synthetic inputs and test keys only. No customer data, no payment, no production
-authorization service. Signature attribution proves possession of the pinned
+authorization service. Verification covers these records only; it does not
+prove or prevent effects in external execution systems. Genuine native runtime
+capture is still open: the current package computes the decision through the
+real CG-DECIDE/1 function, but its inputs and keys are synthetic. Independent
+external reproduction by Brennan or another reviewer has not happened yet. Signature attribution proves possession of the pinned
 key, not who operated it. Trusted time is unverified without an independent
 witness; plain timestamps are consistency checks only. Replay checking is a
 local claim or verifier-owned set, not distributed consensus. A passing run
