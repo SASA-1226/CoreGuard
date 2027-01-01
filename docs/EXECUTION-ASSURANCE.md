@@ -7,6 +7,10 @@ an independent security audit.
 
 Runnable pack: [`examples/execution-assurance/`](../examples/execution-assurance/README.md)
 
+Milestone 3 native-record bridge (exact CG-DECIDE/1 bytes, external anchor,
+full tool-call binding, replay, trusted-time honesty and a self-contained
+reproduction bundle): [`docs/AER1-COREGUARD-MILESTONE3.md`](AER1-COREGUARD-MILESTONE3.md).
+
 ## Baseline and change control
 
 - Assessment baseline: `8bd98d739f909d014850eeaf3b564c1f01188d18`, kept as the
