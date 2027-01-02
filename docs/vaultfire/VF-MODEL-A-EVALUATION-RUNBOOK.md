@@ -38,6 +38,8 @@ not replace it.
 | Baseline v0.7 package | `examples/vaultfire-model-a/` (frozen, untouched) |
 | Receiver fixture (Vaultfire-authored) | `examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json` |
 | Receiver intake record | `examples/vaultfire-model-a-receiver-fixture/receiver-expectations.intake.json` |
+| R2 frozen input set (Vaultfire-authored) | `examples/vaultfire-model-a-r2-fixture/` |
+| R2 freeze record and verifier | `examples/vaultfire-model-a-r2-fixture/freeze-set.json`, `verify-r2-set.mjs` |
 
 ## Pinned values
 
@@ -158,7 +160,9 @@ Each entry in `attestations` has exactly these keys:
 
 The raw attestation-file SHA-256 is checked before parsing
 (`ATTESTATIONS_PIN_MISMATCH`), and strict JSON parsing rejects duplicate keys,
-invalid encodings and trailing data.
+invalid encodings and trailing data. For R2, the one-command driver in
+`examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs` passes the R2
+sidecar flags to all steps and records the freeze digest before compare.
 
 ## Unsigned payload worksheet (generate from code, do not hand-write)
 
@@ -235,17 +239,70 @@ must produce all 33 entries `READY` (A13 stays intentionally unsigned). The
 supplement preimage and its A07b derived id must stay distinct. `evaluate`
 froze the supplement, run manifest and original receiver (lineage) into the
 freeze manifest and records an `r2` block; `verify --rerun` checks them again.
-Vaultfire's four-file R2 freeze set was received and stored byte-for-byte at
-`examples/vaultfire-model-a-eval-v1/r2/intake/vaultfire-2027-01-01/`. Raw-byte
-hashes matched all four stated pins before parsing; the R2 contract validated
-and produced the 33-entry READY worksheet (`worksheet.json`). The files under
-`r2/reference/` remain deterministic CoreGuard synthetic examples, not
-Vaultfire's fixture. Signed attestations, Vaultfire's expected outcomes, the
-evaluator run, freeze and comparison are still absent; the original evaluation
-stays `NOT_EVALUATED`. See `docs/vaultfire/VF-CG-02-R2-INTAKE-VALIDATION.md`
-and `r2/README.md` for the checklist and fail-closed code list.
+
+Vaultfire's actual four-file R2 freeze set is stored byte-for-byte at
+`examples/vaultfire-model-a-r2-fixture/`:
+
+| Item | Bytes | SHA-256 |
+|---|---:|---|
+| `receiver-expectations.json` | 2,035 | `sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527` |
+| `a07-supplement.json` | 605 | `sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966` |
+| `r2-run-manifest.json` | 1,083 | `sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1` |
+| `signer-contract.json` | 1,213 | `sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d` |
+
+The run manifest pins the upstream revision manifest
+`sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61`
+at commit `670c5c9a1eacb851ee0b2377360e47f69fb1ca65` (23 listed files), the
+baseline, the mapping and the original receiver lineage. Do not edit the
+manifest-listed eval-v1 files: keeping them frozen preserves that upstream pin.
+The separate R2 verifier lives outside that manifest:
+
+```text
+node examples/vaultfire-model-a-r2-fixture/verify-r2-set.mjs
+```
+
+It checks all four raw-byte pins before parsing, all 23 upstream manifest
+files, the unchanged baseline/mapping/original receiver, R2 identity, issuer
+and replay separation, A07/A07b digests, signer-contract issuer/key/hash
+bindings, the worksheet bytes, the canonical payload commitment, and it
+regenerates the worksheet from the pinned `pipeline.mjs` and requires
+byte-identical output. The code-derived 33-entry worksheet is
+`examples/vaultfire-model-a-r2-fixture/unsigned-payload-worksheet.json`
+(21,982 bytes, pin
+`sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`),
+with all 33 entries `READY` and `A13` intentionally unsigned. The payload
+commitment is `payload-commitment.json` (6,092 bytes, pin
+`sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755`;
+set digest
+`sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330`),
+derived with the strict RFC 8785 (JCS) module as documented in
+`examples/vaultfire-model-a-r2-fixture/COMMITMENT.md`. The freeze record is
+`freeze-set.json` (3,808 bytes, pin
+`sha256:9b3dae9211fdc4017395b7856532577b45168bf24c3b3db2809ed56e04afa30c`).
+`examples/vaultfire-model-a-r2-fixture/STATUS.md` tracks the separate
+Ready / Signed / Evaluated / Compared / Frozen layers and the commit lineage.
+
+`A13` has no attestation entry and no payload commitment entry, but it stays
+visible in the 34-case report and comparison as the missing-attestation
+negative case (`HOLD` / `ISSUER_ATTESTATION_MISSING`).
+Vaultfire's signed fictional attestation bytes have not been supplied yet; the
+files under `r2/reference/` remain CoreGuard synthetic contract examples, not
+Vaultfire data. See `examples/vaultfire-model-a-r2-fixture/README.md` and
+`r2/README.md` for the full fail-closed code list and boundaries.
 
 ## Step-by-step (when signed attestations are provided)
+
+For the R2 path only, `examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs`
+runs verify set → `evidence` → `evaluate` → `verify --rerun` → `compare` in one
+fail-closed command and writes a run record. Required incoming pins and checks
+are in `examples/vaultfire-model-a-r2-fixture/CHECKLIST.md`.
+The expected-outcome file is hashed at intake without parsing or logging, its
+pin is re-checked immediately before compare, the verified bytes are locked to
+`expected-outcomes.locked.json` in the run directory, and compare reads only
+that locked copy. Changing the file before compare fails with
+`R2R_EXPECTED_CHANGED`. The runner path is tested end-to-end on an ephemeral
+synthetic R2 fixture; the frozen R2 run itself still waits for Vaultfire's
+signed attestations and expected-outcome table.
 
 ### 0) Work on a clean snapshot
 

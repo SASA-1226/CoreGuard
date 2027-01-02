@@ -1,46 +1,44 @@
-# Reply draft — VF-CG-02-R2 fixture/sidecar confirmation
+# Reply draft — VF-CG-02-R2 four-file freeze confirmed
 
-Draft for the account owner to review and send from their own account. It is
-not sent by repository automation. It claims no partnership, investment,
-endorsement, funding or customer relationship.
+Draft for the account owner to send from their own account. It claims no
+partnership, investment, endorsement, funding or customer relationship.
 
 ---
 
 Hi Big Homie,
 
-Happy New Year, and thank you to you and Ghostkey for approving the separate, no-cost Model A evaluation. I appreciate the care you are taking to keep the original experiment frozen and the comparison independent.
+Happy New Year. I went through all four files exactly as you sent them — raw bytes first, before parsing anything. All four pins match:
 
-I agree with the proposed VF-CG-02-R2 direction, subject to freezing the exact R2 artifacts together before anything runs.
+- `receiver-expectations.json` (2,035 bytes) — `881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527`
+- `a07-supplement.json` (605 bytes) — `b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966`
+- `r2-run-manifest.json` (1,083 bytes) — `d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1`
+- `signer-contract.json` (1,213 bytes) — `d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d`
 
-I reviewed the current pinned revision, `71ed32a5`, and built the narrow R2 fixture/sidecar layer on top of it. The short answer to your question is:
+I also rechecked the upstream revision manifest at commit `670c5c9a1eacb851ee0b2377360e47f69fb1ca65` (`sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61`) and all 23 files it lists, along with the frozen baseline, the 34-case mapping and the original receiver. Those three stay byte-identical, and the original evaluation stays `NOT_EVALUATED`. The R2 fixture identity, issuer/key and consumed replay digest are cleanly separate from the original.
 
-- The `/4` receiver schema, the 34-case mapping, and the JavaScript, Python and Go evaluators stay unchanged.
-- The original receiver, pins and expected outcomes stay unchanged, and the original evaluation stays `NOT_EVALUATED`. R2 is a separate experiment and never substitutes for it.
-- The current pipeline needed one explicit addition: a first-class R2 fixture/sidecar layer that binds the R2 receiver, the A07 supplement and the R2 run manifest before evaluation and freeze. That layer is now implemented in `examples/vaultfire-model-a-eval-v1/r2/`, with tests and a deterministic synthetic reference fixture.
+A07, A07b and the signer contract check out independently:
 
-What the R2 layer validates and pins:
+- `vf-r2-fictional-consumed-handoff-831` hashes to `sha256:a92da161328d8e0f71d538eaca30773e5aad37aa7b1c811f221aafedc8124c50`, which is exactly the consumed replay entry in your R2 receiver.
+- A07b uses `vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831` and hashes to `sha256:0020e5e1036d6ad8f36b4f08b8e4f4689099ad4dfa7ec97677431fe8d39328dc` — distinct, and outside the consumed set.
+- The signer contract matches your active receiver issuer and raw Ed25519 key (`public_key_raw_sha256` = `sha256:0ad2ca8a9c8d33e9d062b4906ff00411c6cc9e1be2002700f173f64f4e0aca76`), with `private_key_transfer: false`.
 
-- R2 receiver: same `/4` schema, distinct synthetic fixture identity, distinct issuer/key set and a fresh consumed replay digest disjoint from the original receiver.
-- A07 supplement: SHA-256-pinned file carrying the fictional handoff preimage, the R2 receiver pin, the structured replay digest, and the derived A07b handoff id and digest. CoreGuard independently recomputes the structured digest and requires an exact match with the R2 receiver's consumed replay entry. A07b must remain distinct and must not collide with the consumed set.
-- R2 run manifest: pins the R2 receiver and supplement, the upstream revision manifest, the frozen baseline and the unchanged case mapping, marks the original evaluation `NOT_EVALUATED`, and names the original fixture for lineage only.
-- Freeze: the R2 supplement, run manifest and original receiver (lineage) are included in the freeze manifest and revalidated by `verify --rerun`.
+One commit is the final reference, so there is nothing ambiguous to track: `c862ead689539cde95f131a29984376482d5ddff` on `main` (PR #394). The earlier commits you may have seen are simply its ancestors — `71ed32a5` (PR #388, worksheet command and strict Base64 checks) and `670c5c9a` (R2 sidecar layer and fixture contract). Nothing was rewritten, and the worksheet pin below has not moved.
 
-The reference files under `examples/vaultfire-model-a-eval-v1/r2/reference/` are synthetic CoreGuard examples that prove the contract. They are not your fixture and are not presented as your signature or approval. (Historical draft: the four-file R2 freeze set was received later and is recorded at `examples/vaultfire-model-a-eval-v1/r2/intake/vaultfire-2027-01-01/`; see `docs/vaultfire/VF-CG-02-R2-INTAKE-VALIDATION.md`.)
+Everything is on `main` under [`examples/vaultfire-model-a-r2-fixture/`](https://github.com/coreguard-global/CoreGuard/tree/main/examples/vaultfire-model-a-r2-fixture), with a short status page in `STATUS.md`. The four-file set is frozen from my side:
 
-Proposed sequence for R2:
+- Freeze record: `sha256:9b3dae9211fdc4017395b7856532577b45168bf24c3b3db2809ed56e04afa30c`
+- Worksheet: 21,982 bytes, `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`
+- Payload commitment file: `sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755`
+- Payload set digest: `sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330`
 
-1. You supply the proposed R2 receiver and A07 supplement bytes, with their exact raw-byte SHA-256 pins and the R2 run manifest pins.
-2. CoreGuard validates schema, fixture identity separation, issuer separation, replay freshness, the A07/A07b digests and all cross-file bindings.
-3. We freeze the R2 run manifest together.
-4. CoreGuard produces the complete 33-entry unsigned worksheet, all `READY`, with A13 intentionally unsigned.
-5. Vaultfire signs those exact payloads and returns the signed fictional attestation file with its raw-byte SHA-256.
-6. CoreGuard verifies the inputs and supplement binding, freezes the evidence package, runs JavaScript, Python and Go, freezes the reports, and independently reproduces them.
-7. We compare all 34 actual decisions and reasons against Vaultfire's separately frozen expectations. Missing, mismatched or unevaluated cases stay visible as such.
+Three things I added so you can check my derivation without waiting for the payloads. First, the verifier does not just trust the worksheet hash — it re-runs the pinned `pipeline.mjs` from your four inputs in a clean temp directory and requires byte-identical output. Second, `payload-commitment.json` carries one digest per payload computed with the repo's strict RFC 8785 (JCS) canonicalizer — UTF-16 key order, ECMAScript number serialization, minimal escaping, lone surrogates rejected — and that canonicalizer is checked against RFC 8785 reference vectors. Your nine-field payloads use only strings and integers, and each of the 33 is tested to produce exactly the bytes the signature check will verify. Third, the set digest is not a concatenation of those digests: it is one SHA-256 over a domain-separated JCS document (`coreguard.vf-model-a.r2-payload-set/1` with the receiver, mapping and revision pins, `A13` marked `UNSIGNED_BY_DESIGN`, and the 33 entries in worksheet order). The full derivation and a short re-derivation snippet are in `COMMITMENT.md` in the same folder. Compare those 33 digests and the set digest against your withheld derivation whenever you are ready. `A13` has no attestation entry and is not in the payload list; it stays in the 34-case report and comparison as the missing-attestation negative case, never dropped.
 
-On the next pilot: I share your interest in a bounded offline design pilot with one concrete deliverable, named technical owners, frozen inputs, measurable acceptance criteria and a written go/no-go milestone. One practical point I want to make explicit early: CoreGuard is currently founder-led and does not have a budget to self-fund an extended engineering engagement. R2 can proceed within the agreed no-cost scope. Any separate pilot requiring additional implementation or dedicated engineering time would need an agreed funding arrangement before that work begins — whether Vaultfire-funded, customer-sponsored, or supported by a mutually agreed third-party sponsor. Could you let me know which funding structure you would envisage for that separate pilot, if R2 meets the agreed acceptance criteria?
+To be precise about where we stand: the inputs are frozen, the worksheet is derived and committed, and that is all. Nothing is signed yet, nothing is evaluated, and there is no comparison until you supply the signed file. I am deliberately not attaching the payloads in this message, so your derivation stays independent. Once you confirm this freeze and that you have privately derived, signed and committed to your withheld signature bundle, I will send the full worksheet. You verify the hash and the 33 canonical digests against your own derivation, sign the exact payloads, and return the signed fictional attestation JSON plus its raw-byte SHA-256. Then I run the evidence build, the freeze, JavaScript/Python/Go parity and independent reproduction, and compare only after the freeze digest is recorded. For the expected-outcome table, the runner hashes your file at intake without parsing or logging it, re-checks that pin right before compare, locks the verified bytes inside the run directory, and compares only that locked copy — so a change after commitment is detected instead of silently accepted. If anything mismatches, we stop the handoff, as agreed.
 
-I appreciate the disciplined way you are approaching this. Freezing exact artifacts and keeping every result layer separate is the right way to build something that survives independent review.
+And if R2 comes back clean and reproducible, I would like to use that result as the base for a written pilot scope with your team: one outcome, acceptance criteria, and a named owner on each side, so your founder has something concrete to approve instead of a vague proposal. No commitment from you on that today — first let's finish R2 the disciplined way.
 
-Best regards,
+I appreciate the care on your side. This is the cleanest way to make the result hold up when someone else looks at it.
+
+Best,
 Eslam Hesham
 Founder, CoreGuard Global
