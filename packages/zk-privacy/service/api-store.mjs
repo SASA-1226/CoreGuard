@@ -4,9 +4,10 @@ import { DatabaseSync } from "node:sqlite";
  * SQLite storage for the CG-ZK/1 HTTP surface.
  *
  * Stores API keys as tagged SHA-256 hashes (never plaintext), sealed envelopes
- * with a retention expiry, verification results, per-key rate windows and
- * per-IP authentication-failure counters. The default path is `:memory:` so a
- * test or self-check never creates a file by accident.
+ * with a retention expiry, verification results, per-key rate windows,
+ * per-tenant rate/quota windows and per-IP authentication-failure counters.
+ * The default path is `:memory:` so a test or self-check never creates a file
+ * by accident.
  */
 
 const DDL = [
@@ -63,6 +64,13 @@ const DDL = [
     window_start INTEGER NOT NULL,
     count INTEGER NOT NULL,
     PRIMARY KEY(key_id, window_start)
+  )`,
+  `CREATE TABLE IF NOT EXISTS zk_api_tenant_usage(
+    tenant_id TEXT NOT NULL,
+    bucket TEXT NOT NULL,
+    window_start INTEGER NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY(tenant_id, bucket, window_start)
   )`,
   `CREATE TABLE IF NOT EXISTS zk_api_auth_failures(
     ip TEXT NOT NULL,
@@ -227,6 +235,28 @@ export function openZkApiStore(path = ":memory:") {
         db.prepare("DELETE FROM zk_api_rate_windows WHERE key_id=? AND window_start < ?").run(String(keyId), windowStart - 3600000);
       }
       return { allowed: true, count: next, remaining: Math.max(0, limit - next) };
+    },
+    consumeTenantLimit(tenantId, bucket, windowStart, limit) {
+      const t = String(tenantId);
+      const b = String(bucket);
+      const info = db.prepare(
+        `INSERT INTO zk_api_tenant_usage(tenant_id,bucket,window_start,count) VALUES(?,?,?,1)
+         ON CONFLICT(tenant_id,bucket,window_start) DO UPDATE SET count=zk_api_tenant_usage.count+1
+         WHERE zk_api_tenant_usage.count < ?`,
+      ).run(t, b, windowStart, limit);
+      const row = db.prepare(
+        "SELECT count FROM zk_api_tenant_usage WHERE tenant_id=? AND bucket=? AND window_start=?",
+      ).get(t, b, windowStart);
+      const count = Number(row?.count ?? 0);
+      if (Number(info.changes) === 0) return { allowed: false, count: count || limit, remaining: 0 };
+      if (count === 1) {
+        db.prepare("DELETE FROM zk_api_tenant_usage WHERE tenant_id=? AND bucket=? AND window_start < ?").run(
+          t,
+          b,
+          windowStart - 3600000,
+        );
+      }
+      return { allowed: true, count, remaining: Math.max(0, limit - count) };
     },
     getAuthFailureCount(ip, windowStart) {
       const row = db.prepare("SELECT count FROM zk_api_auth_failures WHERE ip=? AND window_start=?").get(String(ip), windowStart);

@@ -17,7 +17,7 @@ import https from "node:https";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { startZkApi } from "../../scripts/zk-api-stub.mjs";
+import { createZkApiService, startZkApi } from "../../scripts/zk-api-stub.mjs";
 import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS } from "../../packages/zk-privacy/index.mjs";
 import { PROOF_SYSTEM_IDS } from "../../packages/zk-privacy/proof-systems.mjs";
 
@@ -406,4 +406,128 @@ test("key rotation CLI works per tenant and deployment TLS config pins TLS 1.2+ 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("per-tenant rate limit is shared across keys and isolated between tenants", async () => {
+  const app = await startZkApi({
+    bootstrapKey: true,
+    defaultRateLimit: { windowMs: 60_000, maxRequests: 100 },
+    defaultTenantRateLimit: { windowMs: 60_000, maxRequests: 3 },
+    defaultTenantQuota: { windowMs: 86_400_000, maxRequests: 1000 },
+  });
+  try {
+    const a1 = app.service.issueKey({ label: "rate-a1", tenantId: "tenant-rate-a", scopes: ["seal"], rateLimit: 100 });
+    const a2 = app.service.issueKey({ label: "rate-a2", tenantId: "tenant-rate-a", scopes: ["seal"], rateLimit: 100 });
+    const b1 = app.service.issueKey({ label: "rate-b1", tenantId: "tenant-rate-b", scopes: ["seal"], rateLimit: 100 });
+
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), a1.apiKey)).status, 201);
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), a1.apiKey)).status, 201);
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), a2.apiKey)).status, 201);
+
+    const limited = await call(app.origin, "/v1/seal", sealBody(), a2.apiKey);
+    assert.equal(limited.status, 429);
+    assert.equal(limited.body.code, "RATE_LIMITED");
+    assert.equal(limited.body.scope, "tenant");
+    assert.equal(limited.body.limitType, "rate");
+    assert.equal(limited.body.limit, 3);
+    assert.equal(limited.body.remaining, 0);
+    assert.ok(limited.body.retryAfterSeconds >= 1);
+    assert.ok(Number(limited.headers.get("retry-after")) >= 1);
+    assert.equal(limited.body.zkClaim, "NONE");
+    assert.equal(limited.body.proofBackend, "NOT_BUILT");
+
+    const otherTenant = await call(app.origin, "/v1/seal", sealBody(), b1.apiKey);
+    assert.equal(otherTenant.status, 201, "tenant B keeps its own tenant bucket");
+    assert.equal(otherTenant.headers.get("ratelimit-remaining-tenant"), "2");
+
+    const health = await call(app.origin, "/v1/health", undefined, undefined);
+    assert.equal(health.body.rateLimit.maxRequestsPerTenant, 3);
+    assert.equal(health.body.rateLimit.tenantWindowSeconds, 60);
+  } finally {
+    await app.close();
+  }
+});
+
+test("per-tenant quota caps total requests across keys and is isolated between tenants", async () => {
+  const app = await startZkApi({
+    bootstrapKey: true,
+    defaultRateLimit: { windowMs: 60_000, maxRequests: 100 },
+    defaultTenantRateLimit: { windowMs: 60_000, maxRequests: 100 },
+    defaultTenantQuota: { windowMs: 60_000, maxRequests: 2 },
+  });
+  try {
+    const a1 = app.service.issueKey({ label: "quota-a1", tenantId: "tenant-quota-a", scopes: ["seal"], rateLimit: 100 });
+    const a2 = app.service.issueKey({ label: "quota-a2", tenantId: "tenant-quota-a", scopes: ["seal"], rateLimit: 100 });
+    const b1 = app.service.issueKey({ label: "quota-b1", tenantId: "tenant-quota-b", scopes: ["seal"], rateLimit: 100 });
+
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), a1.apiKey)).status, 201);
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), a2.apiKey)).status, 201);
+
+    const overQuota = await call(app.origin, "/v1/seal", sealBody(), a1.apiKey);
+    assert.equal(overQuota.status, 429);
+    assert.equal(overQuota.body.code, "QUOTA_EXCEEDED");
+    assert.equal(overQuota.body.scope, "tenant");
+    assert.equal(overQuota.body.limitType, "quota");
+    assert.equal(overQuota.body.limit, 2);
+    assert.equal(overQuota.body.remaining, 0);
+    assert.ok(overQuota.body.retryAfterSeconds >= 1);
+    assert.ok(Number(overQuota.headers.get("retry-after")) >= 1);
+    assert.equal(overQuota.body.zkClaim, "NONE");
+
+    const otherTenant = await call(app.origin, "/v1/seal", sealBody(), b1.apiKey);
+    assert.equal(otherTenant.status, 201, "tenant B keeps its own quota bucket");
+
+    const health = await call(app.origin, "/v1/health", undefined, undefined);
+    assert.equal(health.body.quota.maxRequestsPerTenant, 2);
+    assert.equal(health.body.quota.tenantWindowSeconds, 60);
+  } finally {
+    await app.close();
+  }
+});
+
+test("tenant quota counters persist in SQLite and reset after their window", async () => {
+  const dir = tempDir("zk-api-tenant-");
+  const dbPath = path.join(dir, "api.db");
+  let clock = Date.parse("2027-01-02T00:00:10Z");
+  const options = {
+    storePath: dbPath,
+    now: () => clock,
+    defaultRateLimit: { windowMs: 60_000, maxRequests: 100 },
+    defaultTenantRateLimit: { windowMs: 60_000, maxRequests: 100 },
+    defaultTenantQuota: { windowMs: 60_000, maxRequests: 2 },
+  };
+  let app = null;
+  try {
+    app = await startZkApi({ ...options, bootstrapKey: true });
+    const issued = app.service.issueKey({ label: "persist-quota", tenantId: "tenant-persist", scopes: ["seal"], rateLimit: 100 });
+    const apiKey = issued.apiKey;
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), apiKey)).status, 201);
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), apiKey)).status, 201);
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), apiKey)).body.code, "QUOTA_EXCEEDED");
+    await app.close();
+    app = null;
+
+    app = await startZkApi(options);
+    const afterRestart = await call(app.origin, "/v1/seal", sealBody(), apiKey);
+    assert.equal(afterRestart.status, 429);
+    assert.equal(afterRestart.body.code, "QUOTA_EXCEEDED");
+
+    clock += 60_000;
+    const afterWindow = await call(app.origin, "/v1/seal", sealBody(), apiKey);
+    assert.equal(afterWindow.status, 201, "a new window restores tenant capacity");
+  } finally {
+    if (app) await app.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("invalid tenant rate and quota configuration fails closed", () => {
+  assert.throws(
+    () => createZkApiService({ defaultTenantRateLimit: { windowMs: 60_000, maxRequests: 0 } }),
+    (error) => error.code === "RATE_LIMIT_INVALID",
+  );
+  assert.throws(
+    () => createZkApiService({ defaultTenantQuota: { windowMs: 60_000, maxRequests: 0 } }),
+    (error) => error.code === "QUOTA_INVALID",
+  );
 });

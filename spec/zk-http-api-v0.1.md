@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED AS REFERENCE PRODUCTION SURFACE · **zkClaim:** NONE · **proofBackend:** NOT_BUILT · **reviewStatus:** ABSENT
 
-The reference implementation is `packages/zk-privacy/service/api.mjs`, with SQLite storage in `packages/zk-privacy/service/api-store.mjs`, TLS configuration in `packages/zk-privacy/service/tls.mjs`, and a CLI wrapper at `scripts/zk-api-stub.mjs`. The script path is historical; the surface now has bearer API-key authentication, SQLite persistence, key lifecycle with rotation via CLI and an authenticated HTTP admin route, tenant isolation, per-key rate limits, retention, subject deletion and optional in-process TLS.
+The reference implementation is `packages/zk-privacy/service/api.mjs`, with SQLite storage in `packages/zk-privacy/service/api-store.mjs`, TLS configuration in `packages/zk-privacy/service/tls.mjs`, and a CLI wrapper at `scripts/zk-api-stub.mjs`. The script path is historical; the surface now has bearer API-key authentication, SQLite persistence, key lifecycle with rotation via CLI and an authenticated HTTP admin route, tenant isolation, per-key rate limits, per-tenant rate limits and request quotas shared across keys, retention, subject deletion and optional in-process TLS.
 
 The review gate is explicit: `zkClaim` stays `NONE`, `proofBackend` stays `NOT_BUILT` and `l4Claimable` stays `false` until an independent review exists (`GAP-REVIEW`). No code path in this surface can return another value for `zkClaim` or upgrade a verdict above `NOT_PROVEN`.
 
@@ -26,7 +26,13 @@ Returns the scope, not a capability. It is the only unauthenticated data-free pr
   "transport": "http",
   "tls": null,
   "persistence": "sqlite",
-  "rateLimit": { "windowSeconds": 60, "maxRequestsPerKey": 60 },
+  "rateLimit": {
+    "windowSeconds": 60,
+    "maxRequestsPerKey": 60,
+    "tenantWindowSeconds": 60,
+    "maxRequestsPerTenant": 300
+  },
+  "quota": { "tenantWindowSeconds": 86400, "maxRequestsPerTenant": 100000 },
   "operations": ["POST /v1/seal", "POST /v1/verify", "POST /v1/admin/keys/:keyId/rotate"],
   "families": ["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_SPENDING_LIMITS", "PRIVATE_AGENT_AUTHORIZATION"],
   "privacyModes": ["SELECTIVE_PRIVACY", "FULL_PRIVATE_EXECUTION", "ADAPTIVE_PRIVACY"],
@@ -51,7 +57,7 @@ Every operation except `GET /v1/health` and the unknown-route `404` requires `Au
 - **Rotation audit:** every rotation attempt through the service records a tenant-scoped audit event in SQLite: actor key ID, target key ID, action, outcome (`allowed` or `denied`), refusal code, request ID and reason/grace detail. Events never store key plaintext or key hashes. Persistence is local SQLite only; external audit anchoring and tamper-evident log custody are not built.
 - **Admin scope limit:** `admin` authenticates API-key rotation only. It is not SSO, RBAC, user identity, signing-key rotation, or KMS/HSM custody.
 - **Bootstrap:** when serving with `ZK_API_KEY` set, the value is hashed and registered idempotently. It is never printed or stored in plaintext.
-- **Rate limit:** per-key fixed window, default 60 requests per 60 seconds. Over the limit returns `429` with `code: "RATE_LIMITED"`, `retryAfterSeconds`, and a `Retry-After` header. Repeated authentication failures are throttled per IP.
+- **Rate limit and tenant capacity:** each key has its own fixed window, default 60 requests per 60 seconds. In addition, every tenant has a shared fixed-window request rate limit (default 300 requests / 60 seconds) and a shared request quota (default 100000 requests / 86400 seconds) across all keys in that tenant. A tenant cannot consume another tenant's rate or quota bucket. Over a per-key or tenant rate limit returns `429` with `code: "RATE_LIMITED"`, `scope: "key"` or `scope: "tenant"`, `limitType: "rate"`, `retryAfterSeconds`, and a `Retry-After` header. Over a tenant quota returns `429` with `code: "QUOTA_EXCEEDED"`, `scope: "tenant"`, `limitType: "quota"`, `retryAfterSeconds`, and a `Retry-After` header. These counters are stored in local SQLite fixed windows and reset at their window boundary; they are not global distributed limits or billing entitlements. Repeated authentication failures are throttled per IP.
 - **Scopes:** `POST /v1/seal` needs `seal`; `POST /v1/verify` needs `verify`; `GET /v1/records/:id` and `GET /v1/verifications/:id` need `read`; `POST /v1/subjects/:id/delete` needs `delete`; `POST /v1/admin/keys/:keyId/rotate` needs `admin`. A missing scope returns `403 FORBIDDEN`.
 
 ### POST /v1/seal
@@ -88,7 +94,7 @@ Requires `admin`. Request body is optional: `reason` (string) and `graceSeconds`
 - `GET /v1/verifications/:id` (`read`) — returns a persisted verification result while it is within retention. Expired results return `404 NOT_FOUND`.
 - `POST /v1/subjects/:id/delete` (`delete`) — tombstones every sealed-envelope record for that subject and clears its stored envelope bytes. Returns `deletedCount`. Backups and external log pipelines need their own deletion process.
 
-Persistence stores API keys (hashes only), sealed envelopes, verification results, rate windows, auth-failure counters and rotation audit events in SQLite (`node:sqlite`). Storage does not turn a binding into a proof, and the local audit table is not an external tamper-evident log.
+Persistence stores API keys (hashes only), sealed envelopes, verification results, per-key rate windows, per-tenant rate/quota windows, auth-failure counters and rotation audit events in SQLite (`node:sqlite`). Storage does not turn a binding into a proof, and the local audit table is not an external tamper-evident log.
 
 ## Codes and status, together
 
@@ -108,7 +114,8 @@ Persistence stores API keys (hashes only), sealed envelopes, verification result
 | Unknown or other-tenant rotation target | 404 | — | `NOT_FOUND` |
 | Rotation target revoked or expired | 409 | — | `KEY_REVOKED` / `KEY_EXPIRED` |
 | Rotation grace out of range | 400 | — | `ROTATION_INVALID` |
-| Rate limit or auth-failure throttle exceeded | 429 | — | `RATE_LIMITED` |
+| Per-key or per-tenant rate limit exceeded, or auth-failure throttle | 429 | — | `RATE_LIMITED` |
+| Per-tenant request quota exceeded | 429 | — | `QUOTA_EXCEEDED` |
 | Request body over 64 KiB | 413 | — | `REQUEST_TOO_LARGE` |
 | Unknown route | 404 | — | `NOT_FOUND` |
 
@@ -137,4 +144,4 @@ node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 --host 127.0.0.1 
 
 ## Limits, stated
 
-Tenant isolation is enforced by binding every API key to one tenant and scoping every stored record and operation to that tenant; it is not self-service tenant signup, user identity, RBAC, SSO or SCIM. Keys are host-level API credentials. HTTP key rotation is API-key rotation authenticated by an `admin`-scoped API key; it is not signing-key rotation, HSM/KMS custody, or an external audit anchor. TLS is available in-process or at a reverse proxy, but certificates, rotation of certificate material, and external PKI are deployment responsibilities; key rotation here rotates API keys, not signing keys. The surface exposes no PSL policy circuit prover or verifier; that circuit remains separate, scoped to `PRIVATE_SPENDING_LIMITS`, and self-reviewed only. Independent review is still missing (`GAP-REVIEW`).
+Tenant isolation is enforced by binding every API key to one tenant and scoping every stored record and operation to that tenant; it is not self-service tenant signup, user identity, RBAC, SSO or SCIM. Per-tenant rate limits and request quotas are fixed-window counters shared across all keys of one tenant and stored in local SQLite; they limit request capacity only, do not meter billing or storage bytes, and are not a global distributed quota service. Keys are host-level API credentials. HTTP key rotation is API-key rotation authenticated by an `admin`-scoped API key; it is not signing-key rotation, HSM/KMS custody, or an external audit anchor. TLS is available in-process or at a reverse proxy, but certificates, rotation of certificate material, and external PKI are deployment responsibilities; key rotation here rotates API keys, not signing keys. The surface exposes no PSL policy circuit prover or verifier; that circuit remains separate, scoped to `PRIVATE_SPENDING_LIMITS`, and self-reviewed only. Independent review is still missing (`GAP-REVIEW`).

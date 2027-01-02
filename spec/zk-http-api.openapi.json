@@ -3,7 +3,7 @@
   "info": {
     "title": "CG-ZK/1 wire surface",
     "version": "0.1.0",
-    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, read retained records/verifications, and rotate API keys through an authenticated tenant-scoped admin route. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry/rotation, tenant-scoped rotation audit events, per-key tenant isolation, per-key rate limits, subject deletion and optional in-process TLS (TLSv1.2+). API-key rotation is not signing-key rotation, SSO/RBAC, HSM/KMS custody, or an external audit anchor. zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
+    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, read retained records/verifications, and rotate API keys through an authenticated tenant-scoped admin route. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry/rotation, tenant-scoped rotation audit events, per-key tenant isolation, per-key rate limits, per-tenant rate limits and request quotas shared across keys, subject deletion and optional in-process TLS (TLSv1.2+). API-key rotation is not signing-key rotation, SSO/RBAC, HSM/KMS custody, or an external audit anchor. zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
     "x-protocol": "CG-ZK/1",
     "x-status": "RESEARCH",
     "x-zkClaim": "NONE",
@@ -57,7 +57,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           },
           "429": {
-            "description": "Per-key rate limit or per-IP authentication-failure throttle exceeded",
+            "description": "Per-key or per-tenant rate limit, per-tenant quota or per-IP authentication-failure throttle exceeded",
             "headers": { "Retry-After": { "schema": { "type": "integer" }, "description": "Seconds until the window resets" } },
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           }
@@ -94,7 +94,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           },
           "429": {
-            "description": "Per-key rate limit or per-IP authentication-failure throttle exceeded",
+            "description": "Per-key or per-tenant rate limit, per-tenant quota or per-IP authentication-failure throttle exceeded",
             "headers": { "Retry-After": { "schema": { "type": "integer" } } },
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } }
           }
@@ -114,7 +114,7 @@
           "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "404": { "description": "Not found, expired or deleted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
-          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+          "429": { "description": "Per-key or per-tenant rate limit, per-tenant quota or per-IP authentication-failure throttle exceeded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
         }
       }
     },
@@ -131,7 +131,7 @@
           "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "404": { "description": "Not found or expired", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
-          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+          "429": { "description": "Per-key or per-tenant rate limit, per-tenant quota or per-IP authentication-failure throttle exceeded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
         }
       }
     },
@@ -166,7 +166,7 @@
           },
           "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
-          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+          "429": { "description": "Per-key or per-tenant rate limit, per-tenant quota or per-IP authentication-failure throttle exceeded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
         }
       }
     },
@@ -227,7 +227,7 @@
           "403": { "description": "API key lacks the admin scope", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "404": { "description": "Unknown or other-tenant key", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "409": { "description": "KEY_REVOKED or KEY_EXPIRED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
-          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+          "429": { "description": "Per-key or per-tenant rate limit, per-tenant quota or per-IP authentication-failure throttle exceeded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
         }
       }
     }
@@ -370,8 +370,13 @@
         "required": ["ok", "code", "zkClaim", "proofBackend", "l4Claimable"],
         "properties": {
           "ok": { "type": "boolean", "enum": [false] },
-          "code": { "type": "string", "enum": ["ENVELOPE_INVALID", "PUBLIC_INPUTS_LEAK", "FAMILY_UNKNOWN", "PRIVACY_MODE_UNKNOWN", "PROOF_SYSTEM_UNKNOWN", "DOMAIN_INVALID", "RETENTION_INVALID", "SUBJECT_INVALID", "UNAUTHORIZED", "FORBIDDEN", "RATE_LIMITED", "REQUEST_TOO_LARGE", "NOT_FOUND", "INTERNAL_ERROR"] },
+          "code": { "type": "string", "enum": ["ENVELOPE_INVALID", "PUBLIC_INPUTS_LEAK", "FAMILY_UNKNOWN", "PRIVACY_MODE_UNKNOWN", "PROOF_SYSTEM_UNKNOWN", "DOMAIN_INVALID", "RETENTION_INVALID", "SUBJECT_INVALID", "UNAUTHORIZED", "FORBIDDEN", "RATE_LIMITED", "QUOTA_EXCEEDED", "REQUEST_TOO_LARGE", "NOT_FOUND", "INTERNAL_ERROR"] },
           "reason": { "type": "string" },
+          "scope": { "type": "string", "enum": ["key", "tenant"] },
+          "limitType": { "type": "string", "enum": ["rate", "quota"] },
+          "limit": { "type": "integer" },
+          "windowSeconds": { "type": "integer" },
+          "remaining": { "type": "integer" },
           "retryAfterSeconds": { "type": "integer" },
           "operations": { "type": "array", "items": { "type": "string" } },
           "zkClaim": { "type": "string", "enum": ["NONE"] },
@@ -406,7 +411,16 @@
             "type": "object",
             "properties": {
               "windowSeconds": { "type": "integer" },
-              "maxRequestsPerKey": { "type": "integer" }
+              "maxRequestsPerKey": { "type": "integer" },
+              "tenantWindowSeconds": { "type": "integer" },
+              "maxRequestsPerTenant": { "type": "integer" }
+            }
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "tenantWindowSeconds": { "type": "integer" },
+              "maxRequestsPerTenant": { "type": "integer" }
             }
           },
           "operations": { "type": "array", "items": { "type": "string" } },

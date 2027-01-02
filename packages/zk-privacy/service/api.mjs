@@ -21,6 +21,10 @@
  *     a claim; it does not sign one and does not prove one.
  *   - rate limits: per-key fixed window (default 60 requests / 60 s), 429 with
  *     Retry-After.
+ *   - tenant capacity: per-tenant fixed-window request rate limit (default 300
+ *     requests / 60 s) and per-tenant request quota (default 100000 requests /
+ *     24 h) shared across every key in the tenant. A tenant cannot consume
+ *     another tenant's buckets; both are persisted in SQLite.
  *
  * Production properties added:
  *   - tenant isolation: every API key belongs to one tenant; sealing,
@@ -59,6 +63,8 @@ export const ZK_API_REVIEW_STATUS = "ABSENT";
 
 export const ZK_API_SCOPES = Object.freeze(["seal", "verify", "read", "delete", "admin"]);
 export const DEFAULT_RATE_LIMIT = Object.freeze({ windowMs: 60_000, maxRequests: 60 });
+export const DEFAULT_TENANT_RATE_LIMIT = Object.freeze({ windowMs: 60_000, maxRequests: 300 });
+export const DEFAULT_TENANT_QUOTA = Object.freeze({ windowMs: 86_400_000, maxRequests: 100_000 });
 export const DEFAULT_RETENTION_DAYS = 30;
 export const MAX_RETENTION_DAYS = 365;
 export const DEFAULT_AUTH_FAILURE_LIMIT = 30;
@@ -100,9 +106,9 @@ function normalizeScopes(scopes) {
   return out;
 }
 
-function normalizeRateLimit(value, fallback) {
+function normalizeRateLimit(value, fallback, { code = "RATE_LIMIT_INVALID", label = "rateLimit" } = {}) {
   const n = value === undefined || value === null ? fallback : Number(value);
-  if (!Number.isInteger(n) || n < 1 || n > 1_000_000) throw apiError("RATE_LIMIT_INVALID", "rateLimit must be an integer 1..1000000");
+  if (!Number.isInteger(n) || n < 1 || n > 1_000_000) throw apiError(code, `${label} must be an integer 1..1000000`);
   return n;
 }
 
@@ -148,6 +154,8 @@ export function createZkApiService({
   storePath = ":memory:",
   tenantId = "default",
   defaultRateLimit = DEFAULT_RATE_LIMIT,
+  defaultTenantRateLimit = DEFAULT_TENANT_RATE_LIMIT,
+  defaultTenantQuota = DEFAULT_TENANT_QUOTA,
   defaultRetentionDays = DEFAULT_RETENTION_DAYS,
   maxRetentionDays = MAX_RETENTION_DAYS,
   authFailureLimit = DEFAULT_AUTH_FAILURE_LIMIT,
@@ -159,6 +167,15 @@ export function createZkApiService({
   const scopeTenant = (scope) => tenantIdOf(scope, defaultTenantId);
   const rateWindowMs = Math.max(1000, Number(defaultRateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs));
   const defaultMaxRequests = normalizeRateLimit(defaultRateLimit.maxRequests, DEFAULT_RATE_LIMIT.maxRequests);
+  const tenantRateWindowMs = Math.max(1000, Number(defaultTenantRateLimit.windowMs ?? DEFAULT_TENANT_RATE_LIMIT.windowMs));
+  const tenantRateMaxRequests = normalizeRateLimit(defaultTenantRateLimit.maxRequests, DEFAULT_TENANT_RATE_LIMIT.maxRequests, {
+    label: "defaultTenantRateLimit.maxRequests",
+  });
+  const tenantQuotaWindowMs = Math.max(1000, Number(defaultTenantQuota.windowMs ?? DEFAULT_TENANT_QUOTA.windowMs));
+  const tenantQuotaMaxRequests = normalizeRateLimit(defaultTenantQuota.maxRequests, DEFAULT_TENANT_QUOTA.maxRequests, {
+    code: "QUOTA_INVALID",
+    label: "defaultTenantQuota.maxRequests",
+  });
 
   const publicKey = (rec) => ({
     keyId: rec.keyId,
@@ -412,6 +429,67 @@ export function createZkApiService({
         retryAfterSeconds: Math.max(1, Math.ceil((windowStart + rateWindowMs - now()) / 1000)),
       };
     },
+    /**
+     * Consume the tenant-wide request capacity shared by every key in a tenant.
+     * First the short-window tenant rate bucket, then the tenant request quota.
+     * Buckets are keyed by tenant id, so one tenant cannot consume another's.
+     */
+    consumeTenantCapacity(key) {
+      const tenant = normalizeTenantId(key?.tenantId ?? defaultTenantId);
+      const ts = now();
+      const rateWindowStart = Math.floor(ts / tenantRateWindowMs) * tenantRateWindowMs;
+      const rateResult = store.consumeTenantLimit(tenant, "rate", rateWindowStart, tenantRateMaxRequests);
+      const rate = {
+        allowed: rateResult.allowed,
+        limit: tenantRateMaxRequests,
+        remaining: rateResult.remaining,
+        windowSeconds: Math.ceil(tenantRateWindowMs / 1000),
+        retryAfterSeconds: Math.max(1, Math.ceil((rateWindowStart + tenantRateWindowMs - ts) / 1000)),
+      };
+      if (!rateResult.allowed) {
+        return {
+          allowed: false,
+          scope: "tenant",
+          limitType: "rate",
+          code: "RATE_LIMITED",
+          reason: "tenant rate limit exceeded across all keys",
+          ...rate,
+          remaining: 0,
+          rate,
+          quota: null,
+        };
+      }
+      const quotaWindowStart = Math.floor(ts / tenantQuotaWindowMs) * tenantQuotaWindowMs;
+      const quotaResult = store.consumeTenantLimit(tenant, "quota", quotaWindowStart, tenantQuotaMaxRequests);
+      const quota = {
+        allowed: quotaResult.allowed,
+        limit: tenantQuotaMaxRequests,
+        remaining: quotaResult.remaining,
+        windowSeconds: Math.ceil(tenantQuotaWindowMs / 1000),
+        retryAfterSeconds: Math.max(1, Math.ceil((quotaWindowStart + tenantQuotaWindowMs - ts) / 1000)),
+      };
+      if (!quotaResult.allowed) {
+        return {
+          allowed: false,
+          scope: "tenant",
+          limitType: "quota",
+          code: "QUOTA_EXCEEDED",
+          reason: "tenant request quota exceeded across all keys",
+          ...quota,
+          remaining: 0,
+          rate,
+          quota,
+        };
+      }
+      return {
+        allowed: true,
+        scope: "tenant",
+        limitType: null,
+        remaining: Math.min(rate.remaining, quota.remaining),
+        rate,
+        quota,
+      };
+    },
     seal(body, key, requestId = null) {
       let retentionDays;
       let subjectId;
@@ -567,6 +645,8 @@ const readBody = (req) =>
 export const healthOf = ({
   persistence = "in-memory",
   rateLimit = DEFAULT_RATE_LIMIT,
+  tenantRateLimit = DEFAULT_TENANT_RATE_LIMIT,
+  tenantQuota = DEFAULT_TENANT_QUOTA,
   reviewStatus = ZK_API_REVIEW_STATUS,
   transport = "http",
   tls = null,
@@ -586,6 +666,12 @@ export const healthOf = ({
   rateLimit: {
     windowSeconds: Math.ceil(Number(rateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs) / 1000),
     maxRequestsPerKey: Number(rateLimit.maxRequests ?? DEFAULT_RATE_LIMIT.maxRequests),
+    tenantWindowSeconds: Math.ceil(Number(tenantRateLimit.windowMs ?? DEFAULT_TENANT_RATE_LIMIT.windowMs) / 1000),
+    maxRequestsPerTenant: Number(tenantRateLimit.maxRequests ?? DEFAULT_TENANT_RATE_LIMIT.maxRequests),
+  },
+  quota: {
+    tenantWindowSeconds: Math.ceil(Number(tenantQuota.windowMs ?? DEFAULT_TENANT_QUOTA.windowMs) / 1000),
+    maxRequestsPerTenant: Number(tenantQuota.maxRequests ?? DEFAULT_TENANT_QUOTA.maxRequests),
   },
   operations: ["POST /v1/seal", "POST /v1/verify", "POST /v1/admin/keys/:keyId/rotate"],
   families: [...PROOF_FAMILY_IDS],
@@ -600,6 +686,7 @@ export const healthOf = ({
     "TLS is optional in-process (TLSv1.2+ with certificate/key) or terminated at a reverse proxy.",
     "Persistence stores envelopes and verdicts; storage does not raise a binding into a proof.",
     "Key rotation is API-key rotation over an authenticated HTTP admin route with tenant scoping and audit events; it is not SSO/RBAC, HSM/KMS custody, or signing-key rotation.",
+    "Per-tenant rate limits and request quotas are shared across every key in one tenant and stored in local SQLite; they are fixed-window counters, not global distributed limits or billing entitlements.",
   ],
 });
 
@@ -727,6 +814,8 @@ export function createZkApiServer(options = {}) {
         healthOf({
           persistence,
           rateLimit: options.defaultRateLimit ?? DEFAULT_RATE_LIMIT,
+          tenantRateLimit: options.defaultTenantRateLimit ?? DEFAULT_TENANT_RATE_LIMIT,
+          tenantQuota: options.defaultTenantQuota ?? DEFAULT_TENANT_QUOTA,
           transport: tls ? "tls" : "http",
           tls: tls?.summary ?? null,
         }),
@@ -767,6 +856,8 @@ export function createZkApiServer(options = {}) {
         {
           ok: false,
           code: "RATE_LIMITED",
+          scope: "key",
+          limitType: "rate",
           reason: "rate limit exceeded for this API key",
           limit: rate.limit,
           windowSeconds: rate.windowSeconds,
@@ -777,6 +868,29 @@ export function createZkApiServer(options = {}) {
           l4Claimable: false,
         },
         { "retry-after": String(rate.retryAfterSeconds) },
+      );
+    }
+
+    const tenantCapacity = service.consumeTenantCapacity(auth.key);
+    if (tenantCapacity.allowed !== true) {
+      return json(
+        res,
+        429,
+        {
+          ok: false,
+          code: tenantCapacity.code,
+          scope: tenantCapacity.scope,
+          limitType: tenantCapacity.limitType,
+          reason: tenantCapacity.reason,
+          limit: tenantCapacity.limit,
+          windowSeconds: tenantCapacity.windowSeconds,
+          retryAfterSeconds: tenantCapacity.retryAfterSeconds,
+          remaining: 0,
+          zkClaim: ZK_API_ZK_CLAIM,
+          proofBackend: ZK_API_PROOF_BACKEND,
+          l4Claimable: false,
+        },
+        { "retry-after": String(tenantCapacity.retryAfterSeconds) },
       );
     }
 
@@ -812,7 +926,11 @@ export function createZkApiServer(options = {}) {
           proofBackend: ZK_API_PROOF_BACKEND,
           l4Claimable: false,
         },
-        { "x-request-id": requestId, "ratelimit-remaining": String(rate.remaining) },
+        {
+          "x-request-id": requestId,
+          "ratelimit-remaining": String(rate.remaining),
+          "ratelimit-remaining-tenant": String(tenantCapacity.remaining),
+        },
       );
 
     try {

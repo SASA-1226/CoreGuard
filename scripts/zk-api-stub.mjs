@@ -16,7 +16,7 @@
  *   node scripts/zk-api-stub.mjs --store ./zk-api.db --list-keys [--tenant default]
  *   node scripts/zk-api-stub.mjs --store ./zk-api.db --revoke-key <keyId> [--tenant default] [--reason ...]
  *   node scripts/zk-api-stub.mjs --store ./zk-api.db --rotate-key <keyId> [--tenant default] [--grace-seconds 0] [--reason rotated]
- *   node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 [--host 127.0.0.1] [--tls-cert <pem>] [--tls-key <pem>] [--tls-ca <pem>] [--tls-min-version TLSv1.2|TLSv1.3] [--tls-client-auth]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --listen 8788 [--host 127.0.0.1] [--tenant-rate-limit 300] [--tenant-rate-window-seconds 60] [--tenant-quota 100000] [--tenant-quota-window-seconds 86400] [--tls-cert <pem>] [--tls-key <pem>] [--tls-ca <pem>] [--tls-min-version TLSv1.2|TLSv1.3] [--tls-client-auth]
  *   node scripts/zk-api-stub.mjs --self-check      # in-process round trip, exit 1 on drift
  *
  * When serving, ZK_API_KEY (if set) is hashed and registered idempotently; the
@@ -212,6 +212,24 @@ if (isMain && args.includes("--self-check")) {
   const tlsCa = flag(args, "--tls-ca", process.env.ZK_API_TLS_CA);
   const tlsMinVersion = flag(args, "--tls-min-version", process.env.ZK_API_TLS_MIN_VERSION);
   const tlsClientAuth = args.includes("--tls-client-auth") || String(process.env.ZK_API_TLS_CLIENT_AUTH ?? "").toLowerCase() === "true";
+  const tenantRateMax = flag(args, "--tenant-rate-limit", process.env.ZK_API_TENANT_RATE_LIMIT);
+  const tenantRateWindowSeconds = flag(args, "--tenant-rate-window-seconds", process.env.ZK_API_TENANT_RATE_WINDOW_SECONDS);
+  const tenantQuotaMax = flag(args, "--tenant-quota", process.env.ZK_API_TENANT_QUOTA);
+  const tenantQuotaWindowSeconds = flag(args, "--tenant-quota-window-seconds", process.env.ZK_API_TENANT_QUOTA_WINDOW_SECONDS);
+  const defaultTenantRateLimit =
+    tenantRateMax !== undefined || tenantRateWindowSeconds !== undefined
+      ? {
+          ...(tenantRateWindowSeconds !== undefined ? { windowMs: Number(tenantRateWindowSeconds) * 1000 } : {}),
+          ...(tenantRateMax !== undefined ? { maxRequests: Number(tenantRateMax) } : {}),
+        }
+      : undefined;
+  const defaultTenantQuota =
+    tenantQuotaMax !== undefined || tenantQuotaWindowSeconds !== undefined
+      ? {
+          ...(tenantQuotaWindowSeconds !== undefined ? { windowMs: Number(tenantQuotaWindowSeconds) * 1000 } : {}),
+          ...(tenantQuotaMax !== undefined ? { maxRequests: Number(tenantQuotaMax) } : {}),
+        }
+      : undefined;
   const tls = tlsCert !== undefined || tlsKey !== undefined || tlsCa !== undefined || tlsMinVersion !== undefined || tlsClientAuth
     ? {
         certPath: tlsCert,
@@ -227,6 +245,8 @@ if (isMain && args.includes("--self-check")) {
       host,
       storePath,
       bootstrapKey: process.env.ZK_API_KEY || undefined,
+      defaultTenantRateLimit,
+      defaultTenantQuota,
       tls,
     });
     process.stdout.write(
