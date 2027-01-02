@@ -167,7 +167,13 @@ export function buildNativeChain({
   to = "agent:bravo",
   toolCallOverride = null,
   recordIdBase = 41000000,
+  issuerKeyId = "cg-issuer-1",
+  executorKeyId = "zg-executor-1",
+  provenanceClasses = null,
+  toolVersion = "synthetic-1",
 } = {}) {
+  const provenanceOffer = provenanceClasses?.offer ?? "CORE-GUARD NATIVE DECISION OFFER (SYNTHETIC)";
+  const provenanceExecutor = provenanceClasses?.executor ?? "EXECUTED BY BRAVO (SYNTHETIC)";
   const posture = native?.record?.decision?.decision;
   if (posture !== "ALLOW") {
     throw new NativeBridgeError(
@@ -202,11 +208,11 @@ export function buildNativeChain({
       id: rid(),
       tool: { name: "propose_handover", version: "profile-1", scope: "handover" },
       createdAt: offerAt,
-      provenanceClass: "CORE-GUARD NATIVE DECISION OFFER (SYNTHETIC)",
+      provenanceClass: provenanceOffer,
       payload: offerPayload,
     }),
     issuer.privateKey,
-    "cg-issuer-1"
+    issuerKeyId
   );
 
   const accPayload = {
@@ -219,11 +225,11 @@ export function buildNativeChain({
       id: rid(),
       tool: { name: "respond_handover", version: "profile-1", scope: "handover" },
       createdAt: acceptAt,
-      provenanceClass: "EXECUTED BY BRAVO (SYNTHETIC)",
+      provenanceClass: provenanceExecutor,
       payload: accPayload,
     }),
     executor.privateKey,
-    "zg-executor-1"
+    executorKeyId
   );
 
   const exePayload = {
@@ -239,13 +245,13 @@ export function buildNativeChain({
   const execution = signRecord(
     makeRecord({
       id: rid(),
-      tool: { name: toolCall.name, version: "synthetic-1", scope: "work" },
+      tool: { name: toolCall.name, version: toolVersion, scope: "work" },
       createdAt: execAt,
-      provenanceClass: "EXECUTED BY BRAVO (SYNTHETIC)",
+      provenanceClass: provenanceExecutor,
       payload: exePayload,
     }),
     executor.privateKey,
-    "zg-executor-1"
+    executorKeyId
   );
 
   const handoverPayload = {
@@ -264,11 +270,11 @@ export function buildNativeChain({
       id: rid(),
       tool: { name: "handover", version: "profile-1", scope: "handover" },
       createdAt: handoverAt,
-      provenanceClass: "EXECUTED BY BRAVO (SYNTHETIC)",
+      provenanceClass: provenanceExecutor,
       payload: handoverPayload,
     }),
     executor.privateKey,
-    "zg-executor-1"
+    executorKeyId
   );
 
   return { offer, acceptance, execution, handover };
@@ -278,15 +284,15 @@ function jsonBytes(value) {
   return Buffer.from(JSON.stringify(value, null, 2) + "\n", "utf8");
 }
 
-export function buildScope({ native, evaluationTime }) {
+export function buildScope({ native, evaluationTime, fixture = null, boundaries = null }) {
   return {
     schema: "coreguard.aer1-native-record.scope/1",
-    fixture: "SYNTHETIC — inputs and keys are test fixtures; the decision object is computed by the real CG-DECIDE/1 code path",
+    fixture: fixture ?? "SYNTHETIC — inputs and keys are test fixtures; the decision object is computed by the real CG-DECIDE/1 code path",
     decision_id: native.record.id,
     decision_hash: native.outputHash,
     nonce: native.record.nonce,
     evaluation_time_hint: evaluationTime,
-    boundaries: [
+    boundaries: boundaries ?? [
       "Synthetic inputs and test keys only; no customer data and no payment.",
       "Native record bytes are serialized once by captureNativeDecision and hashed from those exact bytes; the manifest pins every file.",
       "Signature attribution proves possession of the issuer key pinned in the external trust anchor; it does not prove who operated that key.",

@@ -21,9 +21,29 @@ authorization service and not an external audit.
 | Trusted time | Without an independent signed witness the verifier prints `TRUSTED TIME: UNVERIFIED` and `Temporal=UNVERIFIED`. Plain timestamps are order and window consistency checks only. A pinned witness inside the window is the only path to `FULLY VERIFIED`. | A witness is only as strong as the pinned witness key. |
 | Independent reproduction | `verify.mjs` in the bundle is self-contained: Node built-ins only, no repository imports, no account, no network. The committed bundle and pins are under `interop/aer1-native-record-bridge/`. | Agreement between two runs of the same package is not third-party correctness. |
 
+## Local runtime capture path
+
+The synthetic fixture above stays unchanged. A separate path,
+`runtime-capture.mjs`, runs a local runtime capture from a non-sensitive local
+request: it calls `decidePayment()` at emission, serializes the native record
+once, signs the exact bytes with an operator-supplied local key, takes an atomic
+single-use claim before execution, runs one real local `local_file_sha256` tool
+call inside a root boundary, and builds the signed AER-1 receipt from the actual
+result. `scripts/aer1-native-runtime-capture.mjs` writes the bundle and reports
+the cold verification result.
+
+The recorded local run is under
+`interop/aer1-native-record-bridge/runtime-local-2027-01-02/` (43 checks passed,
+outcome `NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)`). Honest status: local
+runtime capture PASS, single-use claim PASS, production runtime capture OPEN,
+issuer key independent trust binding PARTIAL, independent external reproduction
+PENDING, trusted time UNVERIFIED. See
+`docs/AER1-COREGUARD-COMPLETION-GATE.md` for the ten gates.
+
 ## Files
 
 - `m3.mjs` — capture, signing, chain builder, single-use claim, bundle writer.
+- `runtime-capture.mjs` — local runtime capture path (operator keys, real local tool call).
 - `standalone-verify.mjs` — cold verifier; copied into the bundle as `verify.mjs`.
 
 ## Reproduce

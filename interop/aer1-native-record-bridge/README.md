@@ -15,9 +15,14 @@ CoreGuard account, no service, no network and no import from the repository.
   expected outcome.
 - `bundle/verify.mjs` — self-contained cold verifier; the same file that built
   this report.
-- `report.json` / `report.md` — the recorded cold run and its exact output values,
-  including an honest completion-status block (synthetic bundle PASS, genuine
-  native runtime capture OPEN, external reproduction PENDING).
+- `README.md`, `runtime-report.json` / `runtime-report.md`, `runtime-request.json` —
+  a separate recorded local runtime capture run (operator-generated local keys,
+  one real local `local_file_sha256` tool call, single-use claim before
+  execution). It passed the cold verifier with 43 checks and outcome
+  `NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)`. Its report keeps local
+  runtime capture PASS separate from production capture OPEN, issuer key
+  independent trust binding PARTIAL, independent reproduction PENDING and
+  trusted time UNVERIFIED.
 - `replay/consumed-decisions.json`, `replay-report.json` / `replay-report.md` —
   a separate recorded cold run that passes a verifier-owned consumed set and
   shows the replay refusal (exit 2, `REPLAY: CONSUMED`). It is distinct from
@@ -101,11 +106,15 @@ Expected final summary line:
 
 ## Boundaries
 
-Synthetic inputs and test keys only. No customer data, no payment, no production
-authorization service. Verification covers these records only; it does not
-prove or prevent effects in external execution systems. Genuine native runtime
-capture is still open: the current package computes the decision through the
-real CG-DECIDE/1 function, but its inputs and keys are synthetic. Independent
+The synthetic package under `bundle/` uses synthetic inputs and test keys only.
+No customer data, no payment, no production authorization service. Verification
+covers these records only; it does not prove or prevent effects in external
+execution systems. The synthetic bundle does not claim genuine runtime capture:
+it computes the decision through the real CG-DECIDE/1 function, but its inputs
+and keys are synthetic. A separate local runtime capture run is recorded under
+`runtime-local-2027-01-02/`; it uses operator-generated local keys and one real
+local tool call, and it keeps production runtime capture OPEN, key trust binding
+PARTIAL and independent external reproduction PENDING. Independent
 external reproduction by Brennan or another reviewer has not happened yet. Signature attribution proves possession of the pinned
 key, not who operated it. Trusted time is unverified without an independent
 witness; plain timestamps are consistency checks only. Replay checking is a

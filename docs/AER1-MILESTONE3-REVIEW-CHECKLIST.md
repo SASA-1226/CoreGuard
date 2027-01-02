@@ -36,7 +36,21 @@ network, account, customer data or CoreGuard service is needed.
    - Confirm `interop/aer1-native-record-bridge/replay-report.json` records
      `REPLAY: CONSUMED`, distinct from the cold report's `REPLAY: NOT_CHECKED`.
 
-4. **CI evidence.**
+4. **Local runtime capture bundle (separate from the synthetic bundle).**
+   In `interop/aer1-native-record-bridge/runtime-local-2027-01-02/` run
+   `node verify.mjs pack --trust-anchor anchor/trust-anchor.json
+   --trust-anchor-pin <pin from expectations.json>
+   --expected-manifest-sha256 <pin from expectations.json>
+   --now 2027-01-02T13:09:23Z`.
+   - Expect exit code `0`, 43 `[PASS]` lines and outcome
+     `NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)`.
+   - This bundle uses operator-generated local keys and one real local
+     `local_file_sha256` tool call. It does not claim production capture,
+     KMS/HSM, independent key trust binding or trusted time.
+   - See [`AER1-COREGUARD-COMPLETION-GATE.md`](AER1-COREGUARD-COMPLETION-GATE.md)
+     for the ten completion gates (8 checked, 1 partial, 1 open).
+
+5. **CI evidence.**
    Check [AER1-MILESTONE3-CI-EVIDENCE.md](AER1-MILESTONE3-CI-EVIDENCE.md)
    for the exact GitHub run links tied to each commit. Do not claim runs that
    are not listed.
@@ -61,8 +75,9 @@ network, account, customer data or CoreGuard service is needed.
 - [ ] Committed bundle still verifies cold with the same verifier.
 - [ ] Recorded replay run is separate from the no-replay cold run and exits 2
   with `REPLAY: CONSUMED`.
-- [ ] Open gaps stay open: genuine native runtime capture is not claimed from
-  synthetic inputs, and independent external reproduction is pending.
+- [ ] Open gaps stay open: the synthetic bundle does not claim genuine
+  runtime capture; the separate local runtime capture keeps production capture,
+  independent key trust binding and independent external reproduction honest.
 
 ## Report template
 
