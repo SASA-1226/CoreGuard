@@ -1,0 +1,63 @@
+{
+  "schema": "coreguard.vf-model-a.r2-evaluation-run/1",
+  "experiment": "VF-CG-02-R2",
+  "synthetic": true,
+  "started_at": "2027-01-02T15:03:20.770Z",
+  "layers": {
+    "inputs_frozen": "YES",
+    "worksheet_derived": "YES_33_READY_A13_UNSIGNED",
+    "incoming_pins_checked": "YES",
+    "expected_outcomes_pinned": "NOT_SUPPLIED_FREEZE_ONLY",
+    "evidence": "YES",
+    "evaluated": "YES",
+    "reproduced": "YES",
+    "freeze_shared": "YES",
+    "compared": "NOT_RUN_AWAITING_EXPECTED_OUTCOMES"
+  },
+  "pins": {
+    "receiver": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+    "supplement": "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966",
+    "runManifest": "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1",
+    "signer": "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d",
+    "upstream": "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61",
+    "baseline": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+    "mapping": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb",
+    "originalReceiver": "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6",
+    "worksheet": "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc",
+    "commitment": "sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755",
+    "payloadSet": "sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330",
+    "attestations": "sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab",
+    "expected_outcomes": null
+  },
+  "artifacts": {
+    "evidence_package": {
+      "path": "evidence/evidence-package.json",
+      "sha256": "sha256:431a26772c071cc2d3b9139e932304938ade9276c955fa69aa948e08bc152b43",
+      "bytes": 93760
+    },
+    "freeze_manifest": {
+      "path": "freeze/freeze-manifest.json",
+      "sha256": "sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153",
+      "bytes": 4948
+    },
+    "report": {
+      "path": "freeze/outputs/report.json",
+      "sha256": "sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab",
+      "bytes": 10697
+    },
+    "reproduction_stdout": "REPRODUCED: report bytes identical (parity javascript+python+go)\nFREEZE VERIFIED (7 files; sha256=sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153)"
+  },
+  "report_summary": {
+    "cases_total": 34,
+    "review_only": 2,
+    "hold": 32,
+    "not_evaluated": 0,
+    "parity_executed": [
+      "javascript",
+      "python",
+      "go"
+    ]
+  },
+  "status": "FROZEN_AWAITING_EXPECTED_OUTCOMES",
+  "finished_at": "2027-01-02T15:03:28.131Z"
+}

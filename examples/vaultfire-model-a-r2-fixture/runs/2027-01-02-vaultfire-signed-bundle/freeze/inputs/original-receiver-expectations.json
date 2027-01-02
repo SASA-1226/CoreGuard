@@ -1,0 +1,62 @@
+{
+  "schema": "coreguard.vf-model-a.receiver-expectations/4",
+  "fixtureRole": "Vaultfire independently authored, frozen fictional receiver expectations for offline Model A evaluation v1. No real financial or operational authority.",
+  "receiverClock": {
+    "source": "receiver:configured-clock:vf-synthetic-fixed",
+    "evaluationTime": 1800000000,
+    "maxEvidenceAgeSeconds": 90
+  },
+  "currencyMetadata": {
+    "version": "1",
+    "currencies": {
+      "USD": {
+        "exponent": 2
+      }
+    }
+  },
+  "expected": {
+    "request_id": "VF-CG-RX-4817",
+    "revision": 4,
+    "amount_minor": 4800,
+    "currency_code": "USD",
+    "currency_exponent": 2,
+    "beneficiary_id": "vf-synthetic-vendor-09",
+    "artifact_digest": "sha256:6bf2ad8d53d235da16c30e54a6ac936740e27bf70d2f81b04ea1c630c4bdc976",
+    "review_recipient_id": "vf-synthetic-reviewer-12",
+    "preparer_id": "vf-synthetic-preparer-23",
+    "preparation_mandate_id": "vf-synthetic-prep-39",
+    "handoff_mandate_id": "vf-synthetic-handoff-40",
+    "preparation_scope": "PREPARE_INVOICE",
+    "handoff_scope": "HANDOFF_FOR_REVIEW"
+  },
+  "acceptedAuthoritySources": {
+    "preparation": "vaultfire:local-test:prep:vf-rx-1",
+    "handoff": "vaultfire:local-test:handoff:vf-rx-1"
+  },
+  "expectedAuthorities": {
+    "preparation": {
+      "mandate_id": "vf-synthetic-prep-39",
+      "preparer_id": "vf-synthetic-preparer-23",
+      "status_sequence": 17,
+      "scope": "PREPARE_INVOICE"
+    },
+    "handoff": {
+      "mandate_id": "vf-synthetic-handoff-40",
+      "status_sequence": 21,
+      "scope": "HANDOFF_FOR_REVIEW"
+    }
+  },
+  "consumed_replay_digests": [
+    "sha256:99696f03ad91a2d9362f286437a05a23cdda41a4d68a132e0facd6bd3c2bd808"
+  ],
+  "trustedIssuers": [
+    {
+      "issuer_id": "vf-rx-synthetic-issuer-1",
+      "kid": "vf-rx-test-k2",
+      "alg": "Ed25519",
+      "public_key_raw_base64": "Y43BwjPB3jhw2WmeLok06X2McrYW0js73QA4bqBPJtM=",
+      "status": "ACTIVE"
+    }
+  ],
+  "requireIssuerSignature": true
+}

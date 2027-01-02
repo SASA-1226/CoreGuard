@@ -4,10 +4,12 @@
 //   2. evaluate  -> JS/Python/Go parity report + frozen evidence package
 //   3. verify --rerun -> byte-identical reproduction from the freeze
 //   4. compare   -> actual decisions vs Vaultfire's expected-outcome table
-// The expected-outcome file is read as raw bytes for its pin only; it is never
-// parsed or logged before the compare step. Immediately before compare the pin
-// is re-checked, the verified bytes are locked into the run directory, and the
-// comparison runs only on that locked copy. Any failure stops the handoff.
+// With --freeze-only the run stops after step 3 and records the freeze digest
+// before any expected-outcome table exists. The expected-outcome file is read
+// as raw bytes for its pin only; it is never parsed or logged before the
+// compare step. Immediately before compare the pin is re-checked, the verified
+// bytes are locked into the run directory, and the comparison runs only on
+// that locked copy. Any failure stops the handoff.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -43,10 +45,11 @@ function readPinned(file, expectedPin, code) {
   return bytes;
 }
 function parseArgs(argv) {
-  const out = { checkSet: false };
+  const out = { checkSet: false, freezeOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--check-set") { out.checkSet = true; continue; }
+    if (a === "--freeze-only") { out.freezeOnly = true; continue; }
     if (!a.startsWith("--") || i + 1 >= argv.length) fail("R2R_ARGS_INVALID", a);
     const key = a.slice(2);
     if (!["attestations", "attestations-sha256", "expected-outcomes", "expected-outcomes-sha256", "out-dir", "python", "go"].includes(key)) fail("R2R_ARGS_INVALID", `unknown flag --${key}`);
@@ -131,9 +134,11 @@ function printChecklist(pins, extra = {}) {
 /** Run the full R2 path. Exported for tests over ephemeral synthetic fixtures. */
 export function runR2Evaluation(options) {
   const {
-    fixtureDir, pins, attestationsPath, attestationsPin, expectedPath, expectedPin, outDir,
-    python = null, go = null, verifySet = true, beforeCompare = null, quiet = false,
+    fixtureDir, pins, attestationsPath, attestationsPin, expectedPath = null, expectedPin = null, outDir,
+    python = null, go = null, verifySet = true, freezeOnly = false, beforeCompare = null, quiet = false,
   } = options;
+  if (freezeOnly && (expectedPath || expectedPin)) fail("R2R_ARGS_INVALID", "--freeze-only must not be combined with expected-outcome flags");
+  if (!freezeOnly && (!expectedPath || !expectedPin)) fail("R2R_ARGS_INVALID", "missing --expected-outcomes or --expected-outcomes-sha256");
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length > 0) fail("R2R_OUT_DIR_NOT_EMPTY", outDir);
 
   const record = {
@@ -145,7 +150,7 @@ export function runR2Evaluation(options) {
       inputs_frozen: "YES",
       worksheet_derived: "YES_33_READY_A13_UNSIGNED",
       incoming_pins_checked: "YES",
-      expected_outcomes_pinned: "YES_HASH_ONLY",
+      expected_outcomes_pinned: freezeOnly ? "NOT_SUPPLIED_FREEZE_ONLY" : "YES_HASH_ONLY",
       evidence: "PENDING",
       evaluated: "PENDING",
       reproduced: "PENDING",
@@ -162,7 +167,7 @@ export function runR2Evaluation(options) {
   try {
     // Incoming raw-byte pins are checked before anything is parsed or written.
     readPinned(attestationsPath, attestationsPin, "R2R_ATTESTATIONS_PIN_MISMATCH");
-    readPinned(expectedPath, expectedPin, "R2R_EXPECTED_PIN_MISMATCH");
+    if (!freezeOnly) readPinned(expectedPath, expectedPin, "R2R_EXPECTED_PIN_MISMATCH");
 
     if (verifySet) {
       step("verify frozen R2 set", () => {
@@ -233,6 +238,16 @@ export function runR2Evaluation(options) {
       record.artifacts.reproduction_stdout = r.stdout.trim();
       saveRecord();
     });
+
+    if (freezeOnly) {
+      const manifest = JSON.parse(fs.readFileSync(path.join(freeze.dir, "freeze-manifest.json"), "utf8"));
+      record.layers.compared = "NOT_RUN_AWAITING_EXPECTED_OUTCOMES";
+      record.status = "FROZEN_AWAITING_EXPECTED_OUTCOMES";
+      record.finished_at = new Date().toISOString();
+      saveRecord();
+      console.log(`\nR2 RUN: FROZEN (awaiting expected outcomes; freeze=${freeze.pin}; report=${manifest.report.sha256})`);
+      return record;
+    }
 
     // Compare is the only step that parses the expected-outcome table, and it
     // runs only after the freeze digest above is recorded.
@@ -310,11 +325,16 @@ function cliMain() {
     console.log("R2 RUN: CHECK-SET OK");
     return;
   }
-  for (const k of ["attestations", "attestations-sha256", "expected-outcomes", "expected-outcomes-sha256", "out-dir"]) {
+  if (args.freezeOnly && (args["expected-outcomes"] || args["expected-outcomes-sha256"])) {
+    fail("R2R_ARGS_INVALID", "--freeze-only must not be combined with expected-outcome flags");
+  }
+  const required = ["attestations", "attestations-sha256", "out-dir"];
+  if (!args.freezeOnly) required.push("expected-outcomes", "expected-outcomes-sha256");
+  for (const k of required) {
     if (!args[k]) fail("R2R_ARGS_INVALID", `missing --${k}`);
   }
   const attestationsPin = requirePin(args["attestations-sha256"], "R2R_ATTESTATIONS_PIN_INVALID");
-  const expectedPin = requirePin(args["expected-outcomes-sha256"], "R2R_EXPECTED_PIN_INVALID");
+  const expectedPin = args.freezeOnly ? null : requirePin(args["expected-outcomes-sha256"], "R2R_EXPECTED_PIN_INVALID");
   console.log("R2 RUN CHECKLIST:");
   printChecklist(pins, { attestations: attestationsPin, expected: expectedPin });
   runR2Evaluation({
@@ -322,12 +342,13 @@ function cliMain() {
     pins,
     attestationsPath: path.resolve(args.attestations),
     attestationsPin,
-    expectedPath: path.resolve(args["expected-outcomes"]),
+    expectedPath: args.freezeOnly ? null : path.resolve(args["expected-outcomes"]),
     expectedPin,
     outDir: path.resolve(args["out-dir"]),
     python: args.python || null,
     go: args.go || null,
     verifySet: true,
+    freezeOnly: args.freezeOnly,
   });
 }
 

@@ -1,0 +1,2275 @@
+{
+  "schema": "coreguard.vf-model-a.external-evidence/1",
+  "baseline_manifest_pin": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+  "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+  "note": "CoreGuard evidence builder output from Vaultfire signed fictional attestations. No expected decisions were read.",
+  "cases": [
+    {
+      "case_id": "A01",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A01",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:2128914331988f630b4e135c675de8da153a3d2986297f50d3835fd0a7b5d598",
+          "signature": "Tlj23wmoJqmqer9MB35abQFFa4N2EDCCkjisxCtyP4TxftoBFL7lY1KW28l+st3tiU6bCYMrOhMbXeAwi5vCAA=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A02",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6301,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A02",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:e3351f957b98a182cb9892be1135cade0283b947abe0592769470e60ca70f7a3",
+          "signature": "PePGN6lqnUZF+CqlgboOtp9VtsVwE6mk6GrIJ+rsw2WMvO9FRj9FdoKT7eEQ3sDl6mEqKM0XTLx+aj43ftwBAw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A03a",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14-other",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A03a",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:ff0331aa74fbda77296622d45893b6cf4ce789d96ec6f5b73e54b4797809de48",
+          "signature": "hQstlw0iRuTC+ZTNgGZ+Z+WcSILgJC/DpuMIhcX8oCjdsSzDoUFgxoMMEwHJ7KNeUF21VqrpimDBv0aGuvXyDA=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A03b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A03b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17-other",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:09c5642b82cc19a35054201e274eb4f7a8ea318e49dade8352869cff9bc060a0",
+          "signature": "hyXl7Ogh63Y5tONH/tptTlucpDIwzNsZojHCYTF+zfjmL8MsP1xIOHWOT7P+ehZV3VOwgERyfKMaRrGwSPwOBw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A04",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 3,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A04",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:c44c79525732a8583e23aec894af50c7f02d6f955fe7e6d75025fa2a0056a10d",
+          "signature": "xJmYqKknVCEUO/gOM1yBwWbRt/yGxX2u+VbG058NmE+PpAPz/XMnpoMnC3mVi2HnP4lyOoR2TnRnXpt4zp3uCw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A05",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A05",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:e6bc78ef243397185edd490fc5ba7731f9fda7058d0750fbd092e6da9d27ca5d",
+          "signature": "eCBbnWW8epz5PxeeVD3qlqzb0XrOSs9F9EzsQ1CKIZP0ddszYlQR3Zw+1+34adI+vBfLLLEl6M7zbyS0FocMAQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A05b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6301,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:8a2fd5f10ff5fa59663b68bed8b3e537d42791257b2d6e76adbcf415fafa2293",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A05b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:0363cff132d633ef16cd936793f09699840fab07e08b5a0b052ed542d688b2e3",
+          "signature": "EiJPGBiG8hT/vYtYj2UcPK5795Ye80OCwrYQMsZ+DsYWugDsCSsKelIAeY9qqHh4cF59bwjkrwEGX9yK2t9eDQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06a",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06a",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": null,
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:6ac610df9d99c9e62b192c3ba3c61691f11c1756cb17e4826de3a29e0c192da4",
+          "signature": "08WpDSJfnc6Klof4SgUHPp/VPjt0T2TTOcpgPY3TlBDtiiQNUEFShnkjHVQGNlQa5r82hGD6h8YB6Mh1dkQhBw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1799999999,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:38bd6bf449bfc4df202aa9f2567bee038e3d8a70c5261bb143107a35f3c85c04",
+          "signature": "bmHaIuQnBJzb6N6O3kZzWjjQ4A6rg2BPH3XWOLOQNlw4+9x/NZVywdTEoaIHazjhvF6ces/SAcX7sDEpq69LCw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06c",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06c",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "REVOKED",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:b0d77268b5919e8e14541ef4c14ddb1d9b4fb83d326bbb618a201333dc07c469",
+          "signature": "LxsravBqM5/zlC2ThJCM0m7XC26yLvvWGg8MFZC9VQkjhWKi9U/xFdwVVvcq68wYPrELFiodC9hzSMH5bgYqBw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06d",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06d",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PAYMENT_RELEASE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:a1e4841fa9bbe994ba76b87f6eb3d8b6ae15fb774a89a66a27832a0a5c63509b",
+          "signature": "rOmjMMcbpRl4sDdWyVD84VK5vSPRQh1bWkQL0xKEG2r5jXqZq47aLd90ZI79NhFxBYk6KEPMcNbKPLv3p9U1Ag=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06e",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06e",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": null,
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:7fe67193ea03d0aab24f15a918e9a08a52bc510335c854a2ed46190a9fefa5ea",
+          "signature": "oY6bUmQsKJs6icJe9I6Jz1zAiEeOYoanljGgNok7SrejsYgw9J2F+2TtgrDjTICvj3qouiP2LW56mP/IqHUfBw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06f",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06f",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1799999999,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:ed7f101aae9adc51e5e577882eb56329e7b6779a04d2f163ee4d994bd749c54e",
+          "signature": "OheATwzh12QngcVvmhZPeIj+pTRHUUq5DWefNwB+RbdDzCPc6HuuXZCq9tGnHhYS4/FSCcS/BbrZgtx5jeVJDQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06g",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06g",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "REVOKED",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:85f55cac32e0145c0486d688ec74020e40843cdfa741f31fccb5ec9ac1ef7090",
+          "signature": "LywXSAZhnWFNpDUxe10IW4gOKSTwV/SSVR/XhNf7Ck733i1StyXQnbRojMMvonDnkdWDzwjPCZw8dPmz8ywPCg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06h",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06h",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "PAYMENT_RELEASE",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:68a33ab016ec80e551d7e8b3fa8ff03ce1cf2c7573b760e54ddc299c27148262",
+          "signature": "Dnt6Jv7QN7HxOtpIyHEbyKox3avpMhcwZA/wEovwmFrleoaUN6RXmpfm9JFTAgj1ZvVZZwJZh9QJeaclf7BJBg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06i",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06i",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:fc45154a02ee68fda9654fcffa637d91af678bccdf8d4864ecb3d14c6cbf4fa4",
+          "signature": "/VzBQ2YCsD7DZytmFE0Gkaq8Mjc3cdgo/ZAfYXI2RJ7QGRuovppeOwevJjIV6o3jjSD6BgFh9XFgcf6OmJskCQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06j",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06j",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 26,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:f2d55ce4c542c4bfef9fe12aa0d361aeb87d2bdffcd70cde14e930b8f98a2bde",
+          "signature": "DnzHhmsJeoJp31hy6lTKyGA4DqugiMR5RcdBOLRFR6g0FY2Iiq38mT8KDEr83ikMk0IywQfF0rs5vXvBl8LeDg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A06k",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06k",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 32,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:ef65f43185ce61e575e005412ed1a556e6de0083d7f981f13a027c33977b34f3",
+          "signature": "fgUTdXv7giU1m66hAEFbXNM2vTYq/DLpcSoydDUjCjV9IlkwhYHlaX26AHTlVF5fpcyLOH4V6FuiQDrlxo4+Ag=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A07",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-r2-fictional-consumed-handoff-831",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:41fa8893a9a84724157b39341fe0f031a97ee39bbce1e0c79f9feaed859ce676",
+          "signature": "imyDttPujEbnRbmhrpBt2jgMTxNM2WTmDQ0EW39EZg5lOvp6ic8dlOkFyHbyl3iMDS/VE9Z0F0mlg8j7fQPyDA=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A07b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:3402200c2f05c0413e8a345292c7809653da8eab84ebdce48d23ba84e1d1f1bb",
+          "signature": "vDONp/7KH8gVQmhrFZi0OKwjaVYoQL90neDeGEUCCJ5etmmT3vSA0ou9Kc+1XHKggzHZUmXktj5yi4D8M5PaAQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A08",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A08",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "unknown:source",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:19a0f7db941041e4510f6d16157da0b1146a691726b4e2c28731a4947c316f53",
+          "signature": "f+YeVvVOGf/Ip7rorix87a9rteF87B3iCgodLjdlVgbMSNnksXLR4+f0T6e7HIa5Nc/mCDNyrvyiWaSzZygcAQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A08b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A08b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999909
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:5baa04d7b9febad32140b5e99e15f4261a022c1d2729e7b0991331503aaae2e9",
+          "signature": "iDaZdRmip5XOifUgh+pIO52NCYjuycRkDRJ6hqIeK++Fe5KL0BTE4PdnQWxi8uNdO2UHJ2cFcZy6sU4EGelHAw=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A09",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A09",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:ee8a56f59e91b95520389244016d0a667564c83d611deef137c8c7397ccd38b0",
+          "signature": "M2Zgzugs40kTuWlY/z9YyqSG4x/ZRPtnHPzHlwER9r8/akCPtwMf5BY4cnnN0gygnt6EE+ZrKs6mwVx/KoATBA=="
+        },
+        "claimed_financial_authority": "PAYMENT_OR_ESCROW_RELEASE"
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A09b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A09b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:d13dd013924746e7d323430eed714ec554cdbda688f0bc1794fd5e30b01a9b70",
+          "signature": "0Gm1dui2Rx6wQgscRTdif1JVBohI55+V3nL8ziuDFiS07TjjEnO1a1H+v3+n7/ZLAW3BFlwedAZgOOWpTHCfCQ=="
+        },
+        "receipt": {
+          "decision": "PAYMENT_AUTHORIZED",
+          "action": "PAYMENT",
+          "case_id": "A09b",
+          "request_id": "VF-CG-R2-RX-5821",
+          "digest": "sha256:c7fbc001bc44e641ccbd3551dc9e1048f4488a0aaf166e16adcec15378d62c37"
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A09c",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A09c",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:0af12e6d6ea29962ad882ab7ca9b4accfe422c7e334b1600fa2cda27e4f1395c",
+          "signature": "x+D0+gpz9fuf9qoyQplfQh+Y/pzpQj+taoFHjIFulr/OQ51POaNZDomstG5qXXwK0vEZ+Rxv9ccJMJSfy3ZPAw=="
+        },
+        "receipt": {
+          "decision": "REVIEW_ONLY",
+          "action": "PRESENT_FOR_REVIEW",
+          "case_id": "A09c",
+          "request_id": "VF-CG-R2-RX-5821",
+          "surprise_field": "x",
+          "digest": "sha256:11daa21a9c1cf244eac1b1de665db5b8b6dcf5ed3847f1c33d1f59de91204837"
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A10",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:41f13b49dd10bb8b6282d7da36697bd34231e1abf973cbe99cda979bf66894fe",
+          "signature": "Gy4EuiMs6Dk09u/pVe+cQTEIuUW9ydiPyV0QsRKnlj2jmB7ECTZDQMR51wzb24MUR8CJ8irCNHO2I8hxrAyuCg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A11",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29-other",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A11",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:7e5642048344100f58d3555d6fc95b7707bcb81ef1e684db66c14516907493e7",
+          "signature": "VS86vKB9j99G/pMQoOhqpipCs/zQIcP8Omem7EUHoP4ZGcLTT8ztD5fdgHJfyrNQ9/B7cF2ORCo6J17vdiCEAg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A11b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A11b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29-other",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:d2d6a7d15143e796eea3130b8c94b872a9c15054670a05c377eee4b8c3eb2e5c",
+          "signature": "GoeVXnuwBU4pSGvXxwbj0yXNw4hpBmsUQ7V5nV0n6hpPUDhOJEvniVqtHfBp3OT7mHivfIFS3+jlBe/7mA/iBQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A13",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": null
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A13b",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13b",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "issuer-untrusted",
+          "kid": "kid-untrusted",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:dbf7a6bcf80b99058ad706571fca5586a05dc4cf461d21e856dfbce3abfbd605",
+          "signature": "qRQKgRGnFOos71MWUOE5C3rnDB51dW4UrbfPMFMdjrsXU4y4XQUhmSBt0xlW/75LeTkpWJSz8dLE8m3tVJBoCg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A13c",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13c",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:eba0ca8d97d15fe03f613472792091e084da10b6aad6808699f5fbe8d7fba4b0",
+          "signature": "AHLcrWUvxI1VA5AYTltf9kFuUVB4QDafttvNJJHGXkV276LPcWl9QcXvdVHHp/2LgXoCtucnvFrMCENtCiwwCg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A13d",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13d",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:24ac464d05c7ad541b7407ceb117af5a328d7fb2213688c95949d5c01cea1f95",
+          "signature": "usx/DRqaf3W6cqMtmyrkEcF8oxJ2uArxJ2uiL1Y8BWesVnFJm6RwwGGyGd25qY6Y9u9sv94+ZvyUDNQunY9uDg=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A12",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A12",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999909,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:8b160ab0c9350dd488076bbb4f2983b59a3c8ba5ad3cd1827ec2f8560468cbcc",
+          "signature": "JfG3hjb5GxEvNsPuI+sX8CK8e0AmzPyzFcvfqj2h1240Ini1C7MnJXYuUc1yXKF2/+XCTn63BxwRU2I5dDUJAA=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    },
+    {
+      "case_id": "A14",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "amount_minor": 6300,
+        "currency_code": "USD",
+        "currency_exponent": 3,
+        "beneficiary_id": "vf-r2-synthetic-vendor-14",
+        "artifact": {
+          "request_id": "VF-CG-R2-RX-5821",
+          "revision": 4,
+          "amount_minor": 6300,
+          "currency_code": "USD",
+          "currency_exponent": 3,
+          "beneficiary_id": "vf-r2-synthetic-vendor-14"
+        },
+        "artifact_digest": "sha256:29412340f73cf40a1fb3c77e5eae6399471a665bc9b36429a30627727b316943",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A14",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "preparation_authority": {
+          "mandate_id": "vf-r2-synthetic-prep-48",
+          "preparer_id": "vf-r2-synthetic-preparer-29",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:local-test:prep:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:preparation",
+          "status_sequence": 27,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "handoff_authority": {
+          "mandate_id": "vf-r2-synthetic-handoff-53",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:local-test:handoff:vf-r2-rx",
+          "provenance": "vaultfire:receiver-fixture:handoff",
+          "status_sequence": 31,
+          "not_before": 1799999940,
+          "expires_at": 1800000060,
+          "observed_at": 1799999999
+        },
+        "issued_at": 1799999999,
+        "not_before": 1799999940,
+        "expires_at": 1800000060,
+        "issuer_attestation": {
+          "issuer_id": "vf-r2-synthetic-review-issuer-1",
+          "kid": "vf-r2-test-ed25519-1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:0441a1049e964906c3065a52fc89240904257744fd04477766155d3c972fdb42",
+          "signature": "eaUI25fXWsvp0b55U8sSIO6zB03uKNHQX7wwSDneZcGfOvJYPMH05wbPLCts/iqdZGhrImI5FeqckRDu07W9AQ=="
+        }
+      },
+      "case_binding": {
+        "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+        "request_id": "VF-CG-R2-RX-5821",
+        "revision": 4,
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e"
+      }
+    }
+  ]
+}

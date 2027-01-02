@@ -291,24 +291,33 @@ Ready / Signed / Evaluated / Compared / Frozen layers and the commit lineage.
 `A13` has no attestation entry and no payload commitment entry, but it stays
 visible in the 34-case report and comparison as the missing-attestation
 negative case (`HOLD` / `ISSUER_ATTESTATION_MISSING`).
-Vaultfire's signed fictional attestation bytes have not been supplied yet; the
-files under `r2/reference/` remain CoreGuard synthetic contract examples, not
-Vaultfire data. See `examples/vaultfire-model-a-r2-fixture/README.md` and
+Vaultfire's signed fictional attestation bundle has been received byte-for-byte
+at `examples/vaultfire-model-a-r2-fixture/incoming/signed-attestations.json`
+(26,109 bytes, raw pin
+`sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab`).
+The files under `r2/reference/` remain CoreGuard synthetic contract examples,
+not Vaultfire data. See `examples/vaultfire-model-a-r2-fixture/README.md` and
 `r2/README.md` for the full fail-closed code list and boundaries.
 
-## Step-by-step (when signed attestations are provided)
+## Step-by-step (signed attestations and freeze)
 
 For the R2 path only, `examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs`
 runs verify set → `evidence` → `evaluate` → `verify --rerun` → `compare` in one
 fail-closed command and writes a run record. Required incoming pins and checks
 are in `examples/vaultfire-model-a-r2-fixture/CHECKLIST.md`.
+With `--freeze-only` it stops after `verify --rerun`, writes `freeze-share.json`,
+and records `FROZEN_AWAITING_EXPECTED_OUTCOMES` without requiring or reading
+expected outcomes. The frozen run for the received bundle is stored at
+`examples/vaultfire-model-a-r2-fixture/runs/2027-01-02-vaultfire-signed-bundle/`
+(freeze `sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153`,
+report `sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab`).
 The expected-outcome file is hashed at intake without parsing or logging, its
 pin is re-checked immediately before compare, the verified bytes are locked to
 `expected-outcomes.locked.json` in the run directory, and compare reads only
 that locked copy. Changing the file before compare fails with
 `R2R_EXPECTED_CHANGED`. The runner path is tested end-to-end on an ephemeral
-synthetic R2 fixture; the frozen R2 run itself still waits for Vaultfire's
-signed attestations and expected-outcome table.
+synthetic R2 fixture; the external comparison still waits for Vaultfire's
+expected-outcome table.
 
 ### 0) Work on a clean snapshot
 

@@ -1,0 +1,102 @@
+{
+  "schema": "coreguard.vf-model-a.evidence-freeze/1",
+  "evaluation_revision": "coreguard-vf-model-a-eval-v1",
+  "baseline_manifest_pin": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+  "revision_manifest_pin": "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61",
+  "r2": {
+    "experiment": "VF-CG-02-R2",
+    "r2_fixture_identity": "VF-CG-02-R2-vf-rx-5821",
+    "original_evaluation_status": "NOT_EVALUATED",
+    "lineage": {
+      "original_fixture_identity": "VF-CG-02-original-frozen-rx-4817",
+      "original_receiver_sha256": "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6",
+      "note": "Original receiver retained for lineage only; never overwritten or upgraded by R2."
+    },
+    "r2_run_manifest_sha256": "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1",
+    "a07_supplement_sha256": "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966",
+    "receiver_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+    "original_receiver_sha256": "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6",
+    "a07_handoff_preimage": "vf-r2-fictional-consumed-handoff-831",
+    "a07b_handoff_id": "vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831",
+    "structured_replay_digest": "sha256:a92da161328d8e0f71d538eaca30773e5aad37aa7b1c811f221aafedc8124c50",
+    "a07b_structured_replay_digest": "sha256:0020e5e1036d6ad8f36b4f08b8e4f4689099ad4dfa7ec97677431fe8d39328dc",
+    "upstream_revision_manifest_pin": "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61",
+    "baseline_manifest_pin": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+    "case_mapping_sha256": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb"
+  },
+  "inputs": {
+    "baseline_manifest_pin": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+    "revision_manifest_pin": "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61",
+    "receiver_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+    "evidence_sha256": "sha256:431a26772c071cc2d3b9139e932304938ade9276c955fa69aa948e08bc152b43",
+    "case_mapping_sha256": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb",
+    "r2_run_manifest_sha256": "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1",
+    "a07_supplement_sha256": "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966",
+    "original_receiver_sha256": "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6"
+  },
+  "report": {
+    "path": "outputs/report.json",
+    "sha256": "sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab",
+    "bytes": 10697,
+    "input_status": "ACCEPTED",
+    "cases_total": 34,
+    "review_only": 2,
+    "hold": 32,
+    "not_evaluated": 0
+  },
+  "parity": {
+    "required": [
+      "javascript",
+      "python",
+      "go"
+    ],
+    "optional": [],
+    "executed": [
+      "javascript",
+      "python",
+      "go"
+    ]
+  },
+  "files": {
+    "inputs/a07-supplement.json": {
+      "sha256": "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966",
+      "bytes": 605,
+      "role": "a07_supplement"
+    },
+    "inputs/case-mapping-v1.json": {
+      "sha256": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb",
+      "bytes": 5714,
+      "role": "case_mapping"
+    },
+    "inputs/evidence-package.json": {
+      "sha256": "sha256:431a26772c071cc2d3b9139e932304938ade9276c955fa69aa948e08bc152b43",
+      "bytes": 93760,
+      "role": "evidence_package"
+    },
+    "inputs/original-receiver-expectations.json": {
+      "sha256": "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6",
+      "bytes": 1996,
+      "role": "original_receiver_expectations"
+    },
+    "inputs/r2-run-manifest.json": {
+      "sha256": "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1",
+      "bytes": 1083,
+      "role": "r2_run_manifest"
+    },
+    "inputs/receiver-expectations.json": {
+      "sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+      "bytes": 2035,
+      "role": "receiver_expectations"
+    },
+    "outputs/report.json": {
+      "sha256": "sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab",
+      "bytes": 10697,
+      "role": "report"
+    }
+  },
+  "boundary": [
+    "Offline synthetic/offline reference only; not a Vaultfire approval, audit, integration or production deployment.",
+    "No payment, approval, escrow, settlement or delivery authority is granted.",
+    "The freeze manifest proves byte-level consistency of the listed files against the supplied pin; it does not prove the inputs are truthful or independently held."
+  ]
+}

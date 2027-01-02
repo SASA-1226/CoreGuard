@@ -1,0 +1,6 @@
+{
+  "schema": "coreguard.vf-model-a.r2-freeze-share/1",
+  "experiment": "VF-CG-02-R2",
+  "freeze_sha256": "sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153",
+  "report_sha256": "sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab"
+}

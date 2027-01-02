@@ -1,8 +1,9 @@
 # VF-CG-02-R2 received freeze set — validation record
 
-Status: INTAKE VALIDATED ONLY. The original evaluation remains
-`NOT_EVALUATED`. No Vaultfire signature, expected outcome, approval,
-partnership, investment, paid pilot or production authority is claimed.
+Status: INTAKE VALIDATED AND R2 EVIDENCE FROZEN; EXPECTED-OUTCOME COMPARISON
+NOT RUN. The original Model A evaluation remains `NOT_EVALUATED`. R2 is a
+separate offline, fictional, review-only experiment. No partnership,
+investment, paid pilot, approval or production authority is claimed.
 
 ## Received files (raw bytes, hashed before parsing)
 
@@ -18,6 +19,18 @@ Stored byte-for-byte at
 
 The files are not reserialized. The worksheet was generated from these exact
 bytes.
+
+## Received signed bundle (raw bytes, hashed before parsing)
+
+Stored byte-for-byte at
+`examples/vaultfire-model-a-r2-fixture/incoming/signed-attestations.json`: 26,109
+bytes, raw SHA-256
+`sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab`.
+It contains 33 Ed25519 entries for the pinned issuer and key, strict standard
+Base64 signatures, and no expected-outcome keys. All 33 signatures verified
+against the pinned public key during the evidence build. A13 has no
+attestation entry and no commitment entry, and is evaluated `HOLD` /
+`ISSUER_ATTESTATION_MISSING` in the frozen 34-case report.
 
 ## Checks completed
 
@@ -68,11 +81,17 @@ bytes.
 | 6 | Verify issuer, public key and role | DONE |
 | 7 | Verify baseline and 34-case mapping | DONE |
 | 8 | Create worksheet from 33 READY entries with A13 unsigned (no attestation or commitment entry; stays in the 34-case report and comparison as `HOLD` / `ISSUER_ATTESTATION_MISSING`) | DONE |
-| 9 | Compare canonical bytes and SHA-256 with the other side | PARTIAL — CoreGuard's computed pins match the four stated pins; the worksheet pin above is ready for Vaultfire to compare |
-| 10 | Receive and verify signatures without transferring the private key | BLOCKED — no signed attestation file has been supplied |
-| 11 | Run JavaScript, Python and Go | BLOCKED — requires signed attestations for the evidence package; this environment also has no Go toolchain |
-| 12 | Compare the 34 decisions with independent expectations | BLOCKED — Vaultfire's expected outcomes have not been supplied |
-| 13 | Freeze reports and the final result | BLOCKED — steps 10-12 are incomplete |
+| 9 | Compare canonical bytes and SHA-256 with the other side | RECORDED — CoreGuard recomputation and the received handoff agree on the four input pins and payload set digest `sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330`; Vaultfire's message reports an independent match twice |
+| 10 | Receive and verify signatures without transferring the private key | DONE — raw bundle pin matched; 33 Ed25519 signatures verified in the evidence step |
+| 11 | Run JavaScript, Python and Go | DONE — 34 cases: 2 `REVIEW_ONLY`, 32 `HOLD`, 0 `NOT_EVALUATED`; parity `javascript+python+go` |
+| 12 | Compare the 34 decisions with independent expectations | PENDING — Vaultfire's expected-outcome table has not been supplied and has not been read |
+| 13 | Freeze reports and the final result | EVIDENCE FREEZE DONE — report `sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab`; final comparison pending step 12 |
 
-Do not mark steps 10-13 complete until their inputs exist and the commands
-actually run. Any mismatch stops the handoff.
+Frozen evidence package: `sha256:431a26772c071cc2d3b9139e932304938ade9276c955fa69aa948e08bc152b43`
+(93,760 bytes). Freeze manifest:
+`sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153`
+(4,948 bytes). `verify --rerun` reproduced byte-identical report bytes
+(`REPRODUCED: report bytes identical (parity javascript+python+go)`). The run
+record status is `FROZEN_AWAITING_EXPECTED_OUTCOMES`; no comparison report
+exists. Do not mark step 12 complete until Vaultfire supplies the expected
+outcomes and compare actually runs. Any mismatch stops the handoff.

@@ -80,32 +80,58 @@ CI runs this validation in `.github/workflows/ci.yml` job `r2-validate`:
 `verify-r2-set.mjs`, `run-r2-evaluation.mjs --check-set`, then the two R2 test
 files with Go installed and `REQUIRE_GO=1` (Go parity mandatory).
 
+## Received signed bundle and frozen run
+
+Vaultfire's signed fictional bundle is stored byte-for-byte at
+`incoming/signed-attestations.json`: 26,109 bytes, raw SHA-256
+`sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab`.
+It contains exactly 33 entries (all mapped cases except `A13`), issuer
+`vf-r2-synthetic-review-issuer-1`, key `vf-r2-test-ed25519-1`, Ed25519, strict
+standard Base64 signatures, and no expected-outcome keys. All 33 signatures
+verified during the evidence step. A13 has no attestation entry and no
+commitment entry; it stays in the 34-case report as `HOLD` /
+`ISSUER_ATTESTATION_MISSING`.
+
+The frozen run tree is
+`runs/2027-01-02-vaultfire-signed-bundle/`: 34 cases, 2 `REVIEW_ONLY`, 32
+`HOLD`, 0 `NOT_EVALUATED`, parity `javascript+python+go`.
+
+- Evidence package: 93,760 bytes, `sha256:431a26772c071cc2d3b9139e932304938ade9276c955fa69aa948e08bc152b43`
+- Report: 10,697 bytes, `sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab`
+- Freeze manifest: 4,948 bytes, `sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153`
+- Run record status: `FROZEN_AWAITING_EXPECTED_OUTCOMES` (no comparison run)
+
 ## Ready run script (incoming signatures)
 
-`run-r2-evaluation.mjs` drives the full R2 path on Vaultfire's incoming
-files: frozen-set verify, `evidence`, `evaluate`, `verify --rerun`, then
-`compare`. It checks the incoming raw-byte pins before parsing or writing,
-records the freeze share before the expected-outcome table is parsed, then
-re-checks the expected-outcome pin, locks the verified bytes inside the run
-directory and compares only that locked copy. It stops on the first failure
-and writes a run record with all hashes (never copying expected-outcome
+`run-r2-evaluation.mjs` drives the R2 path on Vaultfire's incoming files:
+frozen-set verify, `evidence`, `evaluate`, `verify --rerun`, then `compare`.
+With `--freeze-only` it stops after `verify --rerun`, writes
+`freeze-share.json`, and does not require or read any expected-outcome file.
+Without that flag it checks the incoming raw-byte pins before parsing or
+writing, records the freeze share before the expected-outcome table is parsed,
+then re-checks the expected-outcome pin, locks the verified bytes inside the
+run directory and compares only that locked copy. It stops on the first
+failure and writes a run record with all hashes (never copying expected-outcome
 content into logs or the run record). Required pins and conditions are in
 [`CHECKLIST.md`](CHECKLIST.md).
 
 ```text
 node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
-  --attestations <signed-attestations.json> \
-  --attestations-sha256 sha256:<raw-byte pin> \
-  --expected-outcomes <expected-outcomes.json> \
-  --expected-outcomes-sha256 sha256:<raw-byte pin> \
+  --freeze-only \
+  --attestations incoming/signed-attestations.json \
+  --attestations-sha256 sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab \
   --out-dir <new empty directory>
 ```
 
+After Vaultfire supplies its expected-outcome table and raw-byte pin, run the
+same script without `--freeze-only` and add `--expected-outcomes` and
+`--expected-outcomes-sha256`.
+
 `--check-set` validates the frozen set and prints the required pins without
 incoming files. The full runner path is tested end-to-end on an ephemeral
-synthetic R2 fixture (signed with test keys) through compare and tamper
-detection; the frozen R2 run itself stays blocked until Vaultfire supplies its
-signed attestations and expected-outcome table.
+synthetic R2 fixture (signed with test keys) through freeze-only, compare and
+tamper detection; the external expected-outcome comparison stays pending until
+Vaultfire supplies that table.
 
 ## Signing sequence
 

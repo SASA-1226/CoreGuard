@@ -404,6 +404,27 @@ test("R2 runner completes evidence -> evaluate -> verify --rerun -> compare end-
     const attPath = path.join(root, "attestations.json");
     const attPin = writeJson(attPath, attDoc);
 
+    // Freeze-only path records the freeze digest without any expected-outcome file.
+    const out0 = path.join(root, "out0-freeze-only");
+    const rec0 = runR2Evaluation({ fixtureDir, pins, attestationsPath: attPath, attestationsPin: attPin, outDir: out0, verifySet: false, freezeOnly: true, quiet: true });
+    assert.equal(rec0.status, "FROZEN_AWAITING_EXPECTED_OUTCOMES");
+    assert.equal(rec0.layers.evidence, "YES");
+    assert.equal(rec0.layers.evaluated, "YES");
+    assert.equal(rec0.layers.reproduced, "YES");
+    assert.equal(rec0.layers.freeze_shared, "YES");
+    assert.equal(rec0.layers.expected_outcomes_pinned, "NOT_SUPPLIED_FREEZE_ONLY");
+    assert.equal(rec0.layers.compared, "NOT_RUN_AWAITING_EXPECTED_OUTCOMES");
+    assert.equal(rec0.artifacts.expected_outcomes_locked, undefined);
+    assert.ok(fs.existsSync(path.join(out0, "freeze-share.json")));
+    assert.equal(fs.existsSync(path.join(out0, "comparison-report.json")), false);
+    assert.equal(fs.existsSync(path.join(out0, "expected-outcomes.locked.json")), false);
+    let freezeOnlyCaught = null;
+    try {
+      runR2Evaluation({ fixtureDir, pins, attestationsPath: attPath, attestationsPin: attPin, outDir: path.join(root, "out0-bad"), verifySet: false, freezeOnly: true, expectedPath: attPath, expectedPin: attPin, quiet: true });
+    } catch (error) { freezeOnlyCaught = error; }
+    assert.ok(freezeOnlyCaught instanceof RunError);
+    assert.equal(freezeOnlyCaught.code, "R2R_ARGS_INVALID");
+
     // First pass uses a placeholder expected table to learn the actual decisions.
     const placeholder = {
       schema: "coreguard.vf-model-a.expected-outcomes/1",

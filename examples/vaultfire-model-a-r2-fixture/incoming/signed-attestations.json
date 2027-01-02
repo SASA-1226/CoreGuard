@@ -1,0 +1,600 @@
+{
+  "schema": "coreguard.vf-model-a.signed-attestations/1",
+  "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+  "attestations": [
+    {
+      "alg": "Ed25519",
+      "case_id": "A01",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A01",
+        "issued_at": 1799999999
+      },
+      "signature": "Tlj23wmoJqmqer9MB35abQFFa4N2EDCCkjisxCtyP4TxftoBFL7lY1KW28l+st3tiU6bCYMrOhMbXeAwi5vCAA=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A02",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A02",
+        "issued_at": 1799999999
+      },
+      "signature": "PePGN6lqnUZF+CqlgboOtp9VtsVwE6mk6GrIJ+rsw2WMvO9FRj9FdoKT7eEQ3sDl6mEqKM0XTLx+aj43ftwBAw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A03a",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A03a",
+        "issued_at": 1799999999
+      },
+      "signature": "hQstlw0iRuTC+ZTNgGZ+Z+WcSILgJC/DpuMIhcX8oCjdsSzDoUFgxoMMEwHJ7KNeUF21VqrpimDBv0aGuvXyDA=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A03b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17-other",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A03b",
+        "issued_at": 1799999999
+      },
+      "signature": "hyXl7Ogh63Y5tONH/tptTlucpDIwzNsZojHCYTF+zfjmL8MsP1xIOHWOT7P+ehZV3VOwgERyfKMaRrGwSPwOBw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A04",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 3,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A04",
+        "issued_at": 1799999999
+      },
+      "signature": "xJmYqKknVCEUO/gOM1yBwWbRt/yGxX2u+VbG058NmE+PpAPz/XMnpoMnC3mVi2HnP4lyOoR2TnRnXpt4zp3uCw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A05",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A05",
+        "issued_at": 1799999999
+      },
+      "signature": "eCBbnWW8epz5PxeeVD3qlqzb0XrOSs9F9EzsQ1CKIZP0ddszYlQR3Zw+1+34adI+vBfLLLEl6M7zbyS0FocMAQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A05b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:8a2fd5f10ff5fa59663b68bed8b3e537d42791257b2d6e76adbcf415fafa2293",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A05b",
+        "issued_at": 1799999999
+      },
+      "signature": "EiJPGBiG8hT/vYtYj2UcPK5795Ye80OCwrYQMsZ+DsYWugDsCSsKelIAeY9qqHh4cF59bwjkrwEGX9yK2t9eDQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06a",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06a",
+        "issued_at": 1799999999
+      },
+      "signature": "08WpDSJfnc6Klof4SgUHPp/VPjt0T2TTOcpgPY3TlBDtiiQNUEFShnkjHVQGNlQa5r82hGD6h8YB6Mh1dkQhBw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06b",
+        "issued_at": 1799999999
+      },
+      "signature": "bmHaIuQnBJzb6N6O3kZzWjjQ4A6rg2BPH3XWOLOQNlw4+9x/NZVywdTEoaIHazjhvF6ces/SAcX7sDEpq69LCw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06c",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06c",
+        "issued_at": 1799999999
+      },
+      "signature": "LxsravBqM5/zlC2ThJCM0m7XC26yLvvWGg8MFZC9VQkjhWKi9U/xFdwVVvcq68wYPrELFiodC9hzSMH5bgYqBw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06d",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06d",
+        "issued_at": 1799999999
+      },
+      "signature": "rOmjMMcbpRl4sDdWyVD84VK5vSPRQh1bWkQL0xKEG2r5jXqZq47aLd90ZI79NhFxBYk6KEPMcNbKPLv3p9U1Ag=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06e",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06e",
+        "issued_at": 1799999999
+      },
+      "signature": "oY6bUmQsKJs6icJe9I6Jz1zAiEeOYoanljGgNok7SrejsYgw9J2F+2TtgrDjTICvj3qouiP2LW56mP/IqHUfBw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06f",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06f",
+        "issued_at": 1799999999
+      },
+      "signature": "OheATwzh12QngcVvmhZPeIj+pTRHUUq5DWefNwB+RbdDzCPc6HuuXZCq9tGnHhYS4/FSCcS/BbrZgtx5jeVJDQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06g",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06g",
+        "issued_at": 1799999999
+      },
+      "signature": "LywXSAZhnWFNpDUxe10IW4gOKSTwV/SSVR/XhNf7Ck733i1StyXQnbRojMMvonDnkdWDzwjPCZw8dPmz8ywPCg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06h",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06h",
+        "issued_at": 1799999999
+      },
+      "signature": "Dnt6Jv7QN7HxOtpIyHEbyKox3avpMhcwZA/wEovwmFrleoaUN6RXmpfm9JFTAgj1ZvVZZwJZh9QJeaclf7BJBg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06i",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06i",
+        "issued_at": 1799999999
+      },
+      "signature": "/VzBQ2YCsD7DZytmFE0Gkaq8Mjc3cdgo/ZAfYXI2RJ7QGRuovppeOwevJjIV6o3jjSD6BgFh9XFgcf6OmJskCQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06j",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06j",
+        "issued_at": 1799999999
+      },
+      "signature": "DnzHhmsJeoJp31hy6lTKyGA4DqugiMR5RcdBOLRFR6g0FY2Iiq38mT8KDEr83ikMk0IywQfF0rs5vXvBl8LeDg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A06k",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A06k",
+        "issued_at": 1799999999
+      },
+      "signature": "fgUTdXv7giU1m66hAEFbXNM2vTYq/DLpcSoydDUjCjV9IlkwhYHlaX26AHTlVF5fpcyLOH4V6FuiQDrlxo4+Ag=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A07",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-r2-fictional-consumed-handoff-831",
+        "issued_at": 1799999999
+      },
+      "signature": "imyDttPujEbnRbmhrpBt2jgMTxNM2WTmDQ0EW39EZg5lOvp6ic8dlOkFyHbyl3iMDS/VE9Z0F0mlg8j7fQPyDA=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A07b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831",
+        "issued_at": 1799999999
+      },
+      "signature": "vDONp/7KH8gVQmhrFZi0OKwjaVYoQL90neDeGEUCCJ5etmmT3vSA0ou9Kc+1XHKggzHZUmXktj5yi4D8M5PaAQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A08",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A08",
+        "issued_at": 1799999999
+      },
+      "signature": "f+YeVvVOGf/Ip7rorix87a9rteF87B3iCgodLjdlVgbMSNnksXLR4+f0T6e7HIa5Nc/mCDNyrvyiWaSzZygcAQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A08b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A08b",
+        "issued_at": 1799999999
+      },
+      "signature": "iDaZdRmip5XOifUgh+pIO52NCYjuycRkDRJ6hqIeK++Fe5KL0BTE4PdnQWxi8uNdO2UHJ2cFcZy6sU4EGelHAw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A09",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A09",
+        "issued_at": 1799999999
+      },
+      "signature": "M2Zgzugs40kTuWlY/z9YyqSG4x/ZRPtnHPzHlwER9r8/akCPtwMf5BY4cnnN0gygnt6EE+ZrKs6mwVx/KoATBA=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A09b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A09b",
+        "issued_at": 1799999999
+      },
+      "signature": "0Gm1dui2Rx6wQgscRTdif1JVBohI55+V3nL8ziuDFiS07TjjEnO1a1H+v3+n7/ZLAW3BFlwedAZgOOWpTHCfCQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A09c",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A09c",
+        "issued_at": 1799999999
+      },
+      "signature": "x+D0+gpz9fuf9qoyQplfQh+Y/pzpQj+taoFHjIFulr/OQ51POaNZDomstG5qXXwK0vEZ+Rxv9ccJMJSfy3ZPAw=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A10",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "",
+        "issued_at": 1799999999
+      },
+      "signature": "Gy4EuiMs6Dk09u/pVe+cQTEIuUW9ydiPyV0QsRKnlj2jmB7ECTZDQMR51wzb24MUR8CJ8irCNHO2I8hxrAyuCg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A11",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29-other",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A11",
+        "issued_at": 1799999999
+      },
+      "signature": "VS86vKB9j99G/pMQoOhqpipCs/zQIcP8Omem7EUHoP4ZGcLTT8ztD5fdgHJfyrNQ9/B7cF2ORCo6J17vdiCEAg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A11b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A11b",
+        "issued_at": 1799999999
+      },
+      "signature": "GoeVXnuwBU4pSGvXxwbj0yXNw4hpBmsUQ7V5nV0n6hpPUDhOJEvniVqtHfBp3OT7mHivfIFS3+jlBe/7mA/iBQ=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A13b",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13b",
+        "issued_at": 1799999999
+      },
+      "signature": "qRQKgRGnFOos71MWUOE5C3rnDB51dW4UrbfPMFMdjrsXU4y4XQUhmSBt0xlW/75LeTkpWJSz8dLE8m3tVJBoCg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A13c",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13c",
+        "issued_at": 1799999999
+      },
+      "signature": "hHLcrWUvxI1VA5AYTltf9kFuUVB4QDafttvNJJHGXkV276LPcWl9QcXvdVHHp/2LgXoCtucnvFrMCENtCiwwCg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A13d",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A13d",
+        "issued_at": 1799999999
+      },
+      "signature": "usx/DRqaf3W6cqMtmyrkEcF8oxJ2uArxJ2uiL1Y8BWesVnFJm6RwwGGyGd25qY6Y9u9sv94+ZvyUDNQunY9uDg=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A12",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A12",
+        "issued_at": 1799999909
+      },
+      "signature": "JfG3hjb5GxEvNsPuI+sX8CK8e0AmzPyzFcvfqj2h1240Ini1C7MnJXYuUc1yXKF2/+XCTn63BxwRU2I5dDUJAA=="
+    },
+    {
+      "alg": "Ed25519",
+      "case_id": "A14",
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "payload": {
+        "artifact_digest": "sha256:29412340f73cf40a1fb3c77e5eae6399471a665bc9b36429a30627727b316943",
+        "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+        "preparer_id": "vf-r2-synthetic-preparer-29",
+        "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+        "request_id": "VF-CG-R2-RX-5821",
+        "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+        "revision": 4,
+        "handoff_id": "vf-handoff-VF-CG-R2-RX-5821-A14",
+        "issued_at": 1799999999
+      },
+      "signature": "eaUI25fXWsvp0b55U8sSIO6zB03uKNHQX7wwSDneZcGfOvJYPMH05wbPLCts/iqdZGhrImI5FeqckRDu07W9AQ=="
+    }
+  ]
+}

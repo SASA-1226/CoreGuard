@@ -1,7 +1,7 @@
 # VF-CG-02-R2 run checklist (incoming signed attestations)
 
-Use this checklist when Vaultfire sends the signed fictional attestations and,
-after the freeze digest is shared, its expected-outcome table. All values are
+Use this checklist for the received signed fictional attestations and, after
+the freeze digest is shared, Vaultfire's expected-outcome table. All values are
 pinned in `freeze-set.json` and checked by `verify-r2-set.mjs`.
 
 ## 1. Frozen inputs (must match before any parse)
@@ -51,17 +51,29 @@ order, no digest concatenation).
 
 ## 5. Incoming files from Vaultfire
 
-- [ ] Signed fictional attestations JSON: **raw-byte SHA-256 received out of band** and matches the file byte-for-byte. Do not reserialize it.
-- [ ] Attestations contain exactly 33 entries (all mapped case IDs except `A13`), Ed25519, strict standard Base64 signatures, no expected-outcome keys.
-- [ ] Expected-outcome table JSON: raw-byte SHA-256 received out of band and matches. Use it **only** in the compare step, never before the freeze digest is recorded. The runner hashes it at intake (no parse, no log), re-checks the pin immediately before compare, locks the verified bytes to `expected-outcomes.locked.json`, and compares only that copy.
+- [x] Signed fictional attestations JSON: received byte-for-byte at `incoming/signed-attestations.json`, 26,109 bytes, raw SHA-256 `sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab`; do not reserialize it.
+- [x] Attestations contain exactly 33 entries (all mapped case IDs except `A13`), Ed25519, strict standard Base64 signatures, no expected-outcome keys; all 33 signatures verified during the evidence step.
+- [ ] Expected-outcome table JSON: raw-byte SHA-256 not yet supplied. Use it **only** in the compare step, never before the freeze digest is recorded. The runner hashes it at intake (no parse, no log), re-checks the pin immediately before compare, locks the verified bytes to `expected-outcomes.locked.json`, and compares only that copy.
 - [ ] `expected.receiver_fixture_sha256` equals `sha256:881ef97e…cb4527` (R2 receiver). The original receiver pin is not accepted.
 
 ## 6. Run the ready script
 
+Freeze first, before expected outcomes exist:
+
 ```text
 node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
-  --attestations <signed-attestations.json> \
-  --attestations-sha256 sha256:<raw-byte pin from Vaultfire> \
+  --freeze-only \
+  --attestations incoming/signed-attestations.json \
+  --attestations-sha256 sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab \
+  --out-dir <new empty directory>
+```
+
+After Vaultfire supplies its expected-outcome table and raw-byte pin:
+
+```text
+node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
+  --attestations incoming/signed-attestations.json \
+  --attestations-sha256 sha256:b078ea159901f428ea02717ea9a799b9d780df2e1ed639a4f281fa47c0e372ab \
   --expected-outcomes <expected-outcomes.json> \
   --expected-outcomes-sha256 sha256:<raw-byte pin from Vaultfire> \
   --out-dir <new empty directory>
@@ -69,15 +81,18 @@ node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
 
 Optional: `--python <python3 path>` and `--go <go path>`; set `REQUIRE_GO=1`
 when Go must be mandatory. `--check-set` validates the frozen set and prints
-the checklist without incoming files.
+the checklist without incoming files. `--freeze-only` stops after
+`verify --rerun`, writes `freeze-share.json`, and records status
+`FROZEN_AWAITING_EXPECTED_OUTCOMES` without requiring or reading any
+expected-outcome file.
 
 The script stops on the first failure and records what completed. It writes:
 
 - `evidence/evidence-package.json` + `.sha256`
 - `freeze/freeze-manifest.json` + `.sha256` and `freeze/outputs/report.json`
 - `freeze-share.json` (freeze digest, written before compare)
-- `expected-outcomes.locked.json` (pin-verified copy; compare reads only this)
-- `comparison-report.json` (only if compare ran)
+- `expected-outcomes.locked.json` (pin-verified copy; compare reads only this; absent in freeze-only mode)
+- `comparison-report.json` (only if compare ran; absent in freeze-only mode)
 - `r2-evaluation-run.json` (pins, layers, artifact hashes; no expected-outcome content)
 
 CI runs this shape in `.github/workflows/ci.yml` job `r2-validate`: set verify,
@@ -86,11 +101,17 @@ a missing Go toolchain fails the job instead of being skipped.
 
 ## 7. What must be true at the end
 
-- [ ] Every hash above matched before parsing.
-- [ ] `verify-r2-set.mjs` printed `R2 FREEZE SET: OK ... reproducible=true`.
-- [ ] Evidence has 34 cases; A13 present with no attestation and no commitment entry, evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`, and stays visible in the 34-case report and comparison (never dropped).
-- [ ] Freeze parity executed `javascript+python+go` (Go mandatory for the external run).
-- [ ] `verify --rerun` printed `REPRODUCED: report bytes identical (parity javascript+python+go)` and `FREEZE VERIFIED`.
-- [ ] Compare ran only after `freeze-share.json` was written.
+- [x] Every hash above matched before parsing.
+- [x] `verify-r2-set.mjs` printed `R2 FREEZE SET: OK ... reproducible=true`.
+- [x] Evidence has 34 cases; A13 present with no attestation and no commitment entry, evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`, and stays visible in the 34-case report and comparison (never dropped).
+- [x] Freeze parity executed `javascript+python+go` (Go mandatory for the external run).
+- [x] `verify --rerun` printed `REPRODUCED: report bytes identical (parity javascript+python+go)` and `FREEZE VERIFIED`.
+- [ ] Compare runs only after `freeze-share.json` exists and Vaultfire supplies the expected-outcome table with its raw-byte pin.
 - [ ] Compare result is interpreted per layer: `ALL_MATCH` (exit 0), mismatches kept visible (exit 1), or invalid/binding mismatch (exit 2).
-- [ ] No claim of payment, approval, escrow, settlement, partnership, funding or production authority is made from this synthetic run.
+- [x] No claim of payment, approval, escrow, settlement, partnership, funding or production authority is made from this synthetic run.
+
+Frozen run for this received bundle:
+`runs/2027-01-02-vaultfire-signed-bundle/` (freeze
+`sha256:9d26c71715ea8a63bbf9d48aba8e389ae6f0a61b2ffd2151d374f66cbbfc5153`,
+report `sha256:593fdcc5620432c0439307912c39764082dcb4be3255098cb5b3ee7e9a81ddab`,
+evidence `sha256:431a26772c071cc2d3b9139e932304938ade9276c955fa69aa948e08bc152b43`).
