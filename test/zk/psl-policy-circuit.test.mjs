@@ -437,9 +437,11 @@ test("soundness: malformed proofs, wrong key and tampered challenge are refused"
   const c = badCommit.ranges.limitValue.bits[3].c;
   badCommit.ranges.limitValue.bits[3].c = (c[0] === "0" ? "1" : "0") + c.slice(1);
   const badCommitResult = verifyPolicyProof(badCommit, inputs);
-  assert.equal(badCommitResult.code, "PROOF_INVALID");
-  // Either the product check or the challenge check names the range first.
-  assert.match(badCommitResult.reason, /limitValue|challenge/);
+  // A changed group element either fails subgroup validation (PROOF_MALFORMED)
+  // or passes it and then fails the product check (PROOF_INVALID). Both refuse.
+  assert.ok(["PROOF_INVALID", "PROOF_MALFORMED"].includes(badCommitResult.code), badCommitResult.reason);
+  // The reason names the tampered range.
+  assert.match(badCommitResult.reason, /limitValue|challenge|subgroup/);
 });
 
 test("prover refusals: false statements, wrap attempts and unbound inputs", () => {

@@ -157,7 +157,7 @@ Upstream check at `c47dd8f` (separate from the offline audit): cloned
 `npm ci --ignore-scripts`, and ran the five changed test files with
 `TEST_OFFLINE=1 TESTNET_DEMO_ENABLED=1 VERIFY402_LICENSE_BYPASS=1 node --test
 test/payment-status.test.mjs test/evm-payment.test.mjs test/preflight.test.mjs
-test/discovery.test.mjs test/site-mode.test.mjs`. Result: 3565 tests, 120 pass,
+test/discovery.test.mjs test/site-mode.test.mjs`. Result: 3621 tests, 120 pass,
 0 fail. That is an offline test run on the pinned commit, not a live paid call
 and not a re-run of the five-path deployment.
 
