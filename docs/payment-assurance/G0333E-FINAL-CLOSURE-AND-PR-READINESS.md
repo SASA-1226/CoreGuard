@@ -48,7 +48,7 @@
 - `npm ci` (existing lockfile) => exit 0.
 - Full suite attempt `node --test` => exit 1; tail failure `test/p2/consensus/combiner.test.js` syntax error (`const TOKEN = CONSENSUS_TOKEN Fusion;`) present in original baseline repo. Pre-existing baseline issue, not regression.
 - `node scripts/ladder/claim-registry.mjs --audit` => PASS.
-- `node scripts/boundary-audit.mjs` => PASS (3242 files scanned, 0 violations).
+- `node scripts/boundary-audit.mjs` => PASS (3251 files scanned, 0 violations).
 
 ## Registry trust contract (unchanged, explicit)
 - Registry digest pin / minRegistryIssuedAt enforced only when independently trusted config is supplied.
