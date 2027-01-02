@@ -60,4 +60,22 @@ waiting. `VERIFIED != SAFE`.
   removed shared lines, pin moves, forged frozen digest and altered read-only
   body).
 
+## Controlled vocabulary re-pin audit (2027-01-02)
+
+- `repin-audit/evidence-df10aec-to-c47dd8f.json` - pinned evidence for the
+  verify402 vocabulary move: production `df10aec` -> `c47dd8f` (2 commits,
+  16 files) and test `3f64f48` -> `c47dd8f` (6 commits, 35 files; union with
+  the already-audited `3f64f48` -> `df10aec` move), with 18 protected blob
+  pairs (13 byte-identical, 5 controlled edits), 12 exact controlled patches,
+  restricted `src/routers.mjs` additions, and the before/after
+  `cancelled_not_final` vocabulary rows.
+- Module / CLI: `packages/x402/repin-vocab-audit.mjs` (`CG-X402-REPIN/2`).
+- Profile: `spec/x402-repin-vocab-audit-v0.1.md`.
+- Report: `docs/x402-ISSUE-4293-REPIN-VOCAB-AUDIT-c47dd8f-2027-01-02.md`.
+- Tests: `test/integrations/x402-repin-vocab-audit.test.mjs` (9/9, including
+  negative controls for unexpected controlled lines, paid-route additions,
+  protected blob drift, notice-list mismatch, vocabulary regression and frozen
+  packet rewrite). Upstream verify402's five changed test files at `c47dd8f`
+  also ran 120/120 pass under offline flags.
+
 Full report: `docs/x402-ISSUE-4293-INDEPENDENT-VERIFICATION-2026-12-22.md`.
